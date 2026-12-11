@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Whynt Games — Relax &amp; Play Mini-Games Lounge</title>
-  <meta name="description" content="Zero-login social mini-games lounge at games.whynt.co. Play Connect 4, Glass Pong, Core Tug, Glass Flip, and Neon Boxes offline (1P–4P) or online with friends and live room chat." />
-  <meta name="theme-color" content="#090B0E" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230D1017'/%3E%3Cpath d='M12 18l10 28h7l5-15 5 15h7l10-28h-8l-5 17-5-13h-8l-5 13-5-17h-8z' fill='%23FF5D2E'/%3E%3C/svg%3E" />
+  <title>whynt / games — Tabletop &amp; Online Mini-Games Atelier</title>
+  <meta name="description" content="Zero-login social mini-games atelier at games.whynt.co. Play Connect 4, Glass Pong, Core Tug, Glass Flip, and Neon Boxes solo (Chill AI), offline (1P–4P), or online with friends." />
+  <meta name="theme-color" content="#0B0A09" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141311' stroke='%23EA5833' stroke-width='3'/%3E%3Cpath d='M11 19h8.4l6.2 21.2 5.2-15.2h2.4l5.2 15.2 6.2-21.2H53L42.6 50h-7.2L32 38.4 28.6 50h-7.2L11 19Z' fill='%23F3EFE6'/%3E%3Crect x='29' y='11' width='6' height='4' rx='2' fill='%23EA5833'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -28,10 +28,10 @@
         <div id="hudPlayersStrip" class="hud-players-strip"></div>
         <div class="hud-status-pill">
           <span id="hudGameTitle" class="hud-game-name">Connect 4</span>
-          <span class="hud-sep">·</span>
+          <span class="hud-sep">/</span>
           <span id="hudRoundBadge" class="hud-round-badge">R1</span>
           <span id="hudTimerBadge" class="hud-timer-badge">NO TIMER</span>
-          <span id="hudStageBadge" class="hud-stage-badge">RELAX</span>
+          <button id="hudStageBadge" class="hud-stage-badge" type="button" title="Switch AI Skill / Pace">CHILL</button>
           <span id="hudCupBadge" class="hud-cup-badge hidden">CUP 1/3</span>
         </div>
       </div>
@@ -40,77 +40,81 @@
     <!-- Subtle Floating Event Callout -->
     <div id="dramaBanner" class="drama-banner hidden" aria-live="assertive"></div>
 
-    <!-- Minimal Left Edge Action Rail (In-Game Only) -->
+    <!-- Minimal Left Edge Instrument Rail (In-Game Only) -->
     <nav id="bezelRail" class="bezel-rail hidden" aria-label="Game controls">
       <button id="btnBezelHome" class="bezel-btn" type="button" title="Back to Lounge (Esc)" aria-label="Back to Lounge">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 5.5 8.5 12 15 18.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/><path d="M9.5 12H19" stroke="currentColor" stroke-width="1.85" stroke-linecap="square" opacity="0.45"/></svg>
       </button>
       <button id="btnBezelRestart" class="bezel-btn" type="button" title="Restart Match (R)" aria-label="Restart Match">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M18.8 12A6.8 6.8 0 1 1 16.5 6.9" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/><path d="M16.5 3.8v3.6h-3.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/></svg>
       </button>
       <button id="btnBezelMusic" class="bezel-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4.5 14.5v-5M8.5 17.5v-11M12.5 19.5v-15M16.5 16v-8M20.5 13.5v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
       <button id="btnBezelHelp" class="bezel-btn" type="button" title="How to Play" aria-label="How to Play">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.4"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.75"/><path d="M9.6 9.8a2.5 2.5 0 0 1 4.8.7c0 1.5-2.4 1.9-2.4 3.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/><rect x="11.1" y="16.2" width="1.8" height="1.8" rx="0.9" fill="currentColor"/></svg>
       </button>
     </nav>
 
-    <!-- Crisp 3-2-1 Countdown Intro -->
+    <!-- Crisp Countdown Intro -->
     <div id="introOverlay" class="intro-overlay hidden">
       <div class="intro-card">
-        <div class="intro-kicker" id="introKicker">RELAX &amp; PLAY</div>
+        <div class="intro-kicker" id="introKicker">WHYNT ATELIER</div>
         <div class="intro-roster" id="introRoster"></div>
         <div class="intro-game-name" id="introGameName">Connect 4</div>
-        <div class="intro-countdown" id="introCountdown">3</div>
+        <div class="intro-countdown" id="introCountdown">READY</div>
         <div class="intro-tip" id="introTip">No turn timer — take your time.</div>
         <button id="btnSkipIntro" class="btn-ghost-sm" type="button">Skip</button>
       </div>
     </div>
 
     <!-- =================================================================
-         SPATIAL LUXURY LOUNGE HUB (#homeHub)
+         WHYNT ATELIER LOUNGE HUB (#homeHub)
          ================================================================= -->
     <section id="homeHub" class="home-hub">
       <div class="hub-shell">
-        <!-- 1. Serene Minimal Navigation Bar (3 Clean Anchors) -->
+        <!-- 1. Minimal 3-Anchor Navigation (whynt / games sister brand mark) -->
         <header class="top-nav">
-          <div class="brand-lockup">
+          <div class="brand-lockup" aria-label="whynt games">
             <div class="brand-mark" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 64 64" fill="none"><path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/></svg>
+              <svg width="18" height="18" viewBox="0 0 32 32" fill="none"><path d="M5.5 9.5h4.2l3.1 10.6 2.6-7.6h1.2l2.6 7.6 3.1-10.6h4.2L21.3 25h-3.6L16 19.2 14.3 25h-3.6L5.5 9.5Z" fill="#F3EFE6"/><rect x="14.2" y="5" width="3.6" height="2.4" rx="1.2" fill="#EA5833"/></svg>
             </div>
-            <span class="brand-name">Whynt</span>
+            <div class="brand-wordmark">
+              <span class="brand-name">whynt</span>
+              <span class="brand-slash">/</span>
+              <span class="brand-sub">games</span>
+            </div>
           </div>
 
           <!-- Center Session Pill (Local Squad OR Active Online Room) -->
           <button id="btnPlayerChip" class="session-pill" type="button" title="Switch players, squad size, or names">
             <span id="sessionDot" class="session-dot"></span>
-            <span id="lblSessionText" class="session-text">ALEX · 2P Local</span>
+            <span id="lblSessionText" class="session-text">MANJA · 2P Local</span>
             <span class="session-caret">Edit</span>
           </button>
 
-          <!-- Right Minimal Utility Actions -->
+          <!-- Right Minimal Utility Actions (100% Bespoke SVGs) -->
           <div class="nav-actions">
             <button id="btnOpenOnline" class="nav-btn nav-btn-online" type="button">
               <span class="online-dot" id="onlineDot"></span>
               <span id="lblOnlineStatus">Play Online</span>
             </button>
             <button id="btnOpenLeaderboard" class="nav-icon-btn" type="button" title="Hall of Fame &amp; Stats" aria-label="Hall of Fame">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M12 15v5M8 20h8"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6.5 4.5h11v4.2a5.5 5.5 0 0 1-11 0V4.5Z" stroke="currentColor" stroke-width="1.75"/><path d="M6.5 6.5H4a2.2 2.2 0 0 0 2.5 3.6M17.5 6.5H20a2.2 2.2 0 0 1-2.5 3.6" stroke="currentColor" stroke-width="1.6"/><path d="M12 14.2v4.3M8.5 19.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
             </button>
             <button id="btnHubMusic" class="nav-icon-btn active" type="button" title="Toggle Ambient Audio" aria-label="Toggle Sound">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4.5 14.5v-5M8.5 17.5v-11M12.5 19.5v-15M16.5 16v-8M20.5 13.5v-3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
             </button>
           </div>
         </header>
 
-        <!-- Live Online Room Banner (Appears cleanly when connected to a Room) -->
+        <!-- Live Online Room Banner (Only visible when connected to a Room) -->
         <div id="liveRoomBar" class="live-room-bar hidden">
           <div class="live-room-left">
             <span class="online-dot live"></span>
             <span class="live-room-code" id="barRoomCode">ROOM K7MX</span>
-            <span class="live-room-vibe" id="barRoomVibe">Relax</span>
-            <span class="live-room-players" id="barRoomPlayers">ALEX (1/4)</span>
+            <span class="live-room-vibe" id="barRoomVibe">Chill</span>
+            <span class="live-room-players" id="barRoomPlayers">MANJA (1/4)</span>
           </div>
           <div class="live-room-actions">
             <button id="btnBarCopyLink" class="btn-subtle" type="button">Copy Invite</button>
@@ -119,19 +123,20 @@
           </div>
         </div>
 
-        <!-- 2. Full-Bleed Cinematic Spatial Showcase -->
+        <!-- 2. Sculpted Mineral-Basalt Interactive Showcase Stage -->
         <section class="hero-stage" id="heroStage">
           <canvas id="reelCanvas" class="reel-canvas" aria-hidden="true"></canvas>
           <div class="hero-scrim" aria-hidden="true"></div>
 
           <div class="hero-inner">
             <p class="hero-greeting" id="heroGreeting">Hey Manja, you look very beautiful today. Let's play the game.</p>
+            <div class="hero-edition-line" id="heroEditionLine">EDITION 01 · ZERO TIMER</div>
             <h1 class="hero-title" id="heroHeadline">Connect 4</h1>
-            <p class="hero-desc" id="heroSub">Relaxed no-timer strategy with falling glass physics, hover preview, and mid-game board upgrades.</p>
+            <p class="hero-desc" id="heroSub">Relaxed no-timer strategy with falling enamel physics, hover preview, and mid-game board upgrades.</p>
 
             <div class="hero-cta-row">
               <button id="btnPlayFeatured" class="btn-primary" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5 20 12 6 19.5V4.5Z"/></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7.5 5.2 19.2 12 7.5 18.8V5.2Z" fill="currentColor"/></svg>
                 <span id="lblPlayFeatured">Play Connect 4</span>
               </button>
               <button id="btnHeroOnline" class="btn-secondary" type="button">Create Online Room</button>
@@ -140,12 +145,12 @@
           </div>
         </section>
 
-        <!-- 3. Curated Flagship 5-Game Studio Shelf -->
-        <section class="shelf-section" aria-label="Flagship Games">
+        <!-- 3. Curated Flagship 5-Edition Atelier Shelf -->
+        <section class="shelf-section" aria-label="Flagship Editions">
           <div class="shelf-top">
             <div class="shelf-heading-group">
               <h2 class="shelf-title">Flagship Collection</h2>
-              <span class="shelf-meta" id="rivalrySummary">5 handpicked games · Zero login</span>
+              <span class="shelf-meta" id="rivalrySummary">5 handcrafted games · Zero login</span>
             </div>
 
             <div class="shelf-controls">
@@ -155,9 +160,14 @@
                 <button class="seg-btn" data-count="3" type="button">3P</button>
                 <button class="seg-btn" data-count="4" type="button">4P</button>
               </div>
-              <button id="btnCycleDiff" class="btn-subtle" type="button" title="Switch vibe / pace">
-                <span id="lblDiffText">Relax &amp; Play</span>
-              </button>
+              <div class="skill-control" id="hubSkillWrap" role="group" aria-label="AI Skill and Pace">
+                <span class="skill-prefix" id="lblSkillPrefix">PACE</span>
+                <div class="seg-control" id="hubDiffPills">
+                  <button class="seg-btn active" data-diff="chill" type="button">Chill</button>
+                  <button class="seg-btn" data-diff="balanced" type="button">Balanced</button>
+                  <button class="seg-btn" data-diff="sharp" type="button">Sharp</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -173,16 +183,19 @@
       <div class="studio-modal welcome-modal">
         <div class="modal-head">
           <div>
+            <div class="modal-kicker">WHYNT / GAMES</div>
             <h2 id="welcomeTitle" class="modal-title welcome-personal-title">Hey Manja, you look very beautiful today.</h2>
             <p class="modal-sub">Let's play the game. Enter your name below — no login or password needed.</p>
           </div>
-          <button id="btnCloseWelcome" class="icon-close hidden" type="button" aria-label="Close">✕</button>
+          <button id="btnCloseWelcome" class="icon-close hidden" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
 
         <div class="modal-row">
           <span class="field-label">Squad Size</span>
           <div class="seg-control" id="modalCountPills">
-            <button class="seg-btn mcount-btn" data-count="1" type="button">1P vs AI</button>
+            <button class="seg-btn mcount-btn" data-count="1" type="button">1P Solo</button>
             <button class="seg-btn mcount-btn active" data-count="2" type="button">2P</button>
             <button class="seg-btn mcount-btn" data-count="3" type="button">3P</button>
             <button class="seg-btn mcount-btn" data-count="4" type="button">4P</button>
@@ -209,13 +222,15 @@
       <div class="studio-modal online-modal">
         <div class="modal-head">
           <div>
+            <div class="modal-kicker">PRIVATE P2P ROOM</div>
             <h2 id="onlineModalTitle" class="modal-title">Play Together Online</h2>
             <p class="modal-sub">Create a private lounge in one click or join with a 4-letter code.</p>
           </div>
-          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">✕</button>
+          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
 
-        <!-- Disconnected View: Inline Name + Create or Join -->
         <div id="onlineEntryView" class="online-entry-wrap">
           <div class="identity-bar">
             <button id="btnOnlineCycleCrest" class="crest-cycle-btn" type="button" title="Switch crest"></button>
@@ -230,9 +245,9 @@
               <div class="field-label">Create Private Lounge</div>
               <p class="card-copy">Get a 4-letter code &amp; invite link for up to 4 friends.</p>
               <div class="vibe-row" id="createVibePills">
-                <button class="vibe-btn active" data-vibe="relax" type="button">Relax</button>
+                <button class="vibe-btn active" data-vibe="relax" type="button">Chill</button>
                 <button class="vibe-btn" data-vibe="balanced" type="button">Balanced</button>
-                <button class="vibe-btn" data-vibe="pro" type="button">Pro</button>
+                <button class="vibe-btn" data-vibe="pro" type="button">Sharp</button>
               </div>
               <button id="btnCreateRoom" class="btn-primary btn-full" type="button">Create Room</button>
             </div>
@@ -249,16 +264,14 @@
           </div>
         </div>
 
-        <!-- Connecting / Error Banner -->
         <div id="onlineStatusBox" class="online-status-box hidden"></div>
 
-        <!-- Connected Relax Lounge View -->
         <div id="onlineLobbyView" class="online-lobby-view hidden">
           <div class="room-hero-strip">
             <div class="room-code-group">
               <div class="room-meta-row">
                 <span class="field-label">Room Code</span>
-                <span class="room-vibe-tag" id="lblRoomVibe">Relax &amp; Play</span>
+                <span class="room-vibe-tag" id="lblRoomVibe">Chill</span>
               </div>
               <div class="code-tile-row" id="lblRoomCode">K7MX</div>
             </div>
@@ -305,10 +318,13 @@
       <div class="studio-modal">
         <div class="modal-head">
           <div>
+            <div class="modal-kicker">LOCAL LEDGER</div>
             <h2 id="lbTitle" class="modal-title">Hall of Fame</h2>
             <p class="modal-sub">Wins, rivalries &amp; recent matches saved on this device.</p>
           </div>
-          <button id="btnCloseLeaderboard" class="icon-close" type="button" aria-label="Close">✕</button>
+          <button id="btnCloseLeaderboard" class="icon-close" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
 
         <div class="lb-tabs">
@@ -333,10 +349,13 @@
       <div class="studio-modal">
         <div class="modal-head">
           <div>
+            <div class="modal-kicker">MULTI-GAME SERIES</div>
             <h2 id="cupModalTitle" class="modal-title">Whynt Party Cup</h2>
             <p class="modal-sub">Play our flagship lineup back-to-back with live standings.</p>
           </div>
-          <button id="btnCloseCup" class="icon-close" type="button" aria-label="Close">✕</button>
+          <button id="btnCloseCup" class="icon-close" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
 
         <div class="modal-row">
@@ -378,10 +397,13 @@
       <div class="studio-modal">
         <div class="modal-head">
           <div>
+            <div class="modal-kicker">RULEBOOK</div>
             <h2 id="helpTitle" class="modal-title">How to Play</h2>
             <p class="modal-sub" id="helpGameSub">Game Guide</p>
           </div>
-          <button id="btnCloseHelp" class="icon-close" type="button" aria-label="Close">✕</button>
+          <button id="btnCloseHelp" class="icon-close" type="button" aria-label="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
         <div id="helpBody" class="help-body"></div>
         <div class="modal-footer">
@@ -398,18 +420,15 @@
       <div class="victory-card">
         <span class="victory-rank-pill" id="victoryRankPill">Match Complete</span>
         <div id="victoryOrb" class="victory-orb"></div>
-        <div id="victoryHeading" class="victory-heading">ALEX WINS</div>
-        <div id="victorySub" class="victory-sub">Connect 4</div>
-
+        <div id="victoryHeading" class="victory-heading">MANJA wins</div>
+        <div id="victorySub" class="victory-sub">Connect 4 · Flagship</div>
         <div id="victoryScoreStrip" class="victory-score-strip"></div>
-        <div id="victoryStats" class="victory-stats">Connect 4 in 11 moves</div>
-        <div id="victoryH2H" class="victory-h2h">Rivalry • ALEX 2 – 1 SAM</div>
-
+        <div id="victoryStats" class="victory-stats"></div>
+        <div id="victoryH2H" class="victory-h2h hidden"></div>
         <div id="victoryCupStrip" class="victory-cup-strip hidden">
-          <div class="field-label" id="cupStripTitle">Party Cup Standings</div>
-          <div class="cup-strip-scores" id="cupStripScores"></div>
+          <span class="field-label" id="cupStripTitle">Party Cup Standings</span>
+          <div id="cupStripScores" class="cup-strip-scores"></div>
         </div>
-
         <div class="victory-actions">
           <button id="btnRematch" class="btn-primary" type="button">Play Again</button>
           <button id="btnNextRandom" class="btn-secondary" type="button">Next Game</button>
@@ -425,35 +444,43 @@
       <div id="chatPanel" class="chat-panel hidden">
         <div class="chat-head">
           <span class="online-dot live"></span>
-          <span id="chatRoomLabel" class="chat-title">Room Chat</span>
-          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Minimize chat">✕</button>
+          <span class="chat-title" id="chatRoomLabel">Room Chat</span>
+          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Close Chat">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
+          </button>
         </div>
-        <div id="chatMessages" class="chat-messages"></div>
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-empty">Say hello to your room.</div>
+        </div>
         <div class="chat-quick-bar" id="chatQuickBar">
-          <button class="quick-chip" data-msg="GG!" type="button">GG</button>
-          <button class="quick-chip" data-msg="Rematch?" type="button">Rematch</button>
+          <button class="quick-chip" data-msg="Good game!" type="button">GG</button>
           <button class="quick-chip" data-msg="Nice move!" type="button">Nice move</button>
-          <button class="quick-chip" data-msg="No way!" type="button">No way</button>
-          <button class="quick-chip" data-msg="Ready!" type="button">Ready</button>
+          <button class="quick-chip" data-msg="Rematch?" type="button">Rematch</button>
+          <button class="quick-chip" data-msg="Let's play Connect 4!" type="button">Connect 4?</button>
+          <button class="quick-chip" data-msg="Ready when you are!" type="button">Ready</button>
         </div>
-        <form id="chatForm" class="chat-input-row">
-          <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Say something..." autocomplete="off" />
-          <button class="chat-send-btn" type="submit" aria-label="Send">→</button>
+        <form id="chatForm" class="chat-input-row" autocomplete="off">
+          <input id="chatInput" class="chat-input" type="text" maxlength="160" placeholder="Write a message..." />
+          <button class="chat-send-btn" type="submit" aria-label="Send">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4.5 11.8 19.5 5l-4.2 14.5-3.4-5.2-7.4-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          </button>
         </form>
       </div>
-
-      <button id="btnChatToggle" class="chat-fab" type="button" aria-label="Open Room Chat">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <button id="btnChatToggle" class="chat-fab" type="button" aria-label="Toggle Room Chat">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v8.1a2.2 2.2 0 0 1-2.2 2.2H11l-4.5 3.3v-3.3H6.7a2.2 2.2 0 0 1-2.2-2.2V6.2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8.5 9.2h7M8.5 12.6h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>
         <span>Chat</span>
         <span id="chatUnreadBadge" class="chat-unread hidden">0</span>
       </button>
     </aside>
 
-    <!-- Subtle Top-Center Toasts -->
+    <!-- Minimal Floating Toast -->
     <div id="toastRack" class="toast-rack" aria-live="polite"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- PeerJS WebRTC P2P Library (Zero-Login Online Rooms & Live Chat) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- Modular Engine Stack -->
   <script src="art.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>

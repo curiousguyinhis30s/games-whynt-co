@@ -9,73 +9,83 @@
   const Audio = window.WhyntAudio;
   const Art = window.WhyntArt;
 
-  const DIFF_ORDER = ['chill', 'adaptive', 'rival', 'pro'];
-  const DIFF_LABELS = { chill: 'Relax & Play', adaptive: 'Balanced', rival: 'Rival', pro: 'Pro' };
-  const VIBE_LABELS = { relax: 'Relax & Play', balanced: 'Balanced', pro: 'Competitive' };
-  const VIBE_TO_DIFF = { relax: 'chill', balanced: 'adaptive', pro: 'rival' };
+  const DIFF_ORDER = ['chill', 'balanced', 'sharp'];
+  const DIFF_LABELS = { chill: 'Chill', balanced: 'Balanced', sharp: 'Sharp' };
+  const VIBE_LABELS = { relax: 'Chill', balanced: 'Balanced', pro: 'Sharp' };
+  const VIBE_TO_DIFF = { relax: 'chill', balanced: 'balanced', pro: 'sharp' };
 
   function crestHtml(avatarId, color, size = 16, extraClass = '') {
     return `<span class="crest-svg ${extraClass}" style="--slot-color:${color};width:${size}px;height:${size}px;">${Art.getEmblemSvg(avatarId)}</span>`;
   }
 
   /* =====================================================================
-   * 1. CURATED 5-GAME FLAGSHIP ROSTER (ZERO FILLER)
+   * 1. CURATED 5-EDITION FLAGSHIP COLLECTION (ZERO FILLER)
    * ===================================================================== */
   const GAMES = [
     {
       id: 'connect4',
+      edition: '01',
       name: 'Connect 4',
       sub: 'No timer · Board upgrades',
-      tag: 'Relaxed no-timer strategy with falling glass physics, hover preview, and mid-game upgrades.',
+      tag: 'Relaxed no-timer strategy with falling enamel physics, hover preview, 1P undo, and mid-game upgrades.',
       engine: 'board',
       mpLabel: '1–4P',
+      controls1P: 'Hover to preview landing slot · Tap column or press 1–7 · No timer · Undo ready',
       controls2P: 'Hover to preview landing slot · Tap column or press 1–7 · No timer',
       controls4P: '9×7 Party Grid · Take turns dropping discs · No timer',
-      guide: 'Drop glowing discs to link 4 in a row with zero turn-timer stress. Spend 1-use Mid-Game Upgrades to widen the board (+1 col), zap a top disc, or drop twice in one turn.'
+      guide: 'Drop sculpted discs to link 4 in a row with zero turn-timer stress. Spend 1-use Mid-Game Upgrades to widen the board (+1 col), zap a top disc, or drop twice in one turn.'
     },
     {
       id: 'pong',
+      edition: '02',
       name: 'Glass Pong',
       sub: 'Snappy pace · Wide/Shrink',
       tag: 'Crisp opening serve, fair rally speed cap, and floating diamond upgrades that grow or shrink paddles.',
       engine: 'canvas',
       mpLabel: '1–4P',
+      controls1P: 'Drag anywhere on screen · Or use A/D or ←/→ keys',
       controls2P: 'P1: A/D or Drag Top · P2: Arrows or Drag Bottom',
       controls4P: 'Top: A/D · Bot: ←/→ · Left: I/K · Right: 8/5 · Touch Walls',
-      guide: 'Deflect the luminous orb past rivals and grab mid-arena diamond upgrades (WIDE board, SHRINK foe, SHIELD barrier, CURVE shot). In 3P/4P, all walls open into Quad-Wall Pong.'
+      guide: 'Deflect the ceramic orb past rivals and grab mid-arena diamond upgrades (WIDE board, SHRINK foe, SHIELD barrier, CURVE shot). In 3P/4P, all walls open into Quad-Wall Pong.'
     },
     {
       id: 'tug',
+      edition: '03',
       name: 'Core Tug',
       sub: 'Rhythm ring · Combo surges',
-      tag: 'Time your hits to the contracting resonance ring for 2.6× surges, combo chains, and plasma tether chaos.',
+      tag: 'Time your hits to the contracting resonance ring for 2.6× surges, combo chains, and orbiting power chips.',
       engine: 'canvas',
       mpLabel: '1–4P',
+      controls1P: 'Tap anywhere on screen or press Space when the ring turns jade',
       controls2P: 'P1: Tap Top or Q/Space · P2: Tap Bottom or P/↑',
       controls4P: 'Tap Corner or Keys: P1 [Q] · P2 [P] · P3 [Z] · P4 [M]',
-      guide: 'Watch the golden ring contract onto the core. Tap when it turns emerald to trigger a PERFECT 2.6× SURGE, build your combo streak, refill stamina, and claim orbiting Power Chips.'
+      guide: 'Watch the brass ring contract onto the core. Tap when it turns jade to trigger a PERFECT 2.6× SURGE, build your combo streak, refill stamina, and claim orbiting Power Chips.'
     },
     {
       id: 'reversi',
+      edition: '04',
       name: 'Glass Flip',
       sub: 'No timer · Domino flips',
-      tag: 'Timeless 8×8 Reversi with cascading domino flips, move-count hints, and zero turn-clock stress.',
+      tag: 'Timeless 8×8 Reversi with cascading domino flips, move-count reticles, and zero turn-clock stress.',
       engine: 'board',
       mpLabel: '1–2P',
-      controls2P: 'Tap any highlighted ring (+N shows how many discs flip) · No timer',
+      controls1P: 'Tap any highlighted reticle (+N shows flips) · No timer · Undo ready',
+      controls2P: 'Tap any highlighted reticle (+N shows how many discs flip) · No timer',
       controls4P: '2-Player Duel · Sandwich rival discs to flip them to your color',
       guide: 'Place a disc to trap one or more opponent discs in a straight or diagonal line. Every trapped disc flips to your color. Most discs when the board finishes wins.'
     },
     {
       id: 'boxes',
+      edition: '05',
       name: 'Neon Boxes',
       sub: 'No timer · Chain combos',
-      tag: 'Connect glowing nodes to lock boxes and trigger massive extra-turn chains. Pure hangout fun for 1–4P.',
+      tag: 'Connect brass pins to claim enamel tiles and trigger extra-turn chain combos. Pure lounge play for 1–4P.',
       engine: 'board',
       mpLabel: '1–4P',
-      controls2P: 'Tap any edge between two dots to draw a glowing beam · No timer',
+      controls1P: 'Tap any edge between two pins · Close a box for a bonus turn · Undo ready',
+      controls2P: 'Tap any edge between two pins to draw a bar · No timer',
       controls4P: '5×5 Lounge Grid · Close a box to earn an extra turn and chain combos',
-      guide: 'Take turns illuminating edges between glowing dots. Completing the 4th side of any box claims it with your crest and grants an immediate bonus turn.'
+      guide: 'Take turns illuminating bars between brass pins. Completing the 4th side of any box claims it with your crest and grants an immediate bonus turn.'
     }
   ];
 
@@ -89,6 +99,7 @@
     heroStage: document.getElementById('heroStage'),
     reelCanvas: document.getElementById('reelCanvas'),
     heroGreeting: document.getElementById('heroGreeting'),
+    heroEditionLine: document.getElementById('heroEditionLine'),
     heroHeadline: document.getElementById('heroHeadline'),
     heroSub: document.getElementById('heroSub'),
     btnPlayFeatured: document.getElementById('btnPlayFeatured'),
@@ -101,8 +112,8 @@
     btnPlayerChip: document.getElementById('btnPlayerChip'),
     sessionDot: document.getElementById('sessionDot'),
     lblSessionText: document.getElementById('lblSessionText'),
-    btnCycleDiff: document.getElementById('btnCycleDiff'),
-    lblDiffText: document.getElementById('lblDiffText'),
+    hubSkillWrap: document.getElementById('hubSkillWrap'),
+    lblSkillPrefix: document.getElementById('lblSkillPrefix'),
     btnOpenLeaderboard: document.getElementById('btnOpenLeaderboard'),
     btnHubMusic: document.getElementById('btnHubMusic'),
 
@@ -225,7 +236,7 @@
   const app = {
     hubOpen: true,
     selectedGameId: 'connect4',
-    diffMode: 'chill', // Default to Relax & Play!
+    diffMode: Store.getDiffMode(), // Default to Chill (friendly & fun!)
     createVibe: 'relax',
     playerCount: Store.getPlayerCount(),
     activeRoster: [],
@@ -272,12 +283,12 @@
   }
 
   let confettiAnim = null;
-  function launchConfetti(primaryColor = '#FF5D2E') {
+  function launchConfetti(primaryColor = '#EA5833') {
     const c = el.confettiCanvas;
     const cctx = c.getContext('2d');
     const w = window.innerWidth, h = window.innerHeight;
     c.width = w; c.height = h;
-    const palette = [primaryColor, '#F5F3EE', '#FBBF24', '#60A5FA', '#4ADE80'];
+    const palette = [primaryColor, '#F3EFE6', '#DEA23A', '#5294D8', '#44A87D'];
     const pieces = Array.from({ length: 85 }, () => ({
       x: w * (0.22 + Math.random() * 0.56),
       y: h * 0.44,
@@ -360,10 +371,10 @@
     app.chatLog.forEach((m) => {
       const row = document.createElement('div');
       row.className = 'chat-msg';
-      row.style.setProperty('--slot-color', m.color || '#FF5D2E');
+      row.style.setProperty('--slot-color', m.color || '#EA5833');
       const head = document.createElement('div');
       head.className = 'chat-msg-head';
-      head.innerHTML = `${crestHtml(m.avatar, m.color || '#FF5D2E', 13)} <span></span>`;
+      head.innerHTML = `${crestHtml(m.avatar, m.color || '#EA5833', 13)} <span></span>`;
       head.querySelector('span').textContent = m.name;
       const body = document.createElement('div');
       body.className = 'chat-msg-text';
@@ -380,7 +391,7 @@
     if (!text || !online.isOnline()) return;
     if (online.isHost()) {
       const info = online.getInfo();
-      const me = info.roster[0] || { slot: 0, ...getLocalOnlineProfile(), color: '#FF5D2E' };
+      const me = info.roster[0] || { slot: 0, ...getLocalOnlineProfile(), color: '#EA5833' };
       const msg = { t: 'chat', slot: 0, name: me.name, avatar: me.avatar, color: me.color, text };
       online.broadcast(msg);
       appendChatMessage(msg);
@@ -427,7 +438,7 @@
 
   function renderOnlineIdentityStrip() {
     const prof = getLocalOnlineProfile();
-    el.btnOnlineCycleCrest.innerHTML = crestHtml(prof.avatar, '#FF5D2E', 22);
+    el.btnOnlineCycleCrest.innerHTML = crestHtml(prof.avatar, '#EA5833', 22);
     if (document.activeElement !== el.inputOnlineName) el.inputOnlineName.value = prof.name;
   }
 
@@ -552,6 +563,7 @@
   }
 
   const motionReel = window.createWhyntMotionReel(el.reelCanvas, (reel) => {
+    if (el.heroEditionLine && reel.edition) el.heroEditionLine.textContent = reel.edition;
     el.heroHeadline.textContent = reel.headline;
     el.heroSub.textContent = reel.sub;
     el.lblPlayFeatured.textContent = `Play ${getGame(reel.gameId).name}`;
@@ -608,12 +620,19 @@
   /* =====================================================================
    * 5. IN-GAME HUD & MATCH LAUNCHER
    * ===================================================================== */
+  function syncHudStageBadge() {
+    const isSolo = !online.isOnline() && app.activeRoster.some((p) => p.isAi);
+    const label = (DIFF_LABELS[app.diffMode] || 'Chill').toUpperCase();
+    el.hudStageBadge.textContent = isSolo ? `AI · ${label}` : label;
+    el.hudStageBadge.title = isSolo ? 'Click to change AI skill (Chill / Balanced / Sharp)' : 'Click to change game pace';
+  }
+
   function buildArenaHud(game, roster) {
     el.hudGameTitle.textContent = game.name;
     el.hudRoundBadge.textContent = 'R1';
     el.hudTimerBadge.textContent = game.engine === 'board' ? 'NO TIMER' : '--:--';
     el.hudTimerBadge.className = 'hud-timer-badge';
-    el.hudStageBadge.textContent = DIFF_LABELS[app.diffMode] || 'Relax & Play';
+    syncHudStageBadge();
 
     if (app.cup) {
       el.hudCupBadge.textContent = `CUP ${app.cup.idx + 1}/${app.cup.lineup.length}`;
@@ -623,13 +642,16 @@
     }
 
     const isNet = online.isOnline();
+    const isSolo = !isNet && roster.some((p) => p.isAi);
     const mySlot = online.getLocalSlot();
-    const keys = game.id === 'pong' ? ['A / D', '← / →', 'I / K', '8 / 5'] : ['Q / SPACE', 'P / ↑', 'Z / I', 'M / 8'];
-    const slotNames = ['Orange', 'Sky', 'Mint', 'Gold'];
+    const keys = game.id === 'pong'
+      ? (isSolo ? ['DRAG / KEYS', 'AI'] : ['A / D', '← / →', 'I / K', '8 / 5'])
+      : (isSolo ? ['TAP / SPACE', 'AI'] : ['Q / SPACE', 'P / ↑', 'Z / I', 'M / 8']);
+    const slotNames = ['Vermilion', 'Cerulean', 'Celadon', 'Brass'];
     el.hudPlayersStrip.innerHTML = roster.map((p, idx) => {
       const subText = isNet
         ? (p.slot === mySlot || idx === mySlot ? 'YOU · ONLINE' : 'ONLINE')
-        : (p.isAi ? 'Whynt AI' : (game.engine === 'board' ? slotNames[idx] : keys[idx]));
+        : (p.isAi ? `AI · ${DIFF_LABELS[app.diffMode] || 'Chill'}` : (game.engine === 'board' ? slotNames[idx] : keys[idx]));
       return `
         <div class="hud-player" id="hudSlot_${idx}" style="--slot-color:${p.color}">
           <span class="hud-avatar crest-svg">${Art.getEmblemSvg(p.avatar)}</span>
@@ -655,6 +677,7 @@
   function handleScoreUpdate({ scores, scoredSlot, stageName }) {
     app.activeScores = [...scores];
     if (stageName) el.hudStageBadge.textContent = stageName;
+    else syncHudStageBadge();
     scores.forEach((val, idx) => {
       const digit = document.getElementById(`hudScore_${idx}`);
       const card = document.getElementById(`hudSlot_${idx}`);
@@ -806,11 +829,12 @@
       onDone();
     };
 
+    const isSolo = !online.isOnline() && roster.length === 2 && roster[1].isAi;
     const modeLabel = online.isOnline()
       ? `Online Room ${online.getInfo().roomCode} · ${roster.length}P`
       : (app.cup
         ? `Party Cup · Game ${app.cup.idx + 1}/${app.cup.lineup.length}`
-        : (roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Local`));
+        : (isSolo ? `1P Solo · AI ${DIFF_LABELS[app.diffMode] || 'Chill'}` : `${roster.length}P Local`));
 
     el.introKicker.textContent = modeLabel;
     el.introRoster.innerHTML = roster.map((p) => `
@@ -820,7 +844,7 @@
       </span>
     `).join('');
     el.introGameName.textContent = game.name;
-    el.introTip.textContent = roster.length >= 3 ? game.controls4P : game.controls2P;
+    el.introTip.textContent = roster.length >= 3 ? game.controls4P : (isSolo && game.controls1P ? game.controls1P : game.controls2P);
     el.introOverlay.classList.remove('hidden');
 
     const seq = game.engine === 'board' ? ['READY', 'PLAY'] : ['3', '2', '1', 'GO'];
@@ -972,7 +996,10 @@
       card.dataset.id = g.id;
       card.className = `game-card${g.id === activeReelId ? ' selected' : ''}`;
       card.innerHTML = `
-        <div class="game-card-art">${Art.getGameCoverSvg(g.id)}</div>
+        <div class="game-card-art">
+          ${Art.getGameCoverSvg(g.id)}
+          <span class="edition-index">${g.edition}</span>
+        </div>
         <div class="game-card-body">
           <div class="game-card-head">
             <span class="game-card-title">${g.name}</span>
@@ -999,11 +1026,11 @@
     el.sessionDot.classList.toggle('live', isNet);
     if (isNet) {
       el.lblSessionText.textContent = `Room ${netInfo.roomCode} · ${roster.length}/4 Online`;
-      el.rivalrySummary.textContent = `Online Room ${netInfo.roomCode} · ${VIBE_LABELS[netInfo.vibe] || 'Relax & Play'}`;
+      el.rivalrySummary.textContent = `Online Room ${netInfo.roomCode} · ${VIBE_LABELS[netInfo.vibe] || 'Chill'}`;
     } else {
       const names = roster.map((p) => p.name).join(' vs ');
       el.lblSessionText.textContent = app.playerCount === 1
-        ? `${roster[0].name} · 1P vs AI`
+        ? `${roster[0].name} · 1P Solo (${DIFF_LABELS[app.diffMode] || 'Chill'})`
         : `${roster[0].name} · ${app.playerCount}P Local`;
       if (roster.length === 2) {
         const riv = Store.getRivalry(roster[0].name, roster[1].name);
@@ -1015,10 +1042,20 @@
       }
     }
 
-    el.lblDiffText.textContent = DIFF_LABELS[app.diffMode] || 'Relax & Play';
+    const isSoloLocal = !isNet && app.playerCount === 1;
+    if (el.hubSkillWrap) el.hubSkillWrap.classList.toggle('is-solo', isSoloLocal);
+    if (el.lblSkillPrefix) el.lblSkillPrefix.textContent = isSoloLocal ? 'AI SKILL' : 'PACE';
+
     document.querySelectorAll('#hubCountPills .seg-btn').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.count) === app.playerCount);
     });
+    document.querySelectorAll('#hubDiffPills .seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === app.diffMode);
+    });
+
+    const soundIcon = Art.getUiIcon(Audio.musicEnabled ? 'audioOn' : 'audioOff');
+    el.btnHubMusic.innerHTML = `<span class="ui-icon-svg" style="width:16px;height:16px;">${soundIcon}</span>`;
+    el.btnBezelMusic.innerHTML = `<span class="ui-icon-svg" style="width:16px;height:16px;">${soundIcon}</span>`;
     el.btnHubMusic.classList.toggle('active', Audio.musicEnabled);
     el.btnBezelMusic.classList.toggle('active', Audio.musicEnabled);
     buildHubGrid();
@@ -1055,7 +1092,7 @@
           <div class="setup-role-row">
             <span class="role-tag">${app.draftCount === 1 ? 'PLAYER 1 (VS AI)' : `PLAYER ${idx + 1}`}</span>
           </div>
-          <input class="studio-input" data-slot="${idx}" type="text" maxlength="14" value="${slot.name}" placeholder="${meta.defaultName}" autocomplete="off" />
+          <input class="studio-input" data-slot="${idx}" type="text" maxlength="14" value="${slot.name}" placeholder="${(meta.label || `PLAYER ${idx + 1}`).toUpperCase()}" autocomplete="off" />
           <div class="avatar-picker">
             ${Store.AVATARS.map((av) => `
               <button type="button" class="avatar-opt ${slot.avatar === av ? 'selected' : ''}" data-slot="${idx}" data-av="${av}" title="${av}">
@@ -1086,7 +1123,7 @@
       el.savedRosterWrap.classList.remove('hidden');
       el.savedRosterList.innerHTML = saved.map((p) => `
         <button class="roster-pill" data-name="${p.name}" data-av="${p.avatar}" type="button">
-          ${crestHtml(p.avatar, '#FF5D2E', 14)}
+          ${crestHtml(p.avatar, '#EA5833', 14)}
           <span>${p.name}</span>
         </button>
       `).join('');
@@ -1199,12 +1236,32 @@
     });
   });
 
-  el.btnCycleDiff.addEventListener('click', () => {
-    const nextIdx = (DIFF_ORDER.indexOf(app.diffMode) + 1) % DIFF_ORDER.length;
-    app.diffMode = DIFF_ORDER[nextIdx];
-    Audio.glassClink(1.2);
+  function setDiffModeLive(nextMode) {
+    app.diffMode = Store.setDiffMode(nextMode);
+    canvasEngine.setDifficulty(app.diffMode);
+    boardEngine.setDifficulty(app.diffMode);
     syncHubUI();
-    showToast(`Vibe: ${DIFF_LABELS[app.diffMode]}`);
+    syncHudStageBadge();
+    const isSolo = app.playerCount === 1 || app.activeRoster.some((p) => p.isAi);
+    if (!app.hubOpen && isSolo) {
+      const aiSub = document.querySelector('#hudSlot_1 .hud-sub');
+      if (aiSub) aiSub.textContent = `AI · ${DIFF_LABELS[app.diffMode]}`;
+    }
+    showToast(isSolo ? `AI Skill: ${DIFF_LABELS[app.diffMode]}` : `Pace: ${DIFF_LABELS[app.diffMode]}`);
+  }
+
+  document.querySelectorAll('#hubDiffPills .seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      Audio.glassClink(1.2);
+      setDiffModeLive(btn.dataset.diff || 'chill');
+    });
+  });
+
+  el.hudStageBadge.addEventListener('click', () => {
+    if (online.isGuest()) return;
+    const nextIdx = (DIFF_ORDER.indexOf(app.diffMode) + 1) % DIFF_ORDER.length;
+    Audio.glassClink(1.2);
+    setDiffModeLive(DIFF_ORDER[nextIdx]);
   });
 
   el.btnPlayFeatured.addEventListener('click', () => {

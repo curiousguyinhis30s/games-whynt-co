@@ -1,17 +1,30 @@
 /* =====================================================================
- * WHYNT GAMES — 3 FLAGSHIP ZERO-TIMER STRATEGY & RELAX GAMES (1P–4P + ONLINE)
- * 1. CONNECT 4 (Gravity Bounce Drop, Ghost Preview, Undo, Widen/Zap/2x Upgrades)
- * 2. GLASS FLIP (8x8 Reversi / Othello with Domino Flips & Move Count Preview)
- * 3. NEON BOXES (Dots & Boxes with Glowing Beams & Extra-Turn Chain Combos)
+ * WHYNT ATELIER — 3 FLAGSHIP ZERO-TIMER STRATEGY GAMES (1P–4P + ONLINE)
+ * 1. CONNECT 4 (Gravity Bounce, Ghost Preview, 1P Undo, Widen/Zap/2× Upgrades)
+ * 2. GLASS FLIP (8×8 Reversi with Domino Flips, Move Hints & 1P Undo)
+ * 3. NEON BOXES (Dots & Boxes with Glowing Beams, Chain Combos & 1P Undo)
+ * Human-tuned 3-tier AI: Chill (default, genuinely fun & winnable), Balanced, Sharp.
  * ===================================================================== */
 (function (global) {
   'use strict';
 
-  const SLOT_COLORS = ['#FF5D2E', '#60A5FA', '#4ADE80', '#FBBF24'];
+  // Whynt Atelier Mineral Enamel Palette
+  const SLOT_COLORS = ['#EA5833', '#5294D8', '#44A87D', '#DEA23A'];
 
   function crestHtml(avatarId, color, size = 16) {
     const svg = global.WhyntArt ? global.WhyntArt.getEmblemSvg(avatarId) : '';
     return `<span class="crest-svg" style="--slot-color:${color};width:${size}px;height:${size}px;">${svg}</span>`;
+  }
+
+  function uiIconHtml(name, size = 13) {
+    const svg = global.WhyntArt ? global.WhyntArt.getUiIcon(name) : '';
+    return `<span class="ui-icon-svg" style="width:${size}px;height:${size}px;">${svg}</span>`;
+  }
+
+  function normalizeDiff(diff) {
+    if (diff === 'balanced' || diff === 'adaptive') return 'balanced';
+    if (diff === 'sharp' || diff === 'rival' || diff === 'pro') return 'sharp';
+    return 'chill';
   }
 
   function createBoardEngine(container, hooks) {
@@ -42,7 +55,7 @@
       timers.push(id);
     }
 
-    function pushStatusHud(label = 'RELAXED') {
+    function pushStatusHud(label = 'NO TIMER') {
       if (hooks.onTimerUpdate) {
         hooks.onTimerUpdate({ text: label, urgent: false, overdrive: false, round: `R${roundNum}` });
       }
@@ -55,6 +68,10 @@
       else if (gameId === 'reversi' && rev) payload.rev = rev;
       else if (gameId === 'boxes' && bx) payload.bx = bx;
       hooks.onBoardSync(payload);
+    }
+
+    function setDifficulty(diff) {
+      diffMode = normalizeDiff(diff);
     }
 
     function stop() {
@@ -71,7 +88,7 @@
       gameId = id;
       roster = r;
       aiEnabled = !!ai;
-      diffMode = diff || 'chill';
+      diffMode = normalizeDiff(diff);
       netMode = nm || 'local';
       localSlot = ls || 0;
       scores = roster.map(() => 0);
@@ -86,7 +103,7 @@
           pendingSnap = null;
           applyNetBoardState(snap);
         } else {
-          container.innerHTML = `<div class="board-shell"><div class="board-status-banner">Syncing board with Host...</div></div>`;
+          container.innerHTML = `<div class="board-shell"><div class="board-status-banner">Syncing table with Host...</div></div>`;
           if (hooks.onReqBoardSync) hooks.onReqBoardSync();
         }
         return;
@@ -106,7 +123,7 @@
         hooks.onScoreUpdate({
           scores: [...scores],
           scoredSlot,
-          stageName: stageName || `Round ${roundNum}`
+          stageName: stageName || null
         });
       }
     }
@@ -116,10 +133,10 @@
       scores[slotIndex] = (scores[slotIndex] || 0) + 1;
       roundNum++;
       global.WhyntAudio.goalThump();
-      syncScoresHud(slotIndex, `Round ${roundNum}`);
+      syncScoresHud(slotIndex, null);
 
       if (scores[slotIndex] === targetScore - 1 && targetScore > 1 && hooks.onDrama) {
-        hooks.onDrama(`Match Point • ${roster[slotIndex].name}`);
+        hooks.onDrama(`Match Point · ${roster[slotIndex].name}`);
       }
 
       if (scores[slotIndex] >= targetScore) {
@@ -129,7 +146,7 @@
           hooks.onMatchEnd({
             winnerIndex: slotIndex,
             scores: [...scores],
-            stageName: roster.length >= 3 ? `${roster.length}P Lounge` : 'Flagship',
+            stageName: aiEnabled ? `Solo · ${diffMode.toUpperCase()}` : (roster.length >= 3 ? `${roster.length}P Table` : 'Flagship'),
             statText: customStat || `Victory by ${roster[slotIndex].name}`,
             recordCandidate
           });
@@ -140,7 +157,7 @@
     }
 
     /* =================================================================
-     * 1. CONNECT 4 (NO TIMER • GRAVITY BOUNCE • GHOST PREVIEW • UPGRADES)
+     * 1. CONNECT 4 (NO TIMER · GRAVITY BOUNCE · GHOST PREVIEW · UPGRADES)
      * ================================================================= */
     let c4 = null;
     let c4HoverCol = -1;
@@ -157,11 +174,11 @@
         turn: 0,
         locked: false,
         winCells: [],
-        lastDrop: null, // { r, c, slot }
+        lastDrop: null,
         moves: 0,
-        history: [], // for 1P undo
+        history: [],
         boosts: roster.map(() => ({ widen: true, zap: true, double: true })),
-        armed: null, // 'zap' | null
+        armed: null,
         extraDrops: 0
       };
       notifyTurn(0);
@@ -206,7 +223,7 @@
         c4.grid.forEach((row) => row.push(-1));
         c4.lastDrop = null;
         global.WhyntAudio.powerUpGood();
-        if (hooks.onDrama) hooks.onDrama(`${name} Widened Board • ${c4.cols} Cols`);
+        if (hooks.onDrama) hooks.onDrama(`${name} Widened Board · ${c4.cols} Cols`);
         renderConnect4(`${name} expanded the board to ${c4.cols} columns`);
       } else if (power === 'zap') {
         c4.armed = c4.armed === 'zap' ? null : 'zap';
@@ -225,7 +242,6 @@
     function undoC4Move() {
       if (!c4 || c4.locked || matchOver || !aiEnabled || netMode !== 'local') return;
       if (c4.history.length < 2) return;
-      // Pop AI move + Player move
       for (let k = 0; k < 2; k++) {
         const last = c4.history.pop();
         if (last) c4.grid[last.r][last.c] = -1;
@@ -244,21 +260,51 @@
       for (let c = 0; c < cols; c++) if (getDropRow(grid, rows, c) >= 0) valid.push(c);
       if (!valid.length) return -1;
 
+      const winChance = diffMode === 'chill' ? 0.68 : 1.0;
+      const blockChance = diffMode === 'chill' ? 0.52 : (diffMode === 'balanced' ? 0.84 : 1.0);
+
       // 1. Immediate win
       for (const c of valid) {
         const r = getDropRow(grid, rows, c);
         grid[r][c] = 1; const win = checkC4Win(grid, rows, cols, 1); grid[r][c] = -1;
-        if (win) return c;
+        if (win && Math.random() < winChance) return c;
       }
       // 2. Immediate block
       for (const c of valid) {
         const r = getDropRow(grid, rows, c);
         grid[r][c] = 0; const win = checkC4Win(grid, rows, cols, 0); grid[r][c] = -1;
-        if (win) return c;
+        if (win && Math.random() < blockChance) return c;
       }
-      if (diffMode === 'chill' && Math.random() < 0.25) return valid[Math.floor(Math.random() * valid.length)];
 
-      // 3. 2-ply tactical scoring
+      // CHILL: Organic human-like play — natural center-leaning choice with playful variety, zero 2-ply trap lookahead!
+      if (diffMode === 'chill') {
+        const weighted = [];
+        const mid = Math.floor(cols / 2);
+        for (const c of valid) {
+          const w = Math.max(1, 4 - Math.abs(c - mid));
+          for (let k = 0; k < w; k++) weighted.push(c);
+        }
+        return weighted[Math.floor(Math.random() * weighted.length)];
+      }
+
+      // BALANCED: Light 1-ply positional scoring with small randomness
+      if (diffMode === 'balanced') {
+        const scored = valid.map((c) => {
+          const r = getDropRow(grid, rows, c);
+          let sc = (cols - Math.abs(c - Math.floor(cols / 2))) * 3 + Math.random() * 11;
+          grid[r][c] = 1;
+          if (r > 0) {
+            grid[r - 1][c] = 0;
+            if (checkC4Win(grid, rows, cols, 0)) sc -= 80;
+            grid[r - 1][c] = -1;
+          }
+          grid[r][c] = -1;
+          return { c, sc };
+        }).sort((a, b) => b.sc - a.sc);
+        return scored[0].c;
+      }
+
+      // SHARP: Full 2-ply tactical scoring
       let bestCol = valid[0], bestScore = -9999;
       for (const c of valid) {
         const r = getDropRow(grid, rows, c);
@@ -352,7 +398,7 @@
           c4.locked = false;
           const aiCol = chooseC4AiCol();
           if (aiCol >= 0) dropC4(aiCol);
-        }, 420);
+        }, diffMode === 'chill' ? 480 : 380);
       }
     }
 
@@ -410,7 +456,7 @@
         <div class="board-shell c4-shell">
           <div class="board-status-banner">
             ${crestHtml(cur.avatar, SLOT_COLORS[c4.turn], 16)}
-            <span>${customBanner || `${cur.name}'s turn • Relaxed (No Timer)`}</span>
+            <span>${customBanner || `${cur.name}'s turn · Relaxed (No Timer)`}</span>
           </div>
 
           <div class="c4-frame">
@@ -419,16 +465,16 @@
           </div>
 
           <div class="board-power-bar">
-            <button class="power-chip" data-c4power="widen" style="--chip-accent:#4ADE80" ${(!canAct || !b.widen || c4.cols >= 10) ? 'disabled' : ''}>
+            <button class="power-chip" data-c4power="widen" style="--chip-accent:#44A87D" ${(!canAct || !b.widen || c4.cols >= 10) ? 'disabled' : ''}>
               <span class="power-chip-dot"></span><span>WIDE +1 COL</span>
             </button>
-            <button class="power-chip${isZap ? ' armed' : ''}" data-c4power="zap" style="--chip-accent:#FB7185" ${(!canAct || !b.zap || c4.moves === 0) ? 'disabled' : ''}>
+            <button class="power-chip${isZap ? ' armed' : ''}" data-c4power="zap" style="--chip-accent:#D9626E" ${(!canAct || !b.zap || c4.moves === 0) ? 'disabled' : ''}>
               <span class="power-chip-dot"></span><span>${isZap ? 'TAP COL TO ZAP' : 'ZAP TOP DISC'}</span>
             </button>
-            <button class="power-chip${c4.extraDrops > 0 ? ' armed' : ''}" data-c4power="double" style="--chip-accent:#FBBF24" ${(!canAct || !b.double || c4.extraDrops > 0) ? 'disabled' : ''}>
+            <button class="power-chip${c4.extraDrops > 0 ? ' armed' : ''}" data-c4power="double" style="--chip-accent:#DEA23A" ${(!canAct || !b.double || c4.extraDrops > 0) ? 'disabled' : ''}>
               <span class="power-chip-dot"></span><span>2× DROP</span>
             </button>
-            ${showUndo ? `<button class="power-chip" id="btnC4Undo" style="--chip-accent:#94A3B8" ${(!canAct || c4.history.length < 2) ? 'disabled' : ''}><span>UNDO</span></button>` : ''}
+            ${showUndo ? `<button class="power-chip" id="btnC4Undo" style="--chip-accent:#A9A194" ${(!canAct || c4.history.length < 2) ? 'disabled' : ''}>${uiIconHtml('undo', 12)}<span>UNDO</span></button>` : ''}
           </div>
           <div class="board-helper-text">No turn timer — take your time. Hover to preview landing slot, tap column (or keys 1–${c4.cols}) to drop. First to ${targetScore} rounds wins.</div>
         </div>
@@ -469,7 +515,7 @@
     }
 
     /* =================================================================
-     * 2. GLASS FLIP (8×8 REVERSI / OTHELLO • ZERO TIMER • DOMINO FLIPS)
+     * 2. GLASS FLIP (8×8 REVERSI · ZERO TIMER · DOMINO FLIPS · 1P UNDO)
      * ================================================================= */
     let rev = null;
     const REV_DIRS = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
@@ -494,13 +540,30 @@
         locked: false,
         lastPlaced: -1,
         flipped: [],
-        moves: 0
+        moves: 0,
+        undoStack: []
       };
       scores = [2, 2];
-      syncScoresHud(-1, '8×8 Flip');
+      syncScoresHud(-1, null);
       notifyTurn(0);
       pushStatusHud('NO TIMER');
       renderReversi();
+    }
+
+    function undoReversiMove() {
+      if (!rev || rev.locked || matchOver || !aiEnabled || netMode !== 'local') return;
+      if (!rev.undoStack || !rev.undoStack.length) return;
+      const snap = rev.undoStack.pop();
+      rev.board = [...snap.board];
+      rev.moves = snap.moves;
+      rev.turn = 0;
+      rev.lastPlaced = -1;
+      rev.flipped = [];
+      const [c0, c1] = countReversiScores(rev.board);
+      scores = [c0, c1];
+      syncScoresHud(-1, null);
+      global.WhyntAudio.glassClink(0.95);
+      renderReversi('Undid last turn');
     }
 
     function getReversiFlips(board, idx, slot) {
@@ -543,9 +606,28 @@
     function chooseReversiAiMove(validMap) {
       const entries = Array.from(validMap.entries());
       if (!entries.length) return -1;
-      if (diffMode === 'chill' && Math.random() < 0.3) {
-        return entries[Math.floor(Math.random() * entries.length)][0];
+
+      // CHILL: Casual human play — picks freely without guarding corners ruthlessly!
+      if (diffMode === 'chill') {
+        if (Math.random() < 0.65) {
+          return entries[Math.floor(Math.random() * entries.length)][0];
+        }
+        // Softly prefer moderate flips rather than corner locks
+        const sorted = [...entries].sort((a, b) => a[1].length - b[1].length);
+        return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))][0];
       }
+
+      // BALANCED: Mix of flip count and light positional awareness
+      if (diffMode === 'balanced') {
+        let bestIdx = entries[0][0], bestScore = -9999;
+        for (const [idx, fl] of entries) {
+          const sc = (REV_WEIGHTS[idx] * 0.35) + fl.length * 4 + Math.random() * 14;
+          if (sc > bestScore) { bestScore = sc; bestIdx = idx; }
+        }
+        return bestIdx;
+      }
+
+      // SHARP: Full positional corner control
       let bestIdx = entries[0][0], bestScore = -9999;
       for (const [idx, fl] of entries) {
         const sc = REV_WEIGHTS[idx] + fl.length * 3 + Math.random() * 2;
@@ -560,6 +642,12 @@
       const flips = getReversiFlips(rev.board, idx, slot);
       if (!flips.length) return;
 
+      // Save undo snapshot right before human's move in 1P
+      if (aiEnabled && netMode === 'local' && slot === 0) {
+        rev.undoStack.push({ board: [...rev.board], moves: rev.moves });
+        if (rev.undoStack.length > 20) rev.undoStack.shift();
+      }
+
       rev.board[idx] = slot;
       flips.forEach((f) => { rev.board[f] = slot; });
       rev.lastPlaced = idx;
@@ -568,7 +656,7 @@
 
       const [c0, c1] = countReversiScores(rev.board);
       scores = [c0, c1];
-      syncScoresHud(slot, `${c0 + c1}/64`);
+      syncScoresHud(slot, null);
       global.WhyntAudio.glassClink(1.25 + Math.min(0.45, flips.length * 0.08));
 
       const nextSlot = 1 - slot;
@@ -577,7 +665,7 @@
 
       if (nextValid.size === 0 && curValid.size === 0) {
         rev.locked = true;
-        renderReversi(`Board complete • ${roster[0].name} ${c0} – ${c1} ${roster[1].name}`);
+        renderReversi(`Board complete · ${roster[0].name} ${c0} – ${c1} ${roster[1].name}`);
         const winnerIndex = c0 >= c1 ? 0 : 1;
         later(() => {
           matchOver = true;
@@ -586,8 +674,8 @@
             hooks.onMatchEnd({
               winnerIndex,
               scores: [c0, c1],
-              stageName: 'Glass Flip',
-              statText: `Final Discs • ${roster[0].name} ${c0} – ${c1} ${roster[1].name}`,
+              stageName: aiEnabled ? `Solo · ${diffMode.toUpperCase()}` : 'Glass Flip',
+              statText: `Final Discs · ${roster[0].name} ${c0} – ${c1} ${roster[1].name}`,
               recordCandidate: { label: `${Math.max(c0, c1)} DISCS`, raw: Math.max(c0, c1), holder: roster[winnerIndex].name }
             });
           }
@@ -601,7 +689,7 @@
         pushStatusHud(aiEnabled && rev.turn === 1 ? 'AI TURN' : 'NO TIMER');
         renderReversi();
       } else {
-        if (hooks.onDrama) hooks.onDrama(`${roster[nextSlot].name} has no moves • Pass!`);
+        if (hooks.onDrama) hooks.onDrama(`${roster[nextSlot].name} has no moves · Pass`);
         renderReversi(`${roster[nextSlot].name} passes — ${roster[slot].name} goes again`);
       }
 
@@ -612,7 +700,7 @@
           const vm = getValidReversiMoves(rev.board, 1);
           const aiIdx = chooseReversiAiMove(vm);
           if (aiIdx >= 0) playReversiCell(aiIdx);
-        }, 480);
+        }, 500);
       }
     }
 
@@ -621,6 +709,7 @@
       const canAct = !rev.locked && !(aiEnabled && rev.turn === 1) && (netMode === 'local' || rev.turn === localSlot);
       const validMap = canAct ? getValidReversiMoves(rev.board, rev.turn) : new Map();
       const flipSet = new Set(rev.flipped || []);
+      const showUndo = aiEnabled && netMode === 'local';
 
       let cellsHtml = '';
       for (let i = 0; i < 64; i++) {
@@ -643,9 +732,15 @@
         <div class="board-shell">
           <div class="board-status-banner">
             ${crestHtml(cur.avatar, SLOT_COLORS[rev.turn], 16)}
-            <span>${customBanner || `${cur.name}'s turn • Flip rival discs`}</span>
+            <span>${customBanner || `${cur.name}'s turn · Flip rival discs`}</span>
           </div>
           <div class="rev-board">${cellsHtml}</div>
+          ${showUndo ? `
+            <div class="board-power-bar">
+              <button class="power-chip" id="btnRevUndo" style="--chip-accent:#A9A194" ${(!canAct || !(rev.undoStack && rev.undoStack.length)) ? 'disabled' : ''}>
+                ${uiIconHtml('undo', 12)}<span>UNDO TURN</span>
+              </button>
+            </div>` : ''}
           <div class="board-helper-text">Sandwich rival discs horizontally, vertically, or diagonally to flip them to your color. No turn timer.</div>
         </div>
       `;
@@ -662,16 +757,19 @@
         });
       });
 
+      const undoBtn = container.querySelector('#btnRevUndo');
+      if (undoBtn) undoBtn.addEventListener('click', undoReversiMove);
+
       emitBoardState({ banner: customBanner });
     }
 
     /* =================================================================
-     * 3. NEON BOXES (DOTS & BOXES • 1P–4P • ZERO TIMER • CHAIN COMBOS)
+     * 3. NEON BOXES (DOTS & BOXES · 1P–4P · ZERO TIMER · CHAIN COMBOS)
      * ================================================================= */
     let bx = null;
 
     function initBoxes() {
-      const size = roster.length >= 3 ? 5 : 4; // 4x4 boxes (2P) or 5x5 boxes (3P/4P)
+      const size = roster.length >= 3 ? 5 : 4;
       bx = {
         size,
         hEdges: Array.from({ length: size + 1 }, () => Array(size).fill(-1)),
@@ -681,13 +779,31 @@
         locked: false,
         chain: 0,
         moves: 0,
-        lastEdge: null
+        lastEdge: null,
+        undoStack: []
       };
       scores = roster.map(() => 0);
-      syncScoresHud(-1, `${size}×${size} Grid`);
+      syncScoresHud(-1, null);
       notifyTurn(0);
       pushStatusHud('NO TIMER');
       renderBoxes();
+    }
+
+    function undoBoxesMove() {
+      if (!bx || bx.locked || matchOver || !aiEnabled || netMode !== 'local') return;
+      if (!bx.undoStack || !bx.undoStack.length) return;
+      const snap = bx.undoStack.pop();
+      bx.hEdges = snap.hEdges.map((r) => [...r]);
+      bx.vEdges = snap.vEdges.map((r) => [...r]);
+      bx.boxes = snap.boxes.map((r) => [...r]);
+      scores = [...snap.scores];
+      bx.moves = snap.moves;
+      bx.turn = 0;
+      bx.chain = 0;
+      bx.lastEdge = null;
+      syncScoresHud(-1, null);
+      global.WhyntAudio.glassClink(0.95);
+      renderBoxes('Undid last turn');
     }
 
     function countBoxSides(hEdges, vEdges, r, c) {
@@ -710,19 +826,20 @@
       }
       if (!all.length) return null;
 
-      // 1. Always complete a 3-sided box immediately!
+      // 1. Check for any 3-sided box to close
+      const claimChance = diffMode === 'chill' ? 0.68 : 1.0;
       for (const e of all) {
         const adj = e.type === 'h'
           ? [[e.r - 1, e.c], [e.r, e.c]]
           : [[e.r, e.c - 1], [e.r, e.c]];
         for (const [br, bc] of adj) {
           if (br >= 0 && br < size && bc >= 0 && bc < size && countBoxSides(hEdges, vEdges, br, bc) === 3) {
-            return e;
+            if (Math.random() < claimChance) return e;
           }
         }
       }
 
-      // 2. Avoid creating a 3-sided box for the opponent!
+      // 2. Safe edges that don't hand away a 3-sided box
       const safe = all.filter((e) => {
         const adj = e.type === 'h'
           ? [[e.r - 1, e.c], [e.r, e.c]]
@@ -734,7 +851,10 @@
         }
         return true;
       });
-      const pool = safe.length ? safe : all;
+
+      // CHILL: Sometimes opens a friendly box so the human gets exciting chain combos!
+      const safeChance = diffMode === 'chill' ? 0.52 : (diffMode === 'balanced' ? 0.78 : 1.0);
+      const pool = (safe.length && Math.random() < safeChance) ? safe : all;
       return pool[Math.floor(Math.random() * pool.length)];
     }
 
@@ -742,17 +862,28 @@
       if (!bx || bx.locked || matchOver) return;
       if (type === 'h') {
         if (bx.hEdges[r][c] !== -1) return;
-        bx.hEdges[r][c] = bx.turn;
       } else {
         if (bx.vEdges[r][c] !== -1) return;
-        bx.vEdges[r][c] = bx.turn;
       }
 
       const slot = bx.turn;
+      if (aiEnabled && netMode === 'local' && slot === 0) {
+        bx.undoStack.push({
+          hEdges: bx.hEdges.map((row) => [...row]),
+          vEdges: bx.vEdges.map((row) => [...row]),
+          boxes: bx.boxes.map((row) => [...row]),
+          scores: [...scores],
+          moves: bx.moves
+        });
+        if (bx.undoStack.length > 20) bx.undoStack.shift();
+      }
+
+      if (type === 'h') bx.hEdges[r][c] = slot;
+      else bx.vEdges[r][c] = slot;
+
       bx.lastEdge = `${type}_${r}_${c}`;
       bx.moves++;
 
-      // Check newly completed boxes
       let claimed = 0;
       for (let br = 0; br < bx.size; br++) {
         for (let bc = 0; bc < bx.size; bc++) {
@@ -767,8 +898,8 @@
       if (claimed > 0) {
         bx.chain += claimed;
         global.WhyntAudio.powerUpGood();
-        syncScoresHud(slot, bx.chain >= 2 ? `Chain ×${bx.chain}` : `${bx.size}×${bx.size} Grid`);
-        if (bx.chain >= 2 && hooks.onDrama) hooks.onDrama(`${roster[slot].name} • Chain ×${bx.chain}!`);
+        syncScoresHud(slot, null);
+        if (bx.chain >= 2 && hooks.onDrama) hooks.onDrama(`${roster[slot].name} · Chain ×${bx.chain}`);
       } else {
         bx.chain = 0;
         global.WhyntAudio.glassClink(1.18);
@@ -776,7 +907,6 @@
         notifyTurn(bx.turn);
       }
 
-      // Check if all boxes filled
       const totalBoxes = bx.size * bx.size;
       const claimedTotal = scores.reduce((a, b) => a + b, 0);
       if (claimedTotal >= totalBoxes) {
@@ -791,7 +921,7 @@
             hooks.onMatchEnd({
               winnerIndex,
               scores: [...scores],
-              stageName: 'Neon Boxes',
+              stageName: aiEnabled ? `Solo · ${diffMode.toUpperCase()}` : 'Neon Boxes',
               statText: `Claimed ${maxVal} of ${totalBoxes} boxes`,
               recordCandidate: { label: `${maxVal} BOXES`, raw: maxVal, holder: roster[winnerIndex].name }
             });
@@ -801,7 +931,7 @@
       }
 
       pushStatusHud(aiEnabled && bx.turn === 1 ? 'AI TURN' : 'NO TIMER');
-      renderBoxes(claimed > 0 ? `${roster[slot].name} claimed +${claimed} • Bonus turn!` : null);
+      renderBoxes(claimed > 0 ? `${roster[slot].name} claimed +${claimed} · Bonus turn!` : null);
 
       if (aiEnabled && bx.turn === 1) {
         bx.locked = true;
@@ -809,15 +939,15 @@
           bx.locked = false;
           const pick = chooseBoxesAiEdge();
           if (pick) playBoxesEdge(pick.type, pick.r, pick.c);
-        }, 420);
+        }, 440);
       }
     }
 
     function renderBoxes(customBanner = null) {
       const cur = roster[bx.turn];
       const canAct = !bx.locked && !(aiEnabled && bx.turn === 1) && (netMode === 'local' || bx.turn === localSlot);
+      const showUndo = aiEnabled && netMode === 'local';
       const n = bx.size;
-      // Grid template alternates dot (12px) and edge (1fr)
       const tpl = Array.from({ length: n * 2 + 1 }, (_, i) => (i % 2 === 0 ? '12px' : '1fr')).join(' ');
       let cellsHtml = '';
 
@@ -850,10 +980,16 @@
         <div class="board-shell">
           <div class="board-status-banner">
             ${crestHtml(cur.avatar, SLOT_COLORS[bx.turn], 16)}
-            <span>${customBanner || `${cur.name}'s turn • Connect two dots`}</span>
+            <span>${customBanner || `${cur.name}'s turn · Connect two pins`}</span>
           </div>
           <div class="bx-board" style="grid-template-columns:${tpl};grid-template-rows:${tpl};">${cellsHtml}</div>
-          <div class="board-helper-text">Tap any glowing edge to draw a beam. Close the 4th side of a box to claim it and earn an extra turn!</div>
+          ${showUndo ? `
+            <div class="board-power-bar">
+              <button class="power-chip" id="btnBxUndo" style="--chip-accent:#A9A194" ${(!canAct || !(bx.undoStack && bx.undoStack.length)) ? 'disabled' : ''}>
+                ${uiIconHtml('undo', 12)}<span>UNDO TURN</span>
+              </button>
+            </div>` : ''}
+          <div class="board-helper-text">Tap any edge between two pins to draw a bar. Closing the 4th side claims the tile and grants a bonus turn.</div>
         </div>
       `;
 
@@ -870,6 +1006,9 @@
           playBoxesEdge(type, r, c);
         });
       });
+
+      const undoBtn = container.querySelector('#btnBxUndo');
+      if (undoBtn) undoBtn.addEventListener('click', undoBoxesMove);
 
       emitBoardState({ banner: customBanner });
     }
@@ -937,7 +1076,7 @@
       }
     });
 
-    return { start, stop, applyRemoteBoardInput, applyNetBoardState, pushSync };
+    return { start, stop, setDifficulty, applyRemoteBoardInput, applyNetBoardState, pushSync };
   }
 
   global.createWhyntBoardEngine = createBoardEngine;

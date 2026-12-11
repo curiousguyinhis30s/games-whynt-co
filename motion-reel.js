@@ -1,6 +1,6 @@
 /* =====================================================================
- * WHYNT GAMES — SPATIAL AMBIENT SHOWCASE REEL (5 FLAGSHIP GAMES)
- * Smooth 60fps interactive background canvas matching the hovered/selected game
+ * WHYNT ATELIER — LIVE INTERACTIVE HERO SHOWCASE (5 FLAGSHIP EDITIONS)
+ * Warm mineral-basalt stages & enamel physics matching the hovered edition.
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -8,33 +8,38 @@
   const REELS = [
     {
       gameId: 'connect4',
+      edition: 'EDITION 01 · ZERO TIMER',
       label: 'Connect 4',
       headline: 'Connect 4',
-      sub: 'Relaxed no-timer strategy with falling glass physics, hover preview, and mid-game board upgrades.'
+      sub: 'Relaxed no-timer strategy with falling enamel physics, hover preview, 1P undo, and mid-game board upgrades.'
     },
     {
       gameId: 'pong',
+      edition: 'EDITION 02 · ARCADE DUEL',
       label: 'Glass Pong',
       headline: 'Glass Pong',
-      sub: 'Crisp opening pace, fair rally speed cap, and floating diamond upgrades that grow or shrink your board.'
+      sub: 'Crisp opening pace, fair rally speed cap, and floating upgrades that widen or shrink your paddle mid-rally.'
     },
     {
       gameId: 'tug',
+      edition: 'EDITION 03 · RHYTHM TUG',
       label: 'Core Tug',
       headline: 'Core Tug',
-      sub: 'Time your hits to the contracting resonance ring for 2.6× surges, combo chains, and plasma tether chaos.'
+      sub: 'Time your hits to the contracting brass resonance ring for 2.6× surges, combo chains, and orbiting power chips.'
     },
     {
       gameId: 'reversi',
+      edition: 'EDITION 04 · ZERO TIMER',
       label: 'Glass Flip',
       headline: 'Glass Flip',
-      sub: 'Timeless 8×8 Reversi with cascading domino flips, move-count hints, and zero turn-clock stress.'
+      sub: 'Timeless 8×8 Reversi with cascading domino flips, live flip-count reticles, and zero turn-clock pressure.'
     },
     {
       gameId: 'boxes',
+      edition: 'EDITION 05 · ZERO TIMER',
       label: 'Neon Boxes',
       headline: 'Neon Boxes',
-      sub: 'Connect glowing nodes to lock boxes and trigger massive extra-turn chains. Pure hangout fun for 1–4P.'
+      sub: 'Connect brass pins to claim enamel tiles and trigger extra-turn chain combos. Pure lounge play for 1–4P.'
     }
   ];
 
@@ -79,22 +84,22 @@
 
     function drawStageGlow(colorA, colorB) {
       const bg = ctx.createLinearGradient(0, 0, w, h);
-      bg.addColorStop(0, '#090B0F');
-      bg.addColorStop(0.55, '#0F131C');
-      bg.addColorStop(1, '#090B0E');
+      bg.addColorStop(0, '#0E0D0B');
+      bg.addColorStop(0.55, '#171512');
+      bg.addColorStop(1, '#0E0D0B');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      const ox = (pointerX - 0.5) * 32;
-      const oy = (pointerY - 0.5) * 20;
+      const ox = (pointerX - 0.5) * 30;
+      const oy = (pointerY - 0.5) * 18;
 
-      const g1 = ctx.createRadialGradient(w * 0.72 + ox, h * 0.44 + oy, 10, w * 0.72 + ox, h * 0.44 + oy, w * 0.46);
+      const g1 = ctx.createRadialGradient(w * 0.72 + ox, h * 0.45 + oy, 10, w * 0.72 + ox, h * 0.45 + oy, w * 0.46);
       g1.addColorStop(0, colorA);
       g1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g1;
       ctx.fillRect(0, 0, w, h);
 
-      const g2 = ctx.createRadialGradient(w * 0.25 - ox * 0.5, h * 0.75, 10, w * 0.25, h * 0.75, w * 0.42);
+      const g2 = ctx.createRadialGradient(w * 0.25 - ox * 0.5, h * 0.78, 10, w * 0.25, h * 0.78, w * 0.42);
       g2.addColorStop(0, colorB);
       g2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g2;
@@ -102,20 +107,20 @@
     }
 
     function drawConnect4Scene() {
-      drawStageGlow('rgba(255, 93, 46, 0.16)', 'rgba(96, 165, 250, 0.08)');
-      const bx = w * 0.68 + (pointerX - 0.5) * 14;
-      const by = h * 0.5 + (pointerY - 0.5) * 10;
+      drawStageGlow('rgba(234, 88, 51, 0.16)', 'rgba(82, 148, 216, 0.08)');
+      const bx = w * 0.69 + (pointerX - 0.5) * 14;
+      const by = h * 0.52 + (pointerY - 0.5) * 10;
       const cols = 7, rows = 6;
       const cell = Math.min(w * 0.042, h * 0.105, 36);
       const bw = cols * cell + 24, bh = rows * cell + 24;
 
       ctx.save();
       ctx.translate(bx - bw * 0.5, by - bh * 0.5);
-      ctx.fillStyle = 'rgba(18, 22, 32, 0.88)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.11)';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = 'rgba(26, 24, 21, 0.92)';
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.14)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(0, 0, bw, bh, 20);
+      ctx.roundRect(0, 0, bw, bh, 18);
       ctx.fill();
       ctx.stroke();
 
@@ -133,19 +138,18 @@
           ctx.beginPath();
           ctx.arc(cx, cy, cell * 0.36, 0, Math.PI * 2);
           if (slot === 0) {
-            ctx.fillStyle = '#FF5D2E';
+            ctx.fillStyle = '#EA5833';
             ctx.fill();
           } else if (slot === 1) {
-            ctx.fillStyle = '#60A5FA';
+            ctx.fillStyle = '#5294D8';
             ctx.fill();
           } else {
-            ctx.fillStyle = '#0A0D13';
+            ctx.fillStyle = '#0B0A09';
             ctx.fill();
           }
         }
       }
 
-      // Animated falling disc in column 5
       const dropPhase = (t * 0.55) % 1;
       const bounceY = dropPhase < 0.72
         ? Math.pow(dropPhase / 0.72, 2)
@@ -154,162 +158,170 @@
       const fy = -18 + bounceY * (12 + 2.5 * cell + 18);
       ctx.beginPath();
       ctx.arc(fx, fy, cell * 0.36, 0, Math.PI * 2);
-      ctx.fillStyle = '#FF5D2E';
+      ctx.fillStyle = '#EA5833';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.strokeStyle = 'rgba(243,239,230,0.68)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.restore();
     }
 
     function drawPongScene() {
-      drawStageGlow('rgba(96, 165, 250, 0.14)', 'rgba(255, 93, 46, 0.1)');
-      const cx = w * 0.68 + (pointerX - 0.5) * 14;
+      drawStageGlow('rgba(82, 148, 216, 0.14)', 'rgba(234, 88, 51, 0.1)');
+      const cx = w * 0.69 + (pointerX - 0.5) * 14;
       const cy = h * 0.5 + (pointerY - 0.5) * 10;
       const tw = Math.min(w * 0.44, 340), th = Math.min(h * 0.68, 220);
 
       ctx.save();
       ctx.translate(cx - tw * 0.5, cy - th * 0.5);
-      ctx.fillStyle = 'rgba(15, 19, 28, 0.82)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-      ctx.lineWidth = 1.4;
+      ctx.fillStyle = 'rgba(22, 20, 18, 0.9)';
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.13)';
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(0, 0, tw, th, 20);
+      ctx.roundRect(0, 0, tw, th, 18);
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.strokeStyle = 'rgba(243,239,230,0.09)';
       ctx.setLineDash([5, 6]);
       ctx.beginPath(); ctx.moveTo(tw * 0.5, 16); ctx.lineTo(tw * 0.5, th - 16); ctx.stroke();
       ctx.setLineDash([]);
 
-      const bx = tw * (0.5 + Math.sin(t * 2.1) * 0.34);
-      const by = th * (0.5 + Math.cos(t * 1.6) * 0.3);
-      const leftH = 62 + Math.sin(t * 1.1) * 14; // live WIDE/SHRK preview
+      const bx = tw * (0.5 + Math.sin(t * 2.0) * 0.34);
+      const by = th * (0.5 + Math.cos(t * 1.55) * 0.3);
+      const leftH = 62 + Math.sin(t * 1.1) * 14;
       const rightH = 52 - Math.sin(t * 1.1) * 12;
 
-      ctx.fillStyle = '#FF5D2E';
+      ctx.fillStyle = '#EA5833';
       ctx.beginPath(); ctx.roundRect(18, by - leftH * 0.5, 9, leftH, 4.5); ctx.fill();
-      ctx.fillStyle = '#60A5FA';
+      ctx.fillStyle = '#5294D8';
       ctx.beginPath(); ctx.roundRect(tw - 27, (th - by) - rightH * 0.5, 9, rightH, 4.5); ctx.fill();
 
-      // Floating WIDE upgrade diamond
-      const ux = tw * 0.5, uy = th * 0.5 + Math.sin(t * 2.4) * 14;
+      const ux = tw * 0.5, uy = th * 0.5 + Math.sin(t * 2.2) * 14;
       ctx.save();
       ctx.translate(ux, uy);
       ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(14, 0); ctx.lineTo(0, 14); ctx.lineTo(-14, 0); ctx.closePath();
-      ctx.fillStyle = '#0D1119'; ctx.fill();
-      ctx.strokeStyle = '#4ADE80'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#141311'; ctx.fill();
+      ctx.strokeStyle = '#44A87D'; ctx.lineWidth = 1.8; ctx.stroke();
       ctx.restore();
 
       ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFF7F2'; ctx.fill();
-      ctx.strokeStyle = '#FF5D2E'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#F3EFE6'; ctx.fill();
+      ctx.strokeStyle = '#EA5833'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
     }
 
     function drawTugScene() {
-      drawStageGlow('rgba(251, 191, 36, 0.14)', 'rgba(255, 93, 46, 0.1)');
-      const cx = w * 0.68 + (pointerX - 0.5) * 14;
+      drawStageGlow('rgba(222, 162, 58, 0.14)', 'rgba(234, 88, 51, 0.1)');
+      const cx = w * 0.69 + (pointerX - 0.5) * 14;
       const cy = h * 0.5 + (pointerY - 0.5) * 10;
       const span = Math.min(w * 0.18, 130);
-      const pull = Math.sin(t * 2.2) * 26;
+      const pull = Math.sin(t * 2.1) * 26;
 
       ctx.save();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#FF5D2E';
+      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = '#EA5833';
       ctx.beginPath(); ctx.moveTo(cx - span, cy); ctx.lineTo(cx + pull, cy); ctx.stroke();
-      ctx.strokeStyle = '#60A5FA';
+      ctx.strokeStyle = '#5294D8';
       ctx.beginPath(); ctx.moveTo(cx + pull, cy); ctx.lineTo(cx + span, cy); ctx.stroke();
 
       ctx.beginPath(); ctx.arc(cx - span, cy, 24, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,93,46,0.12)'; ctx.fill();
-      ctx.strokeStyle = '#FF5D2E'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = 'rgba(234,88,51,0.14)'; ctx.fill();
+      ctx.strokeStyle = '#EA5833'; ctx.lineWidth = 1.6; ctx.stroke();
 
       ctx.beginPath(); ctx.arc(cx + span, cy, 24, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(96,165,250,0.12)'; ctx.fill();
-      ctx.strokeStyle = '#60A5FA'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = 'rgba(82,148,216,0.14)'; ctx.fill();
+      ctx.strokeStyle = '#5294D8'; ctx.lineWidth = 1.6; ctx.stroke();
 
-      // Contracting resonance ring
-      const ringFrac = 1 - ((t * 0.72) % 1);
+      const ringFrac = 1 - ((t * 0.66) % 1);
       ctx.beginPath(); ctx.arc(cx + pull, cy, 18 + ringFrac * 44, 0, Math.PI * 2);
-      ctx.strokeStyle = ringFrac < 0.22 ? '#4ADE80' : 'rgba(251, 191, 36, 0.55)';
-      ctx.lineWidth = ringFrac < 0.22 ? 3 : 1.5;
+      ctx.strokeStyle = ringFrac < 0.24 ? '#44A87D' : 'rgba(222, 162, 58, 0.58)';
+      ctx.lineWidth = ringFrac < 0.24 ? 3 : 1.5;
       ctx.stroke();
 
       ctx.beginPath(); ctx.arc(cx + pull, cy, 16, 0, Math.PI * 2);
-      ctx.fillStyle = '#FBBF24'; ctx.fill();
-      ctx.strokeStyle = '#FFFBEB'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#DEA23A'; ctx.fill();
+      ctx.strokeStyle = '#F3EFE6'; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
     }
 
     function drawReversiScene() {
-      drawStageGlow('rgba(74, 222, 128, 0.12)', 'rgba(255, 93, 46, 0.08)');
-      const cx = w * 0.68 + (pointerX - 0.5) * 14;
+      drawStageGlow('rgba(68, 168, 125, 0.13)', 'rgba(234, 88, 51, 0.08)');
+      const cx = w * 0.69 + (pointerX - 0.5) * 14;
       const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const size = Math.min(w * 0.34, h * 0.72, 230);
+      const size = Math.min(w * 0.34, h * 0.72, 224);
       const cell = size / 6;
 
       ctx.save();
       ctx.translate(cx - size * 0.5, cy - size * 0.5);
-      ctx.fillStyle = 'rgba(15, 20, 28, 0.88)';
-      ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.roundRect(0, 0, size, size, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(22, 20, 18, 0.92)';
+      ctx.strokeStyle = 'rgba(243,239,230,0.13)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(0, 0, size, size, 16); ctx.fill(); ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(243,239,230,0.07)';
       for (let i = 1; i < 6; i++) {
         ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, size); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(size, i * cell); ctx.stroke();
       }
 
-      const flipWave = (Math.sin(t * 1.8) + 1) * 0.5;
       const discs = [
-        [2, 2, '#F5F3EE', 1], [3, 2, '#FF5D2E', 1],
-        [2, 3, '#FF5D2E', Math.max(0.15, Math.abs(Math.cos(flipWave * Math.PI)))],
-        [3, 3, '#F5F3EE', 1], [1, 3, '#FF5D2E', 1], [4, 2, '#F5F3EE', 1]
+        [2, 2, 1], [3, 2, 0], [2, 3, 0], [3, 3, 1],
+        [1, 2, 0], [4, 3, 0], [3, 4, 1], [2, 4, 0]
       ];
-      discs.forEach(([c, r, col, sx]) => {
+      const flipPulse = Math.abs(Math.cos(t * 2.1));
+      discs.forEach(([c, r, slot], idx) => {
         ctx.save();
         ctx.translate((c + 0.5) * cell, (r + 0.5) * cell);
-        ctx.scale(sx, 1);
+        if (idx === 0 || idx === 3) ctx.scale(Math.max(0.15, flipPulse), 1);
         ctx.beginPath(); ctx.arc(0, 0, cell * 0.34, 0, Math.PI * 2);
-        ctx.fillStyle = col; ctx.fill();
+        ctx.fillStyle = slot === 0 ? '#EA5833' : '#F3EFE6';
+        ctx.fill();
         ctx.restore();
       });
+
+      ctx.beginPath(); ctx.arc(4.5 * cell, 2.5 * cell, cell * 0.22, 0, Math.PI * 2);
+      ctx.strokeStyle = '#44A87D'; ctx.lineWidth = 1.8; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
       ctx.restore();
     }
 
     function drawBoxesScene() {
-      drawStageGlow('rgba(96, 165, 250, 0.14)', 'rgba(255, 93, 46, 0.1)');
-      const cx = w * 0.68 + (pointerX - 0.5) * 14;
+      drawStageGlow('rgba(82, 148, 216, 0.13)', 'rgba(234, 88, 51, 0.09)');
+      const cx = w * 0.69 + (pointerX - 0.5) * 14;
       const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const cell = Math.min(w * 0.08, h * 0.17, 54);
-      const gridW = cell * 3, gridH = cell * 3;
+      const size = Math.min(w * 0.34, h * 0.68, 216);
+      const step = size / 3;
 
       ctx.save();
-      ctx.translate(cx - gridW * 0.5, cy - gridH * 0.5);
-      const pulse = 0.16 + Math.sin(t * 2.2) * 0.06;
-      ctx.fillStyle = `rgba(255, 93, 46, ${pulse})`;
-      ctx.fillRect(0, 0, cell, cell);
-      ctx.fillRect(cell, 0, cell, cell);
-      ctx.fillStyle = `rgba(96, 165, 250, ${pulse})`;
-      ctx.fillRect(cell * 2, cell, cell, cell);
+      ctx.translate(cx - size * 0.5, cy - size * 0.5);
 
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#FF5D2E';
-      ctx.strokeRect(0, 0, cell * 2, cell);
-      ctx.beginPath(); ctx.moveTo(cell, 0); ctx.lineTo(cell, cell); ctx.stroke();
+      ctx.fillStyle = 'rgba(234, 88, 51, 0.18)';
+      ctx.fillRect(0, 0, step, step);
+      ctx.fillRect(step, 0, step, step);
+      ctx.fillStyle = 'rgba(82, 148, 216, 0.18)';
+      ctx.fillRect(step, step, step, step);
 
-      ctx.strokeStyle = '#60A5FA';
-      ctx.strokeRect(cell * 2, cell, cell, cell);
+      ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#EA5833';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(step * 2, 0); ctx.lineTo(step * 2, step); ctx.lineTo(0, step); ctx.lineTo(0, 0);
+      ctx.moveTo(step, 0); ctx.lineTo(step, step);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#5294D8';
+      ctx.beginPath();
+      ctx.moveTo(step, step); ctx.lineTo(step * 2, step); ctx.lineTo(step * 2, step * 2); ctx.lineTo(step, step * 2); ctx.lineTo(step, step);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(68, 168, 125, ${0.4 + Math.sin(t * 4) * 0.35})`;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(step * 2, step * 2); ctx.lineTo(step * 3, step * 2); ctx.stroke();
+      ctx.setLineDash([]);
 
       for (let r = 0; r <= 3; r++) {
         for (let c = 0; c <= 3; c++) {
-          ctx.beginPath(); ctx.arc(c * cell, r * cell, 4.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#F5F3EE'; ctx.fill();
+          ctx.beginPath(); ctx.arc(c * step, r * step, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#F3EFE6'; ctx.fill();
         }
       }
       ctx.restore();
@@ -320,11 +332,7 @@
       t += dt;
       if (!lockedByUser) {
         reelElapsed += dt;
-        if (reelElapsed >= REEL_DURATION) {
-          reelElapsed = 0;
-          activeIdx = (activeIdx + 1) % REELS.length;
-          if (onReelChange) onReelChange(REELS[activeIdx], activeIdx);
-        }
+        if (reelElapsed >= REEL_DURATION) setReel(activeIdx + 1, false);
       }
 
       ctx.save();
@@ -338,17 +346,8 @@
       ctx.restore();
     }
 
-    return {
-      REELS,
-      resize,
-      setReel,
-      selectByGameId,
-      setPointer,
-      setRunning,
-      stepAndDraw,
-      getActiveReel: () => REELS[activeIdx],
-      getProgress: () => Math.min(1, reelElapsed / REEL_DURATION)
-    };
+    function getActiveReel() { return REELS[activeIdx]; }
+    return { REELS, resize, setReel, selectByGameId, setPointer, setRunning, stepAndDraw, getActiveReel };
   }
 
   global.createWhyntMotionReel = createMotionReel;

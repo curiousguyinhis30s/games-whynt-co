@@ -1,28 +1,36 @@
 /* =====================================================================
- * WHYNT GAMES — 2 FLAGSHIP REAL-TIME LIQUID GLASS CANVAS GAMES (1P–4P + ONLINE)
- * 1. GLASS PONG (Snappy Start, Smooth Fair Speed Cap, Wide/Shrink/Shield Upgrades)
- * 2. CORE TUG (Rebuilt: Rhythm Resonance Ring, Perfect 2.6× Surges, Stamina & Power Chips)
+ * WHYNT ATELIER — 2 FLAGSHIP REAL-TIME CANVAS ARENAS (1P–4P + ONLINE)
+ * 1. GLASS PONG (Snappy Start, Smooth Speed Cap, Wide/Shrink/Shield Upgrades)
+ * 2. CORE TUG (Rhythm Resonance Ring, 2.6× Perfect Surges, Stamina & Power Chips)
+ * Human-tuned 3-tier AI (Chill / Balanced / Sharp) + Full-Screen 1P Controls.
  * ===================================================================== */
 (function (global) {
   'use strict';
 
-  const SLOT_COLORS = ['#FF5D2E', '#60A5FA', '#4ADE80', '#FBBF24'];
+  // Whynt Atelier Mineral Enamel Palette
+  const SLOT_COLORS = ['#EA5833', '#5294D8', '#44A87D', '#DEA23A'];
   const SLOT_RGB = [
-    '255, 93, 46',
-    '96, 165, 250',
-    '74, 222, 128',
-    '251, 191, 36'
+    '234, 88, 51',
+    '82, 148, 216',
+    '68, 168, 125',
+    '222, 162, 58'
   ];
 
   const UPGRADE_META = {
-    wide:   { label: 'WIDE',  color: '#4ADE80', rgb: '74, 222, 128' },
-    shrink: { label: 'SHRK',  color: '#FB7185', rgb: '251, 113, 133' },
-    shield: { label: 'SHLD',  color: '#60A5FA', rgb: '96, 165, 250' },
-    curve:  { label: 'SPIN',  color: '#FBBF24', rgb: '251, 191, 36' },
-    anchor: { label: 'LOCK',  color: '#FB7185', rgb: '251, 113, 133' },
-    boost:  { label: '2X',    color: '#4ADE80', rgb: '74, 222, 128' },
-    shock:  { label: 'SURGE', color: '#FBBF24', rgb: '251, 191, 36' }
+    wide:   { label: 'WIDE',  color: '#44A87D', rgb: '68, 168, 125' },
+    shrink: { label: 'SHRK',  color: '#D9626E', rgb: '217, 98, 110' },
+    shield: { label: 'SHLD',  color: '#5294D8', rgb: '82, 148, 216' },
+    curve:  { label: 'SPIN',  color: '#DEA23A', rgb: '222, 162, 58' },
+    anchor: { label: 'LOCK',  color: '#D9626E', rgb: '217, 98, 110' },
+    boost:  { label: '2X',    color: '#44A87D', rgb: '68, 168, 125' },
+    shock:  { label: 'SURGE', color: '#DEA23A', rgb: '222, 162, 58' }
   };
+
+  function normalizeDiff(diff) {
+    if (diff === 'balanced' || diff === 'adaptive') return 'balanced';
+    if (diff === 'sharp' || diff === 'rival' || diff === 'pro') return 'sharp';
+    return 'chill';
+  }
 
   function createSpring(sx = 1, sy = 1) {
     return { sx, sy, vx: 0, vy: 0 };
@@ -98,34 +106,67 @@
 
     function getProgression() {
       const totalPts = st.scores.reduce((a, b) => a + b, 0);
-      const maxPt = Math.max(...st.scores);
-      const isMatchPoint = maxPt === st.targetScore - 1;
+      const diff = normalizeDiff(st.diffMode);
 
-      let baseLevel = 0.28;
-      let stageName = 'RELAX';
-      if (st.diffMode === 'chill') {
-        baseLevel = Math.min(0.42, 0.22 + totalPts * 0.04);
-        stageName = 'RELAX & PLAY';
-      } else if (st.diffMode === 'rival') {
-        baseLevel = Math.min(0.75, 0.5 + totalPts * 0.05);
-        stageName = 'RIVAL';
-      } else if (st.diffMode === 'pro') {
-        baseLevel = Math.min(0.95, 0.72 + totalPts * 0.05);
-        stageName = 'PRO';
-      } else {
-        if (isMatchPoint && totalPts >= 3) { baseLevel = 0.72; stageName = 'MATCH POINT'; }
-        else if (totalPts >= 2) { baseLevel = 0.52; stageName = 'STAGE 2'; }
-        else { baseLevel = 0.34; stageName = 'STAGE 1'; }
+      if (diff === 'chill') {
+        const level = Math.min(0.32, 0.16 + totalPts * 0.03);
+        return {
+          diff,
+          level,
+          stageName: 'CHILL',
+          speedScale: 0.90 + level * 0.14,
+          paddleScale: 1.12,
+          aiMaxSpeed: 0.36,
+          aiWakeY: 0.44,
+          aiAimError: 0.095,
+          tugSweetChance: 0.16,
+          tugSweetDelay: 0.90,
+          tugTapMin: 0.92,
+          tugTapSpan: 0.42,
+          tugAiPower: 0.80
+        };
       }
 
+      if (diff === 'balanced') {
+        const level = Math.min(0.62, 0.38 + totalPts * 0.04);
+        return {
+          diff,
+          level,
+          stageName: 'BALANCED',
+          speedScale: 0.98 + level * 0.14,
+          paddleScale: 1.02,
+          aiMaxSpeed: 0.58,
+          aiWakeY: 0.32,
+          aiAimError: 0.048,
+          tugSweetChance: 0.42,
+          tugSweetDelay: 0.84,
+          tugTapMin: 0.62,
+          tugTapSpan: 0.28,
+          tugAiPower: 0.94
+        };
+      }
+
+      // Sharp
+      const level = Math.min(0.92, 0.68 + totalPts * 0.04);
       return {
-        level: baseLevel,
-        stageName,
-        // Balanced pacing: snappy opening (0.96–1.08), never sluggish and never uncontrollable!
-        speedScale: 0.96 + baseLevel * 0.18,
-        paddleScale: Math.max(0.86, 1.08 - baseLevel * 0.2),
-        aiReact: 4.2 + baseLevel * 4.8
+        diff,
+        level,
+        stageName: 'SHARP',
+        speedScale: 1.04 + level * 0.14,
+        paddleScale: 0.94,
+        aiMaxSpeed: 0.84,
+        aiWakeY: 0.20,
+        aiAimError: 0.02,
+        tugSweetChance: 0.72,
+        tugSweetDelay: 0.80,
+        tugTapMin: 0.40,
+        tugTapSpan: 0.20,
+        tugAiPower: 1.04
       };
+    }
+
+    function setDifficulty(diff) {
+      st.diffMode = normalizeDiff(diff);
     }
 
     function resize(redraw = true) {
@@ -186,7 +227,7 @@
       }
     }
 
-    const ROUND_DURATIONS = { pong: 35, tug: 20 };
+    const ROUND_DURATIONS = { pong: 35, tug: 22 };
 
     function syncTimerHud(customText = null, urgent = false, overdrive = false) {
       if (!hooks.onTimerUpdate) return;
@@ -211,7 +252,7 @@
 
       st.scores[slotIndex] = (st.scores[slotIndex] || 0) + 1;
       const winner = st.roster[slotIndex] || { name: `P${slotIndex + 1}` };
-      spawnPopup(0.5, 0.46, labelOverride || `${winner.name} +1`, slotIndex, 1.28);
+      spawnPopup(0.5, 0.46, labelOverride || `${winner.name} +1`, slotIndex, 1.24);
 
       const nextProg = getProgression();
       st.roundNum++;
@@ -220,14 +261,14 @@
       st.lastTickSec = Math.ceil(st.roundTimer);
 
       if (st.scores[slotIndex] === st.targetScore - 1 && hooks.onDrama) {
-        hooks.onDrama(`Match Point • ${winner.name}`);
+        hooks.onDrama(`Match Point · ${winner.name}`);
       }
 
       if (hooks.onScoreUpdate) {
         hooks.onScoreUpdate({
           scores: st.scores.slice(0, getPlayerCount()),
           scoredSlot: slotIndex,
-          stageName: nextProg.stageName
+          stageName: null
         });
       }
 
@@ -236,8 +277,8 @@
         global.WhyntAudio.victoryFanfare();
 
         const statText = st.gameId === 'tug'
-          ? `Perfect Surges • ${st.perfectHits} rhythm hits`
-          : `Peak Rally • ${Math.max(1, st.peakRally)} exchanges`;
+          ? `Perfect Surges · ${st.perfectHits} rhythm hits`
+          : `Peak Rally · ${Math.max(1, st.peakRally)} exchanges`;
         const recordCandidate = st.gameId === 'tug'
           ? (st.perfectHits >= 3 ? { label: `${st.perfectHits} SURGES`, raw: st.perfectHits, holder: winner.name } : null)
           : (st.peakRally >= 4 ? { label: `${st.peakRally} RALLY`, raw: st.peakRally, holder: winner.name } : null);
@@ -246,7 +287,7 @@
           hooks.onMatchEnd({
             winnerIndex: slotIndex,
             scores: st.scores.slice(0, getPlayerCount()),
-            stageName: nextProg.stageName,
+            stageName: st.aiEnabled ? `Solo · ${nextProg.stageName}` : nextProg.stageName,
             statText,
             recordCandidate
           });
@@ -255,7 +296,7 @@
     }
 
     /* =================================================================
-     * GAME INITIALIZERS (GLASS PONG & REBUILT CORE TUG)
+     * GAME INITIALIZERS (GLASS PONG & CORE TUG)
      * ================================================================= */
     function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3, netMode = 'local', localSlot = 0 }) {
       st.active = true;
@@ -265,7 +306,7 @@
       st.gameId = gameId;
       st.roster = roster;
       st.aiEnabled = !!aiEnabled;
-      st.diffMode = diffMode || 'chill';
+      st.diffMode = normalizeDiff(diffMode);
       st.targetScore = targetScore;
       st.scores = [0, 0, 0, 0];
       st.rallyHits = 0;
@@ -290,7 +331,6 @@
       else resetTug();
     }
 
-    // 1. GLASS PONG — Rebalanced Snappy Serve + Smooth Cap + Board Upgrades!
     function resetPong(dirY) {
       unlockRoundHud();
       const prog = getProgression();
@@ -298,38 +338,38 @@
       st.rallyHits = 0;
       const angle = count >= 3
         ? Math.random() * Math.PI * 2
-        : (dirY < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 0.55;
-      // Snappy opening pace (0.78 base!) instead of sluggish 0.62
-      const spd = 0.78 * prog.speedScale;
+        : (dirY < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 0.52;
+      const spd = 0.74 * prog.speedScale;
       const sideX = Math.random() < 0.5 ? 0.28 : 0.72;
 
       st.pong = {
         quad: count >= 3,
         count,
         p: [
-          { pos: 0.5, depth: 0.12, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.13, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
           { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
           { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3, scale: 1, wideT: 0, shrinkT: 0, shield: false },
           { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4, scale: 1, wideT: 0, shrinkT: 0, shield: false }
         ],
         ball: {
           x: 0.5, y: 0.5,
-          vx: Math.cos(angle) * spd * (count >= 3 ? 0.85 : 0.68),
+          vx: Math.cos(angle) * spd * (count >= 3 ? 0.85 : 0.66),
           vy: Math.sin(angle) * spd,
           spin: 0, charged: false, lastTouch: -1,
           trail: [], spring: createSpring()
         },
+        aiAimOffset: (Math.random() - 0.5) * 2 * prog.aiAimError,
         pickups: [
           { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 13.0 }
         ],
         pickupTimer: 3.8,
-        servePause: 0.35
+        servePause: 0.42
       };
     }
 
-    // 2. CORE TUG — Rebuilt Rhythm Resonance + Combo + Stamina + Power Chips!
     function resetTug() {
       unlockRoundHud();
+      const prog = getProgression();
       const count = getPlayerCount();
       const anchors = count === 2
         ? [{ x: 0.5, y: 0.24 }, { x: 0.5, y: 0.84 }]
@@ -340,21 +380,22 @@
         count,
         anchors,
         core: { x: 0.5, y: 0.54, vx: 0, vy: 0, spring: createSpring() },
-        ringPhase: 0, // 0 -> 1 contracting resonance ring; sweet spot is 0.78..1.0
-        ringSpeed: 0.64,
+        ringPhase: 0,
+        ringSpeed: 0.58,
         stamina: [1, 1, 1, 1],
         combos: [0, 0, 0, 0],
         boostT: [0, 0, 0, 0],
         lockedT: [0, 0, 0, 0],
         pulses: [0, 0, 0, 0],
-        powerChip: null, // { kind: 'boost'|'anchor'|'shock', life }
+        powerChip: null,
         powerTimer: 3.2,
-        aiTimer: 0.35
+        aiTimer: prog.tugTapMin + Math.random() * prog.tugTapSpan,
+        aiTriedRing: false
       };
     }
 
     /* =================================================================
-     * INPUTS & ZONE MAPPING (LOCAL 1P–4P + ONLINE WEBRTC)
+     * INPUTS & FULL-SCREEN 1P ERGONOMICS (LOCAL 1P–4P + ONLINE WEBRTC)
      * ================================================================= */
     function zoneForPoint(nx, ny, count) {
       if (count <= 2) return ny < 0.52 ? 0 : 1;
@@ -386,7 +427,10 @@
       const p = pg.p[slot];
       if (slot <= 1) {
         const cx = Math.max(0.14, Math.min(0.86, nx));
-        const cy = slot === 0 ? Math.max(0.11, Math.min(0.17, ny)) : Math.max(0.83, Math.min(0.91, ny));
+        // In 1P full-screen drag, allow gentle depth nudge without teleporting off the top rail
+        const cy = slot === 0
+          ? (st.aiEnabled && ny > 0.3 ? 0.13 : Math.max(0.11, Math.min(0.18, ny)))
+          : Math.max(0.83, Math.min(0.91, ny));
         p.vel = (cx - p.pos) * 26;
         p.dvel = (cy - p.depth) * 26;
         p.pos = cx;
@@ -398,7 +442,7 @@
       }
     }
 
-    function handleTugTap(slot) {
+    function handleTugTap(slot, powerScale = 1.0) {
       const tg = st.tug;
       if (!tg || slot >= tg.count || st.roundLock || st.matchOver) return;
       const anc = tg.anchors[slot];
@@ -406,50 +450,49 @@
       const dy = anc.y - tg.core.y;
       const dist = Math.hypot(dx, dy) || 1;
 
-      // Rhythm Sweet-Spot check: ringPhase in [0.76..1.0] is PERFECT SURGE!
-      const isSweet = tg.ringPhase >= 0.76;
-      const clutchMult = st.roundTimer <= 5 ? 1.45 : 1.0;
-      const boostMult = tg.boostT[slot] > 0 ? 1.7 : 1.0;
-      const lockPenalty = tg.lockedT[slot] > 0 ? 0.45 : 1.0;
+      // Generous sweet spot [0.74..1.05] so rhythm surges feel super rewarding!
+      const isSweet = tg.ringPhase >= 0.74;
+      const clutchMult = st.roundTimer <= 5 ? 1.4 : 1.0;
+      const boostMult = tg.boostT[slot] > 0 ? 1.65 : 1.0;
+      const lockPenalty = tg.lockedT[slot] > 0 ? 0.48 : 1.0;
 
       let pullPower = 0;
       if (isSweet) {
         tg.combos[slot] = Math.min(5, (tg.combos[slot] || 0) + 1);
-        tg.stamina[slot] = Math.min(1.0, tg.stamina[slot] + 0.35);
-        st.perfectHits++;
+        tg.stamina[slot] = Math.min(1.0, tg.stamina[slot] + 0.36);
+        if (slot === 0 || !st.aiEnabled) st.perfectHits++;
         const comboBonus = 1 + (tg.combos[slot] - 1) * 0.22;
-        pullPower = 0.29 * comboBonus * clutchMult * boostMult * lockPenalty;
-        tg.ringPhase = 0; // Consume resonance wave!
+        pullPower = 0.29 * comboBonus * clutchMult * boostMult * lockPenalty * powerScale;
+        tg.ringPhase = 0;
+        tg.aiTriedRing = false;
         global.WhyntAudio.powerUpGood();
         triggerTactile(6, 0.02, 16);
         emitGlassImpact(tg.core.x, tg.core.y, slot, 14, false);
         spawnPopup(anc.x, anc.y + (anc.y < 0.5 ? 0.08 : -0.08),
-          tg.combos[slot] >= 2 ? `PERFECT ×${tg.combos[slot]}!` : 'PERFECT SURGE!', slot, 1.05);
+          tg.combos[slot] >= 2 ? `PERFECT ×${tg.combos[slot]}` : 'PERFECT SURGE', slot, 1.05);
 
-        // Claim active power chip on a Perfect Surge!
         if (tg.powerChip) {
           const kind = tg.powerChip.kind;
           tg.powerChip = null;
           const name = st.roster[slot]?.name || `P${slot + 1}`;
           if (kind === 'boost') {
             tg.boostT[slot] = 4.5;
-            spawnPopup(0.5, 0.42, `${name}: 2× OVERCLOCK!`, slot, 1.1);
+            spawnPopup(0.5, 0.42, `${name}: 2× OVERCLOCK`, slot, 1.1);
           } else if (kind === 'anchor') {
             for (let k = 0; k < tg.count; k++) if (k !== slot) tg.lockedT[k] = 3.2;
             global.WhyntAudio.powerUpDebuff();
-            spawnPopup(0.5, 0.42, `${name}: RIVALS LOCKED!`, slot, 1.1);
+            spawnPopup(0.5, 0.42, `${name}: RIVALS LOCKED`, slot, 1.1);
           } else if (kind === 'shock') {
-            pullPower += 0.28;
+            pullPower += 0.26 * powerScale;
             global.WhyntAudio.powerSmash();
-            spawnPopup(0.5, 0.42, `${name}: PLASMA YANK!`, 3, 1.15);
+            spawnPopup(0.5, 0.42, `${name}: PLASMA YANK`, 3, 1.15);
           }
         }
       } else {
-        // Normal tap: drains stamina slightly so mindless mashing scales down cleanly
-        const stamMult = 0.38 + tg.stamina[slot] * 0.62;
-        tg.stamina[slot] = Math.max(0.12, tg.stamina[slot] - 0.16);
+        const stamMult = 0.40 + tg.stamina[slot] * 0.60;
+        tg.stamina[slot] = Math.max(0.14, tg.stamina[slot] - 0.15);
         tg.combos[slot] = 0;
-        pullPower = 0.11 * stamMult * clutchMult * boostMult * lockPenalty;
+        pullPower = 0.115 * stamMult * clutchMult * boostMult * lockPenalty * powerScale;
         global.WhyntAudio.tugPulse(slot % 2 === 0);
       }
 
@@ -480,9 +523,9 @@
       let slot;
       if (st.netMode === 'guest') slot = st.localSlot;
       else if (st.netMode === 'host') slot = 0;
+      else if (st.aiEnabled) slot = 0; // FULL-SCREEN 1P INPUT — zero dead zones!
       else slot = st.gameId === 'pong' ? pongZoneForPoint(nx, ny, count) : zoneForPoint(nx, ny, count);
 
-      if (st.aiEnabled && slot === 1) return;
       st.pointers.set(e.pointerId, { slot, nx, ny });
 
       if (st.netMode === 'guest') { emitGuestInput({ a: 'down', nx, ny }); return; }
@@ -526,8 +569,13 @@
           if (['q', 'w', ' ', 'enter', 'arrowup'].includes(k)) handleTugTap(0);
           return;
         }
+        if (st.aiEnabled) {
+          // 1P Solo: Space, Q, W, ArrowUp, Enter all pull effortlessly!
+          if (['q', 'w', ' ', 'enter', 'arrowup', 'p'].includes(k)) handleTugTap(0);
+          return;
+        }
         if (k === 'q' || k === 'w' || k === ' ') handleTugTap(0);
-        if (!st.aiEnabled && (k === 'p' || k === 'arrowup' || k === 'enter')) handleTugTap(1);
+        if (k === 'p' || k === 'arrowup' || k === 'enter') handleTugTap(1);
         if (k === 'z' || k === 'i') handleTugTap(2);
         if (k === 'm' || k === '8') handleTugTap(3);
       }
@@ -582,7 +630,7 @@
 
       stepRoundTimer(dt);
       applyKeyboardContinuous(dt);
-      if (st.gameId === 'pong') stepPong(st.overdriveActive ? dt * 1.14 : dt);
+      if (st.gameId === 'pong') stepPong(st.overdriveActive ? dt * 1.12 : dt);
       else stepTug(dt);
     }
 
@@ -607,13 +655,13 @@
           }
           triggerTactile(10, 0.04, 26);
           emitGlassImpact(tg.core.x, tg.core.y, bestSlot, 24, true);
-          awardPoint(bestSlot, `TIME UP • ${st.roster[bestSlot].name} CLOSEST!`);
+          awardPoint(bestSlot, `TIME UP · ${st.roster[bestSlot].name} CLOSEST`);
           if (!st.matchOver) resetTug();
         } else {
           st.overdriveActive = true;
           global.WhyntAudio.suddenDeath();
-          if (hooks.onDrama) hooks.onDrama('Overdrive • Next Goal Wins');
-          spawnPopup(0.5, 0.46, 'OVERDRIVE!', 3, 1.2);
+          if (hooks.onDrama) hooks.onDrama('Overdrive · Next Goal Wins');
+          spawnPopup(0.5, 0.46, 'OVERDRIVE', 3, 1.2);
           syncTimerHud('OVERDRIVE', false, true);
         }
       }
@@ -621,10 +669,13 @@
 
     function applyKeyboardContinuous(dt) {
       if (st.gameId !== 'pong' || !st.pong) return;
-      const spd = 1.05 * dt;
+      const spd = 1.08 * dt;
       const p = st.pong.p;
-      if (st.keys.has('a')) { p[0].pos = Math.max(0.14, p[0].pos - spd); p[0].vel = -0.8; }
-      if (st.keys.has('d')) { p[0].pos = Math.min(0.86, p[0].pos + spd); p[0].vel = 0.8; }
+      const leftP1 = st.keys.has('a') || (st.aiEnabled && st.keys.has('arrowleft'));
+      const rightP1 = st.keys.has('d') || (st.aiEnabled && st.keys.has('arrowright'));
+      if (leftP1) { p[0].pos = Math.max(0.14, p[0].pos - spd); p[0].vel = -0.8; }
+      if (rightP1) { p[0].pos = Math.min(0.86, p[0].pos + spd); p[0].vel = 0.8; }
+
       if (!st.aiEnabled && st.netMode === 'local') {
         if (st.keys.has('arrowleft')) { p[1].pos = Math.max(0.14, p[1].pos - spd); p[1].vel = -0.8; }
         if (st.keys.has('arrowright')) { p[1].pos = Math.min(0.86, p[1].pos + spd); p[1].vel = 0.8; }
@@ -668,11 +719,15 @@
         if (pg.pickups[i].life <= 0) pg.pickups.splice(i, 1);
       }
 
+      // Human-like Pong AI: wake line + capped paddle speed + subtle per-bounce aim error!
       if (st.aiEnabled && !pg.quad) {
         const prev = pg.p[1].pos;
-        const targetX = pg.ball.vy > 0 ? pg.ball.x : 0.5;
-        pg.p[1].pos += (targetX - pg.p[1].pos) * Math.min(1, dt * prog.aiReact);
-        pg.p[1].pos = Math.max(0.14, Math.min(0.86, pg.p[1].pos));
+        const reacting = pg.ball.vy > 0 && pg.ball.y >= prog.aiWakeY;
+        const targetX = reacting ? (pg.ball.x + (pg.aiAimOffset || 0)) : 0.5;
+        const diffX = targetX - pg.p[1].pos;
+        const maxStep = prog.aiMaxSpeed * dt;
+        const move = Math.max(-maxStep, Math.min(maxStep, diffX * 4.5 * dt));
+        pg.p[1].pos = Math.max(0.14, Math.min(0.86, pg.p[1].pos + move));
         pg.p[1].vel = (pg.p[1].pos - prev) / dt;
       }
 
@@ -682,20 +737,19 @@
 
       const subSteps = 4;
       const subDt = dt / subSteps;
-      const baseHalf = 0.138 * prog.paddleScale;
+      const baseHalf = 0.142 * prog.paddleScale;
       const p0Half = baseHalf * (pg.p[0].scale || 1);
-      const p1Half = baseHalf * (pg.p[1].scale || 1);
+      const p1Half = baseHalf * (pg.p[1].scale || 1) * (st.aiEnabled && prog.diff === 'chill' ? 0.88 : 1.0);
       const p2Half = baseHalf * (pg.p[2].scale || 1);
       const p3Half = baseHalf * (pg.p[3].scale || 1);
-      // Fair comfortable speed cap — crisp opening, never impossibly fast!
-      const MAX_VY = st.overdriveActive ? 1.22 : 1.10;
-      const MIN_VY = 0.52;
+      const MAX_VY = st.overdriveActive ? 1.18 : (prog.diff === 'chill' ? 1.02 : 1.10);
+      const MIN_VY = 0.50;
 
       for (let s = 0; s < subSteps; s++) {
-        b.vx += b.spin * subDt * 0.52;
+        b.vx += b.spin * subDt * 0.50;
         b.spin *= Math.pow(0.985, subDt * 60);
         if (!pg.quad && Math.abs(b.vy) < MIN_VY) b.vy = (b.vy >= 0 ? 1 : -1) * MIN_VY;
-        b.vx = Math.max(-1.05, Math.min(1.05, b.vx));
+        b.vx = Math.max(-1.02, Math.min(1.02, b.vx));
         b.vy = Math.max(-MAX_VY, Math.min(MAX_VY, b.vy));
 
         b.x += b.vx * subDt;
@@ -724,7 +778,7 @@
               spawnPopup(pk.x, pk.y, `${name}: SHIELD`, owner, 1.05);
             } else if (pk.kind === 'curve') {
               b.charged = true;
-              b.spin = (Math.random() < 0.5 ? -1 : 1) * 1.1;
+              b.spin = (Math.random() < 0.5 ? -1 : 1) * 1.05;
               global.WhyntAudio.stageEscalate();
               spawnPopup(pk.x, pk.y, 'CURVE SHOT', 3, 1.05);
             }
@@ -741,9 +795,11 @@
           const isSmash = pg.p[0].dvel > 0.65;
           b.charged = isSmash;
           b.lastTouch = 0;
-          b.vy = Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.09 : 1.022));
+          b.vy = Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
           b.vx = hit * 0.68 + pg.p[0].vel * 0.14;
-          b.spin = Math.max(-1.1, Math.min(1.1, pg.p[0].vel * 0.36));
+          b.spin = Math.max(-1.05, Math.min(1.05, pg.p[0].vel * 0.34));
+          // Refresh AI's human-like target misjudge for the incoming shot
+          pg.aiAimOffset = (Math.random() - 0.5) * 2 * prog.aiAimError;
           impulseSpring(pg.p[0].spring, 1.6, -2.2);
           impulseSpring(b.spring, 2.2, -2.2);
           if (isSmash) {
@@ -762,9 +818,9 @@
           const isSmash = pg.p[1].dvel < -0.65;
           b.charged = isSmash;
           b.lastTouch = 1;
-          b.vy = -Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.09 : 1.022));
-          b.vx = hit * 0.68 + pg.p[1].vel * 0.14;
-          b.spin = Math.max(-1.1, Math.min(1.1, pg.p[1].vel * 0.36));
+          b.vy = -Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
+          b.vx = hit * 0.65 + pg.p[1].vel * 0.12;
+          b.spin = Math.max(-1.0, Math.min(1.0, pg.p[1].vel * 0.32));
           impulseSpring(pg.p[1].spring, 1.6, -2.2);
           impulseSpring(b.spring, 2.2, -2.2);
           if (isSmash) {
@@ -778,14 +834,14 @@
         // Left / Right paddles in 3P / 4P Quad-Wall
         if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= p2Half) {
           b.x = pg.p[2].depth + 0.028;
-          b.vx = Math.min(1.05, Math.abs(b.vx) * 1.025);
+          b.vx = Math.min(1.02, Math.abs(b.vx) * 1.025);
           b.vy = ((b.y - pg.p[2].pos) / p2Half) * 0.68;
           b.lastTouch = 2; registerRallyHit(); impulseSpring(pg.p[2].spring, -2.0, 1.5);
           global.WhyntAudio.glassClink(1.15); emitGlassImpact(b.x, b.y, 2, 10, false);
         }
         if (pg.count >= 4 && b.vx > 0 && Math.abs(b.x - pg.p[3].depth) <= 0.028 && Math.abs(b.y - pg.p[3].pos) <= p3Half) {
           b.x = pg.p[3].depth - 0.028;
-          b.vx = -Math.min(1.05, Math.abs(b.vx) * 1.025);
+          b.vx = -Math.min(1.02, Math.abs(b.vx) * 1.025);
           b.vy = ((b.y - pg.p[3].pos) / p3Half) * 0.68;
           b.lastTouch = 3; registerRallyHit(); impulseSpring(pg.p[3].spring, -2.0, 1.5);
           global.WhyntAudio.glassClink(1.15); emitGlassImpact(b.x, b.y, 3, 10, false);
@@ -847,19 +903,19 @@
       const prog = getProgression();
       updateSpring(tg.core.spring, dt);
 
-      // Contracting resonance ring (0 -> 1)
-      tg.ringPhase += dt * (tg.ringSpeed + prog.level * 0.14);
-      if (tg.ringPhase >= 1.05) tg.ringPhase = 0;
+      tg.ringPhase += dt * (tg.ringSpeed + prog.level * 0.10);
+      if (tg.ringPhase >= 1.05) {
+        tg.ringPhase = 0;
+        tg.aiTriedRing = false;
+      }
 
       for (let i = 0; i < 4; i++) {
         if (tg.pulses[i] > 0) tg.pulses[i] = Math.max(0, tg.pulses[i] - dt * 3.4);
         if (tg.boostT[i] > 0) tg.boostT[i] = Math.max(0, tg.boostT[i] - dt);
         if (tg.lockedT[i] > 0) tg.lockedT[i] = Math.max(0, tg.lockedT[i] - dt);
-        // Smooth stamina regeneration
-        tg.stamina[i] = Math.min(1.0, (tg.stamina[i] ?? 1) + dt * 0.42);
+        tg.stamina[i] = Math.min(1.0, (tg.stamina[i] ?? 1) + dt * 0.44);
       }
 
-      // Power chips spawn around core and are claimed by landing a Perfect Surge!
       if (tg.powerChip) {
         tg.powerChip.life -= dt;
         if (tg.powerChip.life <= 0) tg.powerChip = null;
@@ -867,19 +923,24 @@
         tg.powerTimer -= dt;
         if (tg.powerTimer <= 0) {
           const kinds = ['boost', 'anchor', 'shock'];
-          tg.powerChip = { kind: kinds[Math.floor(Math.random() * kinds.length)], life: 5.5 };
-          tg.powerTimer = 4.2 + Math.random() * 2.0;
+          tg.powerChip = { kind: kinds[Math.floor(Math.random() * kinds.length)], life: 6.0 };
+          tg.powerTimer = 4.4 + Math.random() * 2.0;
           global.WhyntAudio.stageEscalate();
         }
       }
 
+      // FIXED Human-Fair Core Tug AI: ONE decision per ring cycle (not 60fps spam!)
       if (st.aiEnabled) {
         tg.aiTimer -= dt;
-        // AI tries to hit the sweet spot when ringPhase is high, plus occasional steady taps
-        const wantSweet = tg.ringPhase >= 0.8 && Math.random() < (0.35 + prog.level * 0.45);
-        if (wantSweet || tg.aiTimer <= 0) {
-          handleTugTap(1);
-          tg.aiTimer = Math.max(0.24, 0.56 - prog.level * 0.24) + Math.random() * 0.16;
+        if (tg.ringPhase >= prog.tugSweetDelay && !tg.aiTriedRing) {
+          tg.aiTriedRing = true;
+          if (Math.random() < prog.tugSweetChance) {
+            handleTugTap(1, prog.tugAiPower);
+            tg.aiTimer = prog.tugTapMin + Math.random() * prog.tugTapSpan;
+          }
+        } else if (tg.aiTimer <= 0) {
+          handleTugTap(1, prog.tugAiPower);
+          tg.aiTimer = prog.tugTapMin + Math.random() * prog.tugTapSpan;
         }
       }
 
@@ -897,7 +958,7 @@
         if (Math.hypot((c.x - anc.x) * aspect, c.y - anc.y) < 0.095) {
           triggerTactile(11, 0.045, 28);
           emitGlassImpact(anc.x, anc.y, i, 26, true);
-          awardPoint(i, `${st.roster[i].name} CAPTURED CORE!`);
+          awardPoint(i, `${st.roster[i].name} CAPTURED CORE`);
           if (!st.matchOver) resetTug();
           return;
         }
@@ -905,7 +966,7 @@
     }
 
     /* =================================================================
-     * RENDERER
+     * WHYNT ATELIER WARM BASALT & ENAMEL RENDERER
      * ================================================================= */
     function roundRectPath(x, y, w, h, r) {
       const rad = Math.min(r, w * 0.5, h * 0.5);
@@ -918,11 +979,11 @@
       ctx.closePath();
     }
 
-    function drawObsidianField(w, h) {
+    function drawBasaltField(w, h) {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
-      bg.addColorStop(0, '#080A0F');
-      bg.addColorStop(0.5, '#0F131D');
-      bg.addColorStop(1, '#080A0F');
+      bg.addColorStop(0, '#0B0A09');
+      bg.addColorStop(0.5, '#131210');
+      bg.addColorStop(1, '#0B0A09');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
@@ -931,14 +992,14 @@
         const ir = Math.min(w, h) * 0.28 * (1.2 - st.causticPulsePos.strength * 0.2);
         const rgb = SLOT_RGB[st.causticPulsePos.slot % 4];
         const ig = ctx.createRadialGradient(ix, iy, 4, ix, iy, ir);
-        ig.addColorStop(0, `rgba(${rgb}, ${0.22 * st.causticPulsePos.strength})`);
+        ig.addColorStop(0, `rgba(${rgb}, ${0.20 * st.causticPulsePos.strength})`);
         ig.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = ig; ctx.fillRect(0, 0, w, h);
       }
 
-      roundRectPath(14, 14, w - 28, h - 28, 28);
+      roundRectPath(14, 14, w - 28, h - 28, 24);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.08)';
       ctx.stroke();
     }
 
@@ -952,9 +1013,9 @@
       ctx.save();
       roundRectPath(x, y, w, h, rad);
       const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
-      bodyGrad.addColorStop(0, `rgba(${rgb}, 0.9)`);
-      bodyGrad.addColorStop(0.5, `rgba(${rgb}, 0.52)`);
-      bodyGrad.addColorStop(1, `rgba(${rgb}, 0.82)`);
+      bodyGrad.addColorStop(0, `rgba(${rgb}, 0.94)`);
+      bodyGrad.addColorStop(0.5, `rgba(${rgb}, 0.62)`);
+      bodyGrad.addColorStop(1, `rgba(${rgb}, 0.88)`);
       ctx.fillStyle = bodyGrad;
       ctx.fill();
 
@@ -962,16 +1023,16 @@
       ctx.clip();
       const shift = Math.max(-w * 0.25, Math.min(w * 0.25, vx * 14));
       const sheen = ctx.createLinearGradient(cx - w * 0.35 + shift, y, cx + w * 0.35 + shift, y + h);
-      sheen.addColorStop(0, 'rgba(255,255,255,0)');
-      sheen.addColorStop(0.5, 'rgba(255,255,255,0.42)');
-      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0, 'rgba(243,239,230,0)');
+      sheen.addColorStop(0.5, 'rgba(243,239,230,0.34)');
+      sheen.addColorStop(1, 'rgba(243,239,230,0)');
       ctx.fillStyle = sheen;
       ctx.fillRect(x, y, w, h);
       ctx.restore();
 
       roundRectPath(x, y, w, h, rad);
-      ctx.lineWidth = rimOverride ? 2.4 : 1.5;
-      ctx.strokeStyle = rimOverride || 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = rimOverride ? 2.4 : 1.4;
+      ctx.strokeStyle = rimOverride || 'rgba(243, 239, 230, 0.65)';
       ctx.stroke();
       ctx.restore();
     }
@@ -982,8 +1043,8 @@
           const frac = (i + 1) / trail.length;
           const trRgb = SLOT_RGB[(pt.slot || 0) % 4];
           ctx.beginPath();
-          ctx.arc(pt.x * view.w, pt.y * view.h, r * (pt.charged ? 0.92 : 0.72) * frac, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${trRgb}, ${frac * (pt.charged ? 0.35 : 0.2)})`;
+          ctx.arc(pt.x * view.w, pt.y * view.h, r * (pt.charged ? 0.92 : 0.7) * frac, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${trRgb}, ${frac * (pt.charged ? 0.34 : 0.18)})`;
           ctx.fill();
         });
       }
@@ -995,35 +1056,35 @@
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
       const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.08, 0, 0, r);
       if (goldAccent) {
-        grad.addColorStop(0, '#FFFDF5'); grad.addColorStop(0.55, '#FBBF24'); grad.addColorStop(1, '#D97706');
+        grad.addColorStop(0, '#FFF8E3'); grad.addColorStop(0.55, '#DEA23A'); grad.addColorStop(1, '#8C5B12');
       } else {
-        grad.addColorStop(0, '#FFFFFF'); grad.addColorStop(0.48, color); grad.addColorStop(1, '#0D1322');
+        grad.addColorStop(0, '#F3EFE6'); grad.addColorStop(0.5, color); grad.addColorStop(1, '#1A1714');
       }
       ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,0.88)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(243,239,230,0.82)'; ctx.stroke();
       ctx.restore();
     }
 
     function drawUpgradeOrb(cx, cy, kind) {
       const m = UPGRADE_META[kind] || UPGRADE_META.wide;
-      const pulse = 1 + Math.sin(st.time * 7.0 + cx * 0.03) * 0.08;
+      const pulse = 1 + Math.sin(st.time * 6.5 + cx * 0.03) * 0.07;
       const r = 18 * pulse;
       ctx.save();
       ctx.translate(cx, cy);
-      const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
-      halo.addColorStop(0, `rgba(${m.rgb}, 0.36)`);
+      const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.8);
+      halo.addColorStop(0, `rgba(${m.rgb}, 0.30)`);
       halo.addColorStop(1, `rgba(${m.rgb}, 0)`);
       ctx.fillStyle = halo;
-      ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2); ctx.fill();
 
       ctx.beginPath();
       ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath();
-      ctx.fillStyle = 'rgba(11, 14, 22, 0.9)'; ctx.fill();
-      ctx.lineWidth = 2; ctx.strokeStyle = m.color; ctx.stroke();
+      ctx.fillStyle = '#141311'; ctx.fill();
+      ctx.lineWidth = 1.9; ctx.strokeStyle = m.color; ctx.stroke();
 
-      ctx.fillStyle = '#F5F3EE';
+      ctx.fillStyle = '#F3EFE6';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '800 9px "JetBrains Mono", monospace';
+      ctx.font = '700 8.5px "IBM Plex Mono", monospace';
       ctx.fillText(m.label, 0, 0.5);
       ctx.restore();
     }
@@ -1031,21 +1092,23 @@
     function drawZoneHints(w, h) {
       if (st.hintAlpha <= 0.02) return;
       const count = getPlayerCount();
-      const keys = st.gameId === 'pong' ? ['[A / D]', '[← / →]', '[I / K]', '[8 / 5]'] : ['[Q / SPACE]', '[P / ↑]', '[Z / I]', '[M / 8]'];
+      const keys = st.gameId === 'pong'
+        ? (st.aiEnabled ? ['DRAG ANYWHERE · A/D OR ←/→', 'ATELIER AI'] : ['[A / D]', '[← / →]', '[I / K]', '[8 / 5]'])
+        : (st.aiEnabled ? ['TAP ANYWHERE · SPACE', 'ATELIER AI'] : ['[Q / SPACE]', '[P / ↑]', '[Z / I]', '[M / 8]']);
       const positions = count === 2
-        ? [{ x: 0.5, y: 0.25 }, { x: 0.5, y: 0.77 }]
+        ? [{ x: 0.5, y: 0.28 }, { x: 0.5, y: 0.74 }]
         : count === 3
-          ? [{ x: 0.5, y: 0.25 }, { x: 0.25, y: 0.77 }, { x: 0.75, y: 0.77 }]
-          : [{ x: 0.25, y: 0.25 }, { x: 0.75, y: 0.25 }, { x: 0.25, y: 0.77 }, { x: 0.75, y: 0.77 }];
+          ? [{ x: 0.5, y: 0.28 }, { x: 0.25, y: 0.76 }, { x: 0.75, y: 0.76 }]
+          : [{ x: 0.25, y: 0.28 }, { x: 0.75, y: 0.28 }, { x: 0.25, y: 0.76 }, { x: 0.75, y: 0.76 }];
       ctx.save();
-      ctx.globalAlpha = st.hintAlpha * 0.75;
+      ctx.globalAlpha = st.hintAlpha * 0.78;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = '700 11px "JetBrains Mono", monospace';
+      ctx.font = '600 10.5px "IBM Plex Mono", monospace';
       for (let i = 0; i < count; i++) {
         const p = st.roster[i], pos = positions[i];
         if (!p || !pos) continue;
         ctx.fillStyle = SLOT_COLORS[i];
-        ctx.fillText(`${p.name} • ${p.isAi ? 'WHYNT AI' : keys[i]}`, pos.x * w, pos.y * h);
+        ctx.fillText(`${p.name} · ${p.isAi ? `AI (${getProgression().stageName})` : keys[i]}`, pos.x * w, pos.y * h);
       }
       ctx.restore();
     }
@@ -1062,23 +1125,26 @@
         ctx.translate((Math.random() - 0.5) * st.shakeMag * 2, (Math.random() - 0.5) * st.shakeMag * 2);
       }
 
-      drawObsidianField(w, h);
+      drawBasaltField(w, h);
       if (!st.active) { ctx.restore(); return; }
 
       if (st.gameId === 'pong' && st.pong) {
         const pg = st.pong;
         if (getPlayerCount() === 2) {
           ctx.save();
-          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          ctx.strokeStyle = 'rgba(243, 239, 230, 0.08)';
           ctx.setLineDash([6, 8]);
           ctx.beginPath(); ctx.moveTo(28, cy); ctx.lineTo(w - 28, cy); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(w * 0.5, cy, 46, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(243, 239, 230, 0.05)'; ctx.stroke();
           ctx.restore();
         }
-        const basePw = w * 0.275 * prog.paddleScale;
+        const basePw = w * 0.28 * prog.paddleScale;
         const basePh = h * 0.25 * prog.paddleScale;
 
         // Goal Shields
-        ctx.save(); ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(96, 165, 250, 0.85)';
+        ctx.save(); ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(82, 148, 216, 0.85)';
         if (pg.p[0].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.065); ctx.lineTo(w * 0.94, h * 0.065); ctx.stroke(); }
         if (pg.p[1].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.948); ctx.lineTo(w * 0.94, h * 0.948); ctx.stroke(); }
         if (pg.quad && pg.p[2].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.08); ctx.lineTo(w * 0.06, h * 0.92); ctx.stroke(); }
@@ -1087,9 +1153,10 @@
 
         (pg.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
 
-        const rimFor = (p) => (p.wideT > 0 ? '#4ADE80' : (p.shrinkT > 0 ? '#FB7185' : null));
+        const rimFor = (p) => (p.wideT > 0 ? '#44A87D' : (p.shrinkT > 0 ? '#D9626E' : null));
+        const p1VisualScale = (pg.p[1].scale || 1) * (st.aiEnabled && prog.diff === 'chill' ? 0.88 : 1.0);
         drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, basePw * (pg.p[0].scale || 1), 15, 0, pg.p[0].spring, pg.p[0].vel, rimFor(pg.p[0]));
-        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, basePw * (pg.p[1].scale || 1), 15, 1, pg.p[1].spring, pg.p[1].vel, rimFor(pg.p[1]));
+        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, basePw * p1VisualScale, 15, 1, pg.p[1].spring, pg.p[1].vel, rimFor(pg.p[1]));
         if (pg.quad) {
           drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, basePh * (pg.p[2].scale || 1), 2, pg.p[2].spring, 0, rimFor(pg.p[2]));
           if (pg.count >= 4) {
@@ -1100,13 +1167,11 @@
       } else if (st.gameId === 'tug' && st.tug) {
         const tg = st.tug;
         const cPx = tg.core.x * w, cPy = tg.core.y * h;
-        const goalR = Math.min(w, h) * 0.095;
+        const goalR = Math.min(w, h) * 0.092;
 
-        // Braided Plasma Tethers + Anchors with live Stamina Arc & Combo Tag
         tg.anchors.forEach((anc, idx) => {
           const ax = anc.x * w, ay = anc.y * h;
           ctx.save();
-          // Dynamic wavy plasma tether
           ctx.beginPath();
           const steps = 16;
           for (let s = 0; s <= steps; s++) {
@@ -1121,62 +1186,57 @@
             if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
           }
           ctx.lineWidth = 2.6 + tg.pulses[idx] * 3.5;
-          ctx.strokeStyle = tg.lockedT[idx] > 0 ? 'rgba(251,113,133,0.45)' : `rgba(${SLOT_RGB[idx]}, ${0.38 + tg.pulses[idx] * 0.55})`;
+          ctx.strokeStyle = tg.lockedT[idx] > 0 ? 'rgba(217,98,110,0.45)' : `rgba(${SLOT_RGB[idx]}, ${0.38 + tg.pulses[idx] * 0.55})`;
           ctx.stroke();
 
-          // Anchor circle
-          ctx.beginPath(); ctx.arc(ax, ay, goalR * (1 + tg.pulses[idx] * 0.14), 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(ax, ay, goalR * (1 + tg.pulses[idx] * 0.12), 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${SLOT_RGB[idx]}, ${0.12 + tg.pulses[idx] * 0.2})`; ctx.fill();
-          ctx.lineWidth = 1.6; ctx.strokeStyle = `rgba(${SLOT_RGB[idx]}, 0.45)`; ctx.stroke();
+          ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(${SLOT_RGB[idx]}, 0.45)`; ctx.stroke();
 
-          // Stamina arc around anchor
           const stam = tg.stamina[idx] ?? 1;
           ctx.beginPath();
           ctx.arc(ax, ay, goalR + 5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * stam);
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = tg.boostT[idx] > 0 ? '#4ADE80' : SLOT_COLORS[idx];
+          ctx.lineWidth = 2.8;
+          ctx.strokeStyle = tg.boostT[idx] > 0 ? '#44A87D' : SLOT_COLORS[idx];
           ctx.stroke();
 
-          ctx.fillStyle = '#F5F3EE';
+          ctx.fillStyle = '#F3EFE6';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = '700 12px "Space Grotesk", -apple-system, sans-serif';
+          ctx.font = '700 12px "Bricolage Grotesque", -apple-system, sans-serif';
           const p = st.roster[idx];
           ctx.fillText(p ? p.name : `P${idx + 1}`, ax, ay - (tg.combos[idx] >= 2 ? 6 : 0));
           if (tg.combos[idx] >= 2) {
-            ctx.fillStyle = '#4ADE80';
-            ctx.font = '800 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#44A87D';
+            ctx.font = '700 9.5px "IBM Plex Mono", monospace';
             ctx.fillText(`COMBO ×${tg.combos[idx]}`, ax, ay + 11);
           }
           ctx.restore();
         });
 
-        // Contracting Rhythm Resonance Ring (Hit when it turns EMERALD around the core!)
-        const isSweet = tg.ringPhase >= 0.76;
+        const isSweet = tg.ringPhase >= 0.74;
         const ringR = 24 + (1 - Math.min(1, tg.ringPhase)) * 58;
         ctx.save();
         ctx.beginPath(); ctx.arc(cPx, cPy, 32, 0, Math.PI * 2);
-        ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = isSweet ? 'rgba(74, 222, 128, 0.85)' : 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = isSweet ? 'rgba(68, 168, 125, 0.9)' : 'rgba(243, 239, 230, 0.18)';
         ctx.stroke(); ctx.setLineDash([]);
 
         ctx.beginPath(); ctx.arc(cPx, cPy, ringR, 0, Math.PI * 2);
-        ctx.lineWidth = isSweet ? 4 : 2.2;
-        ctx.strokeStyle = isSweet ? '#4ADE80' : 'rgba(251, 191, 36, 0.75)';
+        ctx.lineWidth = isSweet ? 3.8 : 2.0;
+        ctx.strokeStyle = isSweet ? '#44A87D' : 'rgba(222, 162, 58, 0.78)';
         ctx.stroke();
 
-        // Active Power Chip orbiting the core
         if (tg.powerChip) {
-          const orbX = cPx + Math.cos(st.time * 2.4) * 52;
-          const orbY = cPy + Math.sin(st.time * 2.4) * 52;
+          const orbX = cPx + Math.cos(st.time * 2.3) * 54;
+          const orbY = cPy + Math.sin(st.time * 2.3) * 54;
           drawUpgradeOrb(orbX, orbY, tg.powerChip.kind);
         }
 
-        // Sweet-spot cue label
         if (isSweet) {
-          ctx.fillStyle = '#4ADE80';
+          ctx.fillStyle = '#44A87D';
           ctx.textAlign = 'center';
-          ctx.font = '800 10.5px "JetBrains Mono", monospace';
-          ctx.fillText('HIT NOW • 2.6×', cPx, cPy - 42);
+          ctx.font = '700 10.5px "IBM Plex Mono", monospace';
+          ctx.fillText('HIT NOW · 2.6×', cPx, cPy - 42);
         }
         ctx.restore();
 
@@ -1207,8 +1267,8 @@
         ctx.save();
         ctx.globalAlpha = Math.min(1, pop.life * 1.4);
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.font = `800 ${Math.round(17 * pop.scale)}px "Space Grotesk", -apple-system, sans-serif`;
-        ctx.fillStyle = '#080A0F'; ctx.fillText(pop.text, pop.x + 1, pop.y + 2);
+        ctx.font = `700 ${Math.round(16 * pop.scale)}px "Bricolage Grotesque", -apple-system, sans-serif`;
+        ctx.fillStyle = '#0B0A09'; ctx.fillText(pop.text, pop.x + 1, pop.y + 2);
         ctx.fillStyle = SLOT_COLORS[pop.slot % 4]; ctx.fillText(pop.text, pop.x, pop.y);
         ctx.restore();
       });
@@ -1263,6 +1323,7 @@
       state: st,
       resize,
       initMatch,
+      setDifficulty,
       step,
       render,
       stop,

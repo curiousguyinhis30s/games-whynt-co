@@ -10,10 +10,10 @@
   const VALID_EMBLEMS = ['bolt', 'fox', 'prism', 'orbit', 'crown', 'nova', 'shield', 'bot'];
 
   const PLAYER_SLOTS = [
-    { id: 0, label: 'Player 1', color: '#FF5D2E', colorName: 'Orange', mark: 'X', keyHint: 'Q / W / A-D', defaultAvatar: 'bolt' },
-    { id: 1, label: 'Player 2', color: '#60A5FA', colorName: 'Sky',    mark: 'O', keyHint: 'P / ↑ / ←-→', defaultAvatar: 'fox' },
-    { id: 2, label: 'Player 3', color: '#4ADE80', colorName: 'Mint',   mark: '▲', keyHint: 'Z / I / J-L', defaultAvatar: 'prism' },
-    { id: 3, label: 'Player 4', color: '#FBBF24', colorName: 'Gold',   mark: '◆', keyHint: 'M / 8 / 4-6', defaultAvatar: 'crown' }
+    { id: 0, label: 'Player 1', color: '#EA5833', colorName: 'Vermilion', mark: 'X', keyHint: 'A/D · Arrows · Tap', defaultAvatar: 'bolt' },
+    { id: 1, label: 'Player 2', color: '#5294D8', colorName: 'Cerulean',  mark: 'O', keyHint: '←/→ · P · Tap',     defaultAvatar: 'fox' },
+    { id: 2, label: 'Player 3', color: '#44A87D', colorName: 'Celadon',   mark: '▲', keyHint: 'Z / I / J-L',       defaultAvatar: 'prism' },
+    { id: 3, label: 'Player 4', color: '#DEA23A', colorName: 'Brass',     mark: '◆', keyHint: 'M / 8 / 4-6',       defaultAvatar: 'crown' }
   ];
 
   const RANDOM_NAMES = [
@@ -32,7 +32,7 @@
   ];
 
   function normalizeEmblem(val, slotIdx = 0) {
-    if (val === 'ai') return 'ai';
+    if (val === 'ai' || val === 'bot') return 'bot';
     if (VALID_EMBLEMS.includes(val)) return val;
     return PLAYER_SLOTS[slotIdx % 4].defaultAvatar;
   }
@@ -41,9 +41,10 @@
     return {
       onboarded: false,
       playerCount: 2,
-      activeSlots: ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
+      diffMode: 'chill',
+      activeSlots: ['MANJA', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
       players: {
-        'PLAYER 1': { name: 'PLAYER 1', avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
+        'MANJA':    { name: 'MANJA',    avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 2': { name: 'PLAYER 2', avatar: 'fox',   wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 3': { name: 'PLAYER 3', avatar: 'prism', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 4': { name: 'PLAYER 4', avatar: 'crown', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 }
@@ -126,6 +127,21 @@
       db.playerCount = Math.max(1, Math.min(4, Number(count) || 2));
       save(db);
       return db.playerCount;
+    },
+
+    getDiffMode() {
+      const m = db.diffMode;
+      if (m === 'chill' || m === 'balanced' || m === 'sharp') return m;
+      if (m === 'adaptive') return 'balanced';
+      if (m === 'rival' || m === 'pro') return 'sharp';
+      return 'chill';
+    },
+
+    setDiffMode(mode) {
+      const clean = (mode === 'balanced' || mode === 'sharp') ? mode : 'chill';
+      db.diffMode = clean;
+      save(db);
+      return clean;
     },
 
     getRandomName(excludes = []) {
