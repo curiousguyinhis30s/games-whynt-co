@@ -249,6 +249,18 @@
       });
     },
 
+    powerUpGood() {
+      [587.33, 880, 1174.66].forEach((hz, i) => {
+        this.partial(hz, hz * 1.06, 0.14, 'sine', 0.085, i * 0.038);
+      });
+      this.partial(1760, 1980, 0.12, 'triangle', 0.045, 0.08);
+    },
+
+    powerUpDebuff() {
+      this.partial(520, 210, 0.18, 'sawtooth', 0.065);
+      this.partial(360, 145, 0.2, 'triangle', 0.075, 0.05);
+    },
+
     victoryFanfare() {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
         this.partial(hz, hz * 1.02, 0.34, 'sine', 0.11, i * 0.075);

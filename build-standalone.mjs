@@ -7,7 +7,7 @@ const outDist = path.join(root, 'dist', 'whynt-games-standalone.html');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
-const scripts = ['art.js', 'storage.js', 'audio.js', 'motion-reel.js', 'games-canvas.js', 'games-board.js', 'app.js'];
+const scripts = ['art.js', 'storage.js', 'audio.js', 'online.js', 'motion-reel.js', 'games-canvas.js', 'games-board.js', 'app.js'];
 const inlinedJs = scripts
   .map((f) => `/* === ${f} === */\n` + fs.readFileSync(path.join(root, f), 'utf8'))
   .join('\n\n');
@@ -18,7 +18,7 @@ html = html.replace(
 );
 
 html = html.replace(
-  /\s*<script src="art\.js"><\/script>\s*<script src="storage\.js"><\/script>\s*<script src="audio\.js"><\/script>\s*<script src="motion-reel\.js"><\/script>\s*<script src="games-canvas\.js"><\/script>\s*<script src="games-board\.js"><\/script>\s*<script src="app\.js"><\/script>/,
+  /\s*<script src="art\.js"><\/script>\s*<script src="storage\.js"><\/script>\s*<script src="audio\.js"><\/script>\s*<script src="online\.js"><\/script>\s*<script src="motion-reel\.js"><\/script>\s*<script src="games-canvas\.js"><\/script>\s*<script src="games-board\.js"><\/script>\s*<script src="app\.js"><\/script>/,
   `\n  <script>\n${inlinedJs}\n  </script>`
 );
 

@@ -112,6 +112,10 @@
 
           <!-- Right Utility Controls -->
           <div class="console-utils">
+            <button id="btnOpenOnline" class="util-pill util-online" type="button" title="Play Online with Friends (Room Code)">
+              <span class="online-dot" id="onlineDot"></span>
+              <span id="lblOnlineStatus">Online</span>
+            </button>
             <button id="btnCycleDiff" class="util-pill" type="button" title="Click to change AI & speed intensity">
               <span class="util-dot"></span>
               <span id="lblDiffMode">Adaptive</span>
@@ -145,6 +149,11 @@
               <button id="btnPlayFeatured" class="btn-hero-primary" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7 5.2c0-1 1.1-1.6 1.9-1.1l10.6 6.8c.8.5.8 1.7 0 2.2L8.9 19.9c-.8.5-1.9-.1-1.9-1.1V5.2Z" fill="currentColor"/></svg>
                 <span id="lblPlayFeatured">Play Glass Pong</span>
+              </button>
+
+              <button id="btnHeroOnline" class="btn-hero-secondary" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2.5 12h19M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+                <span>Play Online</span>
               </button>
 
               <button id="btnOpenCup" class="btn-hero-secondary" type="button">
@@ -344,11 +353,109 @@
         <button id="btnAllGames" class="btn-text-back" type="button">Back to Arcade Hub</button>
       </div>
     </div>
+
+    <!-- =================================================================
+         ONLINE MULTIPLAYER ROOM MODAL (#onlineModal) — ZERO LOGIN P2P
+         ================================================================= -->
+    <div id="onlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+      <div class="glass-modal online-modal">
+        <div class="modal-head">
+          <div>
+            <h2 id="onlineModalTitle" class="modal-title">Play Online</h2>
+            <p class="modal-sub">Zero login • Create a 4-letter Room Code or join a friend's room</p>
+          </div>
+          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <!-- Disconnected View: Create or Join -->
+        <div id="onlineEntryView" class="online-entry-grid">
+          <div class="online-panel">
+            <div class="cfg-label">Host a Room</div>
+            <p class="online-panel-copy">Start a private 2P–4P room and share the 4-letter code or direct invite link.</p>
+            <button id="btnCreateRoom" class="pill-cta-primary" type="button">Create Room</button>
+          </div>
+
+          <div class="online-panel">
+            <div class="cfg-label">Join Friend's Room</div>
+            <p class="online-panel-copy">Enter your friend's 4-letter code to connect immediately.</p>
+            <div class="join-code-row">
+              <input id="inputRoomCode" class="glass-input code-input" type="text" maxlength="6" placeholder="K7MX" autocomplete="off" />
+              <button id="btnJoinRoom" class="pill-cta-secondary join-go-btn" type="button">Join</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connecting / Error Status -->
+        <div id="onlineStatusBox" class="online-status-box hidden"></div>
+
+        <!-- Connected Room Lobby View -->
+        <div id="onlineLobbyView" class="online-lobby-view hidden">
+          <div class="room-code-banner">
+            <div>
+              <div class="cfg-label">Room Code</div>
+              <div class="room-code-big" id="lblRoomCode">K7MX</div>
+            </div>
+            <div class="room-code-actions">
+              <button id="btnCopyRoomCode" class="btn-tiny-ghost" type="button">Copy Code</button>
+              <button id="btnCopyInviteLink" class="pill-cta-primary copy-link-btn" type="button">Copy Invite Link</button>
+            </div>
+          </div>
+
+          <div class="room-players-section">
+            <div class="room-sec-head">
+              <span class="cfg-label" id="lblRoomCount">Connected Squad (1/4)</span>
+              <span class="ping-pill" id="lblRoomPing">HOST</span>
+            </div>
+            <div id="onlineRosterList" class="online-roster-list"></div>
+          </div>
+
+          <div class="room-lobby-note" id="lblRoomHint">Share the invite link—once your friend joins, close this modal and tap any game card to launch together!</div>
+
+          <div class="modal-actions modal-actions-split">
+            <button id="btnLeaveRoom" class="btn-danger-ghost" type="button">Leave Room</button>
+            <button id="btnRoomPickGame" class="pill-cta-primary" type="button">Choose a Game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         FLOATING LIVE P2P ROOM CHAT DRAWER (#chatDock)
+         ================================================================= -->
+    <div id="chatDock" class="chat-dock hidden">
+      <div id="chatPanel" class="chat-panel hidden" role="region" aria-label="Room Chat">
+        <div class="chat-head">
+          <span class="online-dot live"></span>
+          <span class="chat-title" id="chatRoomLabel">Room Chat</span>
+          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Minimize Chat">✕</button>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-quick-bar" id="chatQuickBar">
+          <button class="quick-chip" data-msg="GG!" type="button">GG</button>
+          <button class="quick-chip" data-msg="REMATCH!" type="button">Rematch</button>
+          <button class="quick-chip" data-msg="NO WAY!" type="button">No way</button>
+          <button class="quick-chip" data-msg="CLUTCH!" type="button">Clutch</button>
+          <button class="quick-chip" data-msg="READY!" type="button">Ready</button>
+        </div>
+        <form id="chatForm" class="chat-input-row">
+          <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Send message..." autocomplete="off" />
+          <button class="chat-send-btn" type="submit" aria-label="Send">→</button>
+        </form>
+      </div>
+
+      <button id="btnChatToggle" class="chat-fab" type="button" aria-label="Open Room Chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+        <span id="chatUnreadBadge" class="chat-unread hidden">0</span>
+      </button>
+    </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="art.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>
+  <script src="online.js"></script>
   <script src="motion-reel.js"></script>
   <script src="games-canvas.js"></script>
   <script src="games-board.js"></script>

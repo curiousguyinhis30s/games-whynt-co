@@ -25,6 +25,8 @@
     let roster = [];
     let aiEnabled = false;
     let diffMode = 'adaptive';
+    let netMode = 'local'; // 'local' | 'host' | 'guest'
+    let localSlot = 0;
     let scores = [0, 0, 0, 0];
     let targetScore = 2;
     let roundNum = 1;
@@ -58,6 +60,7 @@
     }
 
     function startShotClock(seconds, expireFn) {
+      if (netMode === 'guest') return;
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       clockLeft = seconds;
       clockActive = true;
@@ -80,9 +83,21 @@
     }
 
     function pauseShotClock(label = 'WAIT') {
+      if (netMode === 'guest') return;
       clockActive = false;
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       pushTimerHud(0, false, label);
+    }
+
+    function emitBoardState(extra = {}) {
+      if (netMode !== 'host' || !hooks.onBoardSync) return;
+      const payload = { gameId, roundNum, ...extra };
+      if (gameId === 'connect4' && c4) payload.c4 = c4;
+      else if (gameId === 'ttt' && ttt) payload.ttt = ttt;
+      else if (gameId === 'memory' && mem) {
+        payload.mem = { ...mem, eliminated: Array.from(mem.eliminated || []) };
+      }
+      hooks.onBoardSync(payload);
     }
 
     function stop() {
@@ -92,19 +107,25 @@
       container.innerHTML = '';
     }
 
-    function start({ gameId: id, roster: r, aiEnabled: ai, diffMode: diff }) {
+    function start({ gameId: id, roster: r, aiEnabled: ai, diffMode: diff, netMode: nm = 'local', localSlot: ls = 0 }) {
       clearTimers();
       active = true;
       gameId = id;
       roster = r;
       aiEnabled = !!ai;
       diffMode = diff || 'adaptive';
+      netMode = nm || 'local';
+      localSlot = ls || 0;
       scores = roster.map(() => 0);
       roundNum = 1;
       matchOver = false;
       targetScore = id === 'memory' ? 1 : 2;
       container.classList.remove('hidden');
 
+      if (netMode === 'guest') {
+        container.innerHTML = `<div class="board-shell"><div class="board-status-banner">Syncing board with Host...</div></div>`;
+        return;
+      }
       if (id === 'connect4') initConnect4();
       else if (id === 'ttt') initInfinityTTT();
       else if (id === 'memory') initMemoryPulse();
@@ -162,11 +183,42 @@
       c4 = {
         cols, rows,
         grid: Array.from({ length: rows }, () => Array(cols).fill(-1)),
-        turn: 0, locked: false, winCells: [], moves: 0
+        turn: 0, locked: false, winCells: [], moves: 0,
+        boosts: roster.map(() => ({ widen: true, zap: true, double: true })),
+        armed: null, // 'zap' | 'double' | null
+        extraDrops: 0
       };
       notifyTurn(0);
       renderConnect4();
       armC4Clock();
+    }
+
+    function useC4Boost(slot, power) {
+      if (!c4 || c4.locked || matchOver || c4.turn !== slot) return;
+      const b = c4.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+
+      if (power === 'widen') {
+        if (c4.cols >= 10) return;
+        b.widen = false;
+        c4.cols += 1;
+        c4.grid.forEach((row) => row.push(-1));
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Widened Board • ${c4.cols} Columns!`);
+        renderConnect4(`${name} expanded the board to ${c4.cols} columns!`);
+      } else if (power === 'zap') {
+        c4.armed = c4.armed === 'zap' ? null : 'zap';
+        global.WhyntAudio.glassClink(1.3);
+        renderConnect4(c4.armed === 'zap' ? `${name}: Tap any column to ZAP its top disc!` : null);
+      } else if (power === 'double') {
+        b.double = false;
+        c4.extraDrops = 1;
+        c4.armed = null;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Armed 2× Double Drop!`);
+        renderConnect4(`${name}: 2× Drop active — place 2 discs!`);
+      }
     }
 
     function getTurnClockSec() {
@@ -265,10 +317,27 @@
 
     function dropC4(col) {
       if (!c4 || c4.locked || matchOver) return;
+      const slot = c4.turn;
+
+      // Handle ZAP TOP power-up: destroy topmost disc in column without spending turn!
+      if (c4.armed === 'zap') {
+        let topRow = -1;
+        for (let r = 0; r < c4.rows; r++) {
+          if (c4.grid[r][col] !== -1) { topRow = r; break; }
+        }
+        if (topRow < 0) return;
+        c4.grid[topRow][col] = -1;
+        c4.boosts[slot].zap = false;
+        c4.armed = null;
+        global.WhyntAudio.powerUpDebuff();
+        if (hooks.onDrama) hooks.onDrama(`${roster[slot].name} Zapped Col ${col + 1}!`);
+        renderConnect4(`${roster[slot].name} zapped a disc! Now drop yours.`);
+        return;
+      }
+
       const row = getDropRow(c4.grid, c4.rows, col);
       if (row < 0) return;
 
-      const slot = c4.turn;
       c4.grid[row][col] = slot;
       c4.moves++;
       global.WhyntAudio.discDrop();
@@ -277,6 +346,7 @@
       if (win) {
         c4.winCells = win;
         c4.locked = true;
+        c4.extraDrops = 0;
         pauseShotClock('WIN');
         renderConnect4();
         later(() => {
@@ -288,9 +358,17 @@
 
       if (c4.grid[0].every((v) => v !== -1)) {
         c4.locked = true;
+        c4.extraDrops = 0;
         pauseShotClock('DRAW');
         renderConnect4('Board full • Resetting round...');
         later(() => initConnect4(), 1100);
+        return;
+      }
+
+      if (c4.extraDrops > 0) {
+        c4.extraDrops--;
+        renderConnect4(`${roster[slot].name}: Bonus 2nd Drop!`);
+        armC4Clock();
         return;
       }
 
@@ -312,6 +390,7 @@
     function renderConnect4(customBanner = null) {
       const cur = roster[c4.turn];
       const winSet = new Set(c4.winCells.map(([r, c]) => `${r}_${c}`));
+      const isZap = c4.armed === 'zap';
       let colsHtml = '';
       for (let c = 0; c < c4.cols; c++) {
         let cellsHtml = '';
@@ -320,9 +399,11 @@
           const isWin = winSet.has(`${r}_${c}`);
           cellsHtml += `<div class="c4-cell">${val >= 0 ? `<div class="c4-disc slot-${val}${isWin ? ' win-cell' : ''}"></div>` : ''}</div>`;
         }
-        colsHtml += `<div class="c4-col" data-col="${c}" role="button" aria-label="Drop in column ${c + 1}">${cellsHtml}</div>`;
+        colsHtml += `<div class="c4-col${isZap ? ' zap-ready' : ''}" data-col="${c}" role="button" aria-label="Drop in column ${c + 1}">${cellsHtml}</div>`;
       }
 
+      const canAct = !c4.locked && !(aiEnabled && c4.turn === 1) && (netMode === 'local' || c4.turn === localSlot);
+      const b = c4.boosts[c4.turn] || {};
       const sec = getTurnClockSec();
       container.innerHTML = `
         <div class="board-shell">
@@ -331,20 +412,51 @@
             <span>${customBanner || `${cur.name}'s turn • ${sec}s shot clock`}</span>
           </div>
           <div class="c4-board" style="grid-template-columns:repeat(${c4.cols}, 1fr);">${colsHtml}</div>
-          <div class="board-helper-text">Tap a column (or keys 1–${c4.cols}) before the ${sec}s clock hits zero. First to ${targetScore} rounds wins.</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-c4power="widen" style="--chip-accent:#34D399" ${(!canAct || !b.widen || c4.cols >= 10) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>WIDE +1 COL</span>
+            </button>
+            <button class="power-chip${isZap ? ' armed' : ''}" data-c4power="zap" style="--chip-accent:#FB7185" ${(!canAct || !b.zap || c4.moves === 0) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>${isZap ? 'TAP COL TO ZAP' : 'ZAP TOP DISC'}</span>
+            </button>
+            <button class="power-chip${c4.extraDrops > 0 ? ' armed' : ''}" data-c4power="double" style="--chip-accent:#FBBF24" ${(!canAct || !b.double || c4.extraDrops > 0) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>2× DROP</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Tap a column (keys 1–${c4.cols}) or trigger a 1-use Mid-Game Upgrade to widen the board, zap a disc, or double drop.</div>
         </div>
       `;
 
       container.querySelectorAll('.c4-col').forEach((el) => {
         el.addEventListener('click', () => {
           if (aiEnabled && c4.turn === 1) return;
-          dropC4(Number(el.dataset.col));
+          if (netMode !== 'local' && c4.turn !== localSlot) return;
+          const col = Number(el.dataset.col);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'connect4', idx: col });
+            return;
+          }
+          dropC4(col);
         });
       });
+
+      container.querySelectorAll('[data-c4power]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.c4power;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'c4Boost', power });
+            return;
+          }
+          useC4Boost(c4.turn, power);
+        });
+      });
+
+      emitBoardState({ banner: customBanner });
     }
 
     /* =================================================================
-     * 2. INFINITY XO (3x3 2P / 4x4 3P–4P + Tactical 2-Ply AI)
+     * 2. INFINITY XO (3x3 2P / 4x4 3P–4P + Mid-Game Cap Upgrades)
      * ================================================================= */
     let ttt = null;
 
@@ -354,11 +466,39 @@
         size,
         board: Array(size * size).fill(-1),
         queues: roster.map(() => []),
+        caps: roster.map(() => 3),
+        boosts: roster.map(() => ({ expand: true, shrink: true })),
         turn: 0, locked: false, winCells: [], moves: 0
       };
       notifyTurn(0);
       renderTTT();
       armTTTClock();
+    }
+
+    function useTTTBoost(slot, power) {
+      if (!ttt || ttt.locked || matchOver || ttt.turn !== slot) return;
+      const b = ttt.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+
+      if (power === 'expand') {
+        b.expand = false;
+        ttt.caps[slot] = Math.min(4, (ttt.caps[slot] || 3) + 1);
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Upgraded • Hold ${ttt.caps[slot]} Marks!`);
+        renderTTT();
+      } else if (power === 'shrink') {
+        b.shrink = false;
+        const foe = (slot + 1) % roster.length;
+        ttt.caps[foe] = Math.max(2, (ttt.caps[foe] || 3) - 1);
+        while (ttt.queues[foe].length > ttt.caps[foe]) {
+          const oldCell = ttt.queues[foe].shift();
+          ttt.board[oldCell] = -1;
+        }
+        global.WhyntAudio.powerUpDebuff();
+        if (hooks.onDrama) hooks.onDrama(`${name} Shrank ${roster[foe].name} to ${ttt.caps[foe]} Marks!`);
+        renderTTT();
+      }
     }
 
     function armTTTClock() {
@@ -394,14 +534,15 @@
     }
 
     function chooseTTTAiCell() {
-      const { size, board, queues } = ttt;
+      const { size, board, queues, caps } = ttt;
       const empties = [];
       for (let i = 0; i < board.length; i++) if (board[i] === -1) empties.push(i);
       if (!empties.length) return -1;
 
       const applyMove = (bIn, qIn, cell, slot) => {
         const b = [...bIn], q = qIn.map((arr) => [...arr]);
-        if (q[slot].length >= 3) b[q[slot].shift()] = -1;
+        const cap = caps[slot] || 3;
+        while (q[slot].length >= cap) b[q[slot].shift()] = -1;
         q[slot].push(cell);
         b[cell] = slot;
         return { b, q };
@@ -440,7 +581,8 @@
       if (!ttt || ttt.locked || matchOver || ttt.board[idx] !== -1) return;
       const slot = ttt.turn;
       const q = ttt.queues[slot];
-      if (q.length >= 3) ttt.board[q.shift()] = -1;
+      const cap = ttt.caps[slot] || 3;
+      while (q.length >= cap) ttt.board[q.shift()] = -1;
       q.push(idx);
       ttt.board[idx] = slot;
       ttt.moves++;
@@ -476,7 +618,8 @@
 
     function renderTTT() {
       const cur = roster[ttt.turn];
-      const expiringIdx = ttt.queues[ttt.turn].length >= 3 ? ttt.queues[ttt.turn][0] : -1;
+      const curCap = ttt.caps[ttt.turn] || 3;
+      const expiringIdx = ttt.queues[ttt.turn].length >= curCap ? ttt.queues[ttt.turn][0] : -1;
       const winSet = new Set(ttt.winCells);
 
       let cellsHtml = '';
@@ -492,23 +635,53 @@
         `;
       }
 
+      const canAct = !ttt.locked && !(aiEnabled && ttt.turn === 1) && (netMode === 'local' || ttt.turn === localSlot);
+      const b = ttt.boosts[ttt.turn] || {};
       container.innerHTML = `
         <div class="board-shell">
           <div class="board-status-banner">
             ${crestHtml(cur.avatar, SLOT_COLORS[ttt.turn], 16)}
-            <span>${cur.name}'s turn (${cur.mark}) • Max 3 pieces</span>
+            <span>${cur.name}'s turn (${cur.mark}) • Max ${curCap} pieces</span>
           </div>
           <div class="ttt-board" style="grid-template-columns:repeat(${ttt.size}, 1fr);">${cellsHtml}</div>
-          <div class="board-helper-text">Infinity Twist: hold max 3 marks—your pulsing mark vanishes on move 4. 15s turn shot clock keeps pace sharp.</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-tttpower="expand" style="--chip-accent:#34D399" ${(!canAct || !b.expand || curCap >= 4) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>EXPAND CAP +1</span>
+            </button>
+            <button class="power-chip" data-tttpower="shrink" style="--chip-accent:#FB7185" ${(!canAct || !b.shrink || ttt.moves < 2) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>SHRINK FOE -1</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Infinity Twist: pulsing mark vanishes on your next move. Upgrade your cap to 4 marks or shrink your rival's cap to 2!</div>
         </div>
       `;
 
       container.querySelectorAll('.ttt-cell').forEach((el) => {
         el.addEventListener('click', () => {
           if (aiEnabled && ttt.turn === 1) return;
-          playTTTCell(Number(el.dataset.idx));
+          if (netMode !== 'local' && ttt.turn !== localSlot) return;
+          const idx = Number(el.dataset.idx);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'ttt', idx });
+            return;
+          }
+          playTTTCell(idx);
         });
       });
+
+      container.querySelectorAll('[data-tttpower]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.tttpower;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'tttBoost', power });
+            return;
+          }
+          useTTTBoost(ttt.turn, power);
+        });
+      });
+
+      emitBoardState();
     }
 
     /* =================================================================
@@ -526,12 +699,33 @@
         bestLevel: 1,
         litPad: -1,
         wrongPad: -1,
-        soloMode: aiEnabled
+        soloMode: aiEnabled,
+        boosts: roster.map(() => ({ replay: true, slow: true })),
+        slowNext: false
       };
       notifyTurn(0, mem.eliminated);
       pauseShotClock('WATCH');
       renderMemory('Watch the harmonic pattern...');
       later(() => playMemorySequence(), 650);
+    }
+
+    function useMemoryBoost(slot, power) {
+      if (!mem || mem.playingSeq || matchOver || mem.turn !== slot) return;
+      const b = mem.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+      if (power === 'replay') {
+        b.replay = false;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Triggered Sequence Replay!`);
+        playMemorySequence();
+      } else if (power === 'slow') {
+        b.slow = false;
+        mem.slowNext = true;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Armed Slow-Mo Playback!`);
+        playMemorySequence();
+      }
     }
 
     function playMemorySequence() {
@@ -540,19 +734,22 @@
       mem.inputPos = 0;
       pauseShotClock('WATCH');
       const cur = roster[mem.turn];
-      renderMemory(`Watch • Level ${mem.sequence.length} (${cur.name})`);
+      const slowMult = mem.slowNext ? 1.42 : 1.0;
+      const slowLabel = mem.slowNext ? ' • SLOW-MO' : '';
+      mem.slowNext = false;
+      renderMemory(`Watch • Level ${mem.sequence.length} (${cur.name})${slowLabel}`);
 
-      const stepMs = Math.max(290, 560 - mem.sequence.length * 22);
+      const stepMs = Math.round(Math.max(290, 560 - mem.sequence.length * 22) * slowMult);
       mem.sequence.forEach((pad, idx) => {
         later(() => {
           mem.litPad = pad;
           global.WhyntAudio.memoryTone(pad);
-          renderMemory(`Watch • Level ${mem.sequence.length}`);
+          renderMemory(`Watch • Level ${mem.sequence.length}${slowLabel}`);
         }, idx * stepMs);
 
         later(() => {
           mem.litPad = -1;
-          renderMemory(`Watch • Level ${mem.sequence.length}`);
+          renderMemory(`Watch • Level ${mem.sequence.length}${slowLabel}`);
         }, idx * stepMs + Math.round(stepMs * 0.62));
       });
 
@@ -674,6 +871,8 @@
         padsHtml += `<button class="${cls.join(' ')}" data-pad="${i}" style="--pad-color:${PAD_COLORS[i]}" type="button">${i + 1}</button>`;
       }
 
+      const canAct = !mem.playingSeq && !matchOver && (netMode === 'local' || mem.turn === localSlot);
+      const b = (mem.boosts && mem.boosts[mem.turn]) || {};
       container.innerHTML = `
         <div class="board-shell">
           <div class="board-status-banner">
@@ -681,13 +880,84 @@
             <span>${bannerText}</span>
           </div>
           <div class="mem-board">${padsHtml}</div>
-          <div class="board-helper-text">${mem.soloMode ? 'Memorize and repeat the harmonic sequence before time runs out.' : 'Pass & Play Elimination: repeat the growing sequence on your turn before the clock hits zero.'}</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-mempower="replay" style="--chip-accent:#38BDF8" ${(!canAct || !b.replay) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>REPLAY SEQ</span>
+            </button>
+            <button class="power-chip" data-mempower="slow" style="--chip-accent:#34D399" ${(!canAct || !b.slow) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>SLOW-MO REPLAY</span>
+            </button>
+          </div>
+          <div class="board-helper-text">${mem.soloMode ? 'Memorize and repeat the harmonic sequence before time runs out.' : 'Pass & Play Elimination: repeat the growing sequence on your turn or spend a Mid-Game Upgrade.'}</div>
         </div>
       `;
 
       container.querySelectorAll('.mem-pad').forEach((el) => {
-        el.addEventListener('click', () => handleMemoryPad(Number(el.dataset.pad)));
+        el.addEventListener('click', () => {
+          if (netMode !== 'local' && mem.turn !== localSlot) return;
+          const pad = Number(el.dataset.pad);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memory', idx: pad });
+            return;
+          }
+          handleMemoryPad(pad);
+        });
       });
+
+      container.querySelectorAll('[data-mempower]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.mempower;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memBoost', power });
+            return;
+          }
+          useMemoryBoost(mem.turn, power);
+        });
+      });
+
+      emitBoardState({ banner: bannerText });
+    }
+
+    function applyRemoteBoardInput(slot, msg) {
+      if (!active || matchOver || !msg) return;
+      if (msg.kind === 'connect4' && gameId === 'connect4' && c4 && c4.turn === slot) {
+        dropC4(msg.idx);
+      } else if (msg.kind === 'c4Boost' && gameId === 'connect4' && c4 && c4.turn === slot) {
+        useC4Boost(slot, msg.power);
+      } else if (msg.kind === 'ttt' && gameId === 'ttt' && ttt && ttt.turn === slot) {
+        playTTTCell(msg.idx);
+      } else if (msg.kind === 'tttBoost' && gameId === 'ttt' && ttt && ttt.turn === slot) {
+        useTTTBoost(slot, msg.power);
+      } else if (msg.kind === 'memory' && gameId === 'memory' && mem && mem.turn === slot && !mem.playingSeq) {
+        handleMemoryPad(msg.idx);
+      } else if (msg.kind === 'memBoost' && gameId === 'memory' && mem && mem.turn === slot && !mem.playingSeq) {
+        useMemoryBoost(slot, msg.power);
+      }
+    }
+
+    function applyNetBoardState(snap) {
+      if (!active || !snap || snap.gameId !== gameId) return;
+      roundNum = snap.roundNum || roundNum;
+      if (gameId === 'connect4' && snap.c4) {
+        const prevMoves = c4 ? c4.moves : -1;
+        c4 = snap.c4;
+        if (c4.moves > prevMoves && prevMoves >= 0) global.WhyntAudio.discDrop();
+        notifyTurn(c4.turn);
+        renderConnect4(snap.banner || null);
+      } else if (gameId === 'ttt' && snap.ttt) {
+        const prevMoves = ttt ? ttt.moves : -1;
+        ttt = snap.ttt;
+        if (ttt.moves > prevMoves && prevMoves >= 0) global.WhyntAudio.glassClink(1.25);
+        notifyTurn(ttt.turn);
+        renderTTT();
+      } else if (gameId === 'memory' && snap.mem) {
+        const prevLit = mem ? mem.litPad : -1;
+        mem = { ...snap.mem, eliminated: new Set(snap.mem.eliminated || []) };
+        if (mem.litPad >= 0 && mem.litPad !== prevLit) global.WhyntAudio.memoryTone(mem.litPad);
+        notifyTurn(mem.turn, mem.eliminated);
+        renderMemory(snap.banner || 'Watch...');
+      }
     }
 
     window.addEventListener('keydown', (e) => {
@@ -695,12 +965,19 @@
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= 9) {
-        if (gameId === 'connect4' && c4 && num <= c4.cols && !(aiEnabled && c4.turn === 1)) dropC4(num - 1);
-        else if (gameId === 'memory' && mem && !mem.playingSeq) handleMemoryPad(num - 1);
+        if (gameId === 'connect4' && c4 && num <= c4.cols && !(aiEnabled && c4.turn === 1)) {
+          if (netMode !== 'local' && c4.turn !== localSlot) return;
+          if (netMode === 'guest') { if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'connect4', idx: num - 1 }); return; }
+          dropC4(num - 1);
+        } else if (gameId === 'memory' && mem && !mem.playingSeq) {
+          if (netMode !== 'local' && mem.turn !== localSlot) return;
+          if (netMode === 'guest') { if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memory', idx: num - 1 }); return; }
+          handleMemoryPad(num - 1);
+        }
       }
     });
 
-    return { start, stop };
+    return { start, stop, applyRemoteBoardInput, applyNetBoardState };
   }
 
   global.createWhyntBoardEngine = createBoardEngine;

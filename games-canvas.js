@@ -309,11 +309,13 @@
     }
 
     /* =================================================================
-     * GAME INITIALIZERS (2P, 3P, 4P)
+     * GAME INITIALIZERS (2P, 3P, 4P + ONLINE WEBRTC)
      * ================================================================= */
-    function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3 }) {
+    function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3, netMode = 'local', localSlot = 0 }) {
       st.active = true;
       st.paused = false;
+      st.netMode = netMode || 'local';
+      st.localSlot = localSlot || 0;
       st.gameId = gameId;
       st.roster = roster;
       st.aiEnabled = !!aiEnabled;
@@ -338,14 +340,17 @@
       render();
     }
 
-    function resetCurrentRound(dirY = Math.random() < 0.5 ? -1 : 1) {
+    function unlockRoundHud() {
       st.roundLock = false;
       st.overdriveActive = false;
       st.roundDuration = ROUND_DURATIONS[st.gameId] ?? 30;
       st.roundTimer = st.roundDuration;
       st.lastTickSec = Math.ceil(st.roundTimer);
       syncTimerHud(st.gameId === 'quickdraw' ? 'HOLD' : null, false, false);
+    }
 
+    function resetCurrentRound(dirY = Math.random() < 0.5 ? -1 : 1) {
+      unlockRoundHud();
       const g = st.gameId;
       if (g === 'pong') resetPong(dirY);
       else if (g === 'hockey') resetHockey(dirY);
@@ -358,8 +363,9 @@
       else if (g === 'tug') resetTug();
     }
 
-    // 1. GLASS PONG (2P Classic OR 3P/4P Quad-Wall Arena!)
+    // 1. GLASS PONG (2P Classic OR 3P/4P Quad-Wall Arena + Mid-Game Upgrades!)
     function resetPong(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       const count = getPlayerCount();
       st.rallyHits = 0;
@@ -367,16 +373,17 @@
         ? Math.random() * Math.PI * 2
         : (dirY < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 0.7;
       const spd = 0.62 * prog.speedScale;
+      const sideX = Math.random() < 0.5 ? 0.28 : 0.72;
 
       st.pong = {
         quad: count >= 3,
         count,
         // P0 top (x), P1 bottom (x), P2 left (y), P3 right (y)
         p: [
-          { pos: 0.5, depth: 0.12, vel: 0, dvel: 0, spring: createSpring(), alive: true },
-          { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true },
-          { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3 },
-          { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4 }
+          { pos: 0.5, depth: 0.12, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4, scale: 1, wideT: 0, shrinkT: 0, shield: false }
         ],
         ball: {
           x: 0.5, y: 0.5,
@@ -385,29 +392,41 @@
           spin: 0, charged: false, lastTouch: -1,
           trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 12.0 }
+        ],
+        pickupTimer: 3.4,
         servePause: 0.4
       };
     }
 
-    // 2. AIR HOCKEY
+    // 2. AIR HOCKEY (With Mid-Game Mallet & Goal Gate Upgrades!)
     function resetHockey(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       st.rallyHits = 0;
+      const sideX = Math.random() < 0.5 ? 0.27 : 0.73;
       st.hockey = {
-        p1: { x: 0.5, y: 0.24, vx: 0, vy: 0, spring: createSpring() },
-        p2: { x: 0.5, y: 0.76, vx: 0, vy: 0, spring: createSpring() },
+        p1: { x: 0.5, y: 0.24, vx: 0, vy: 0, spring: createSpring(), rScale: 1, bigT: 0, miniT: 0, goalScale: 1, gateNarrowT: 0, gateWideT: 0 },
+        p2: { x: 0.5, y: 0.76, vx: 0, vy: 0, spring: createSpring(), rScale: 1, bigT: 0, miniT: 0, goalScale: 1, gateNarrowT: 0, gateWideT: 0 },
         puck: {
           x: 0.5, y: 0.5,
           vx: (Math.random() - 0.5) * 0.22 * prog.speedScale,
           vy: dirY * 0.44 * prog.speedScale,
+          lastTouch: -1,
           trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'big' : 'narrow', life: 12.0 }
+        ],
+        pickupTimer: 3.6,
         servePause: 0.4
       };
     }
 
-    // 3. PRISM BREAKER
+    // 3. PRISM BREAKER (Wide, Shrink Foe, Multi-Orb & Pierce Upgrades!)
     function resetPrism() {
+      unlockRoundHud();
       const prog = getProgression();
       const blocks = [];
       const cols = 6;
@@ -430,8 +449,8 @@
       }
 
       st.prism = {
-        p1X: 0.5, p1WidthScale: 1, p1WideTimer: 0, p1Spring: createSpring(),
-        p2X: 0.5, p2WidthScale: 1, p2WideTimer: 0, p2Spring: createSpring(),
+        p1X: 0.5, p1WidthScale: 1, p1WideTimer: 0, p1ShrinkTimer: 0, p1PierceTimer: 0, p1Spring: createSpring(),
+        p2X: 0.5, p2WidthScale: 1, p2WideTimer: 0, p2ShrinkTimer: 0, p2PierceTimer: 0, p2Spring: createSpring(),
         balls: [
           { owner: 0, x: 0.5, y: 0.26, vx: 0.22 * prog.speedScale, vy: 0.5 * prog.speedScale, trail: [], spring: createSpring() },
           { owner: 1, x: 0.5, y: 0.74, vx: -0.22 * prog.speedScale, vy: -0.5 * prog.speedScale, trail: [], spring: createSpring() }
@@ -442,11 +461,13 @@
       };
     }
 
-    // 4. LASER MIRROR
+    // 4. LASER MIRROR (With Dynamic Mirror Width & Beam Overcharge Upgrades!)
     function resetLaser() {
+      unlockRoundHud();
+      const sideX = Math.random() < 0.5 ? 0.25 : 0.75;
       st.laser = {
-        p1X: 0.5, p1Angle: 0, p1Spring: createSpring(),
-        p2X: 0.5, p2Angle: 0, p2Spring: createSpring(),
+        p1X: 0.5, p1Angle: 0, p1Scale: 1, p1WideT: 0, p1ShrinkT: 0, p1Spring: createSpring(),
+        p2X: 0.5, p2Angle: 0, p2Scale: 1, p2WideT: 0, p2ShrinkT: 0, p2Spring: createSpring(),
         p1Nodes: [1, 1, 1],
         p2Nodes: [1, 1, 1],
         pillars: [
@@ -455,12 +476,19 @@
         ],
         beamSegments: [],
         emitterAngle: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 0.5 + (Math.random() - 0.5) * 0.42),
+        lastReflector: 0,
+        overchargeT: 0,
+        pickups: [
+          { x: sideX, y: 0.34, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 12.0 }
+        ],
+        pickupTimer: 3.8,
         humCooldown: 0
       };
     }
 
     // 5. LIQUID BOCCE (2P, 3P, 4P Simultaneous!)
     function resetBocce() {
+      unlockRoundHud();
       const count = getPlayerCount();
       st.bocce = {
         count,
@@ -473,14 +501,18 @@
       };
     }
 
-    // 6. PORTAL RICOCHET
+    // 6. PORTAL RICOCHET (With Dynamic Wall Length & Speed Upgrades!)
     function resetPortal(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       st.rallyHits = 0;
+      const sideX = Math.random() < 0.5 ? 0.3 : 0.7;
       st.portal = {
         walls: [],
         p1Drag: null,
         p2Drag: null,
+        p1LenScale: 1, p1LongT: 0, p1ShortT: 0,
+        p2LenScale: 1, p2LongT: 0, p2ShortT: 0,
         portals: [
           { x: 0.24, y: 0.44, slot: 0, pulse: 0 },
           { x: 0.76, y: 0.58, slot: 1, pulse: 0 }
@@ -489,15 +521,21 @@
           x: 0.5, y: 0.52,
           vx: (Math.random() - 0.5) * 0.26 * prog.speedScale,
           vy: dirY * 0.46 * prog.speedScale,
+          lastTouch: -1,
           warpCooldown: 0, trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.52, kind: Math.random() < 0.5 ? 'long' : 'short', life: 12.0 }
+        ],
+        pickupTimer: 3.8,
         servePause: 0.4,
         aiTimer: 0.7
       };
     }
 
-    // 7. ORBIT CHASE (2P, 3P, 4P Simultaneous Multi-Satellite Tag!)
+    // 7. ORBIT CHASE (2P, 3P, 4P Simultaneous + Track Upgrade Cores!)
     function resetOrbit() {
+      unlockRoundHud();
       const count = getPlayerCount();
       const sats = [];
       for (let i = 0; i < count; i++) {
@@ -507,6 +545,8 @@
           outer: i % 2 === 1,
           hold: false,
           pearls: [true, true, true],
+          turboT: 0,
+          slowT: 0,
           alive: true,
           trail: [],
           spring: createSpring()
@@ -514,6 +554,10 @@
       }
       st.orbit = {
         sats,
+        pickups: [
+          { angle: Math.PI * 0.5, outer: true, kind: 'turbo', life: 11.0 }
+        ],
+        pickupTimer: 3.6,
         hitCooldown: 0.55,
         aiTimer: 0.5
       };
@@ -521,6 +565,7 @@
 
     // 8. QUICK DRAW (2P, 3P, 4P Simultaneous Reflex Standoff!)
     function resetQuickDraw() {
+      unlockRoundHud();
       const count = getPlayerCount();
       st.quickdraw = {
         count,
@@ -540,6 +585,7 @@
 
     // 9. TUG OF TAP / CORE PULL (2P Tug OR 3P/4P Radial King of the Core!)
     function resetTug() {
+      unlockRoundHud();
       const count = getPlayerCount();
       const anchors = count === 2
         ? [{ x: 0.5, y: 0.16 }, { x: 0.5, y: 0.84 }]
@@ -671,6 +717,63 @@
       }
     }
 
+    function emitGuestInput(payload) {
+      if (hooks.onNetInput) hooks.onNetInput(payload);
+    }
+
+    function applySlotActionDown(slot, pointerId, nx, ny) {
+      if (st.gameId === 'pong') movePong(slot, nx, ny);
+      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
+      else if (st.gameId === 'prism') movePrism(slot, nx);
+      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
+      else if (st.gameId === 'bocce') startBocceDrag(slot, pointerId, nx, ny);
+      else if (st.gameId === 'portal') startPortalDrag(slot, pointerId, nx, ny);
+      else if (st.gameId === 'orbit' || st.gameId === 'quickdraw' || st.gameId === 'tug') {
+        triggerSlotTap(slot);
+      }
+    }
+
+    function applySlotActionMove(slot, pointerId, nx, ny) {
+      if (st.gameId === 'pong') movePong(slot, nx, ny);
+      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
+      else if (st.gameId === 'prism') movePrism(slot, nx);
+      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
+      else if (st.gameId === 'bocce' && st.bocce) {
+        const dr = st.bocce.drags[slot];
+        if (dr && dr.pointerId === pointerId) { dr.cx = nx; dr.cy = ny; }
+      } else if (st.gameId === 'portal' && st.portal) {
+        const clampedY = slot === 0 ? Math.max(0.11, Math.min(0.46, ny)) : Math.max(0.56, Math.min(0.92, ny));
+        if (slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === pointerId) {
+          st.portal.p1Drag.x2 = nx; st.portal.p1Drag.y2 = clampedY;
+        }
+        if (slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === pointerId) {
+          st.portal.p2Drag.x2 = nx; st.portal.p2Drag.y2 = clampedY;
+        }
+      }
+    }
+
+    function applySlotActionUp(slot, pointerId) {
+      if (st.gameId === 'bocce' && st.bocce) {
+        const dr = st.bocce.drags[slot];
+        if (dr && dr.pointerId === pointerId) {
+          launchBocceStone(slot, dr);
+          st.bocce.drags[slot] = null;
+        }
+      } else if (st.gameId === 'portal' && st.portal) {
+        if (slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === pointerId) {
+          commitPortalWall(0, st.portal.p1Drag);
+          st.portal.p1Drag = null;
+        }
+        if (slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === pointerId) {
+          commitPortalWall(1, st.portal.p2Drag);
+          st.portal.p2Drag = null;
+        }
+      } else if (st.gameId === 'orbit' && st.orbit) {
+        const sat = st.orbit.sats[slot];
+        if (sat) sat.hold = false;
+      }
+    }
+
     function onPointerDown(e) {
       if (!st.active || st.paused || st.matchOver) return;
       e.preventDefault();
@@ -681,22 +784,19 @@
       const ny = e.clientY / view.h;
       const count = getPlayerCount();
 
-      let slot = st.gameId === 'pong'
-        ? pongZoneForPoint(nx, ny, count)
-        : zoneForPoint(nx, ny, count);
+      let slot;
+      if (st.netMode === 'guest') slot = st.localSlot;
+      else if (st.netMode === 'host') slot = 0;
+      else slot = st.gameId === 'pong' ? pongZoneForPoint(nx, ny, count) : zoneForPoint(nx, ny, count);
 
       if (st.aiEnabled && slot === 1) return;
       st.pointers.set(e.pointerId, { slot, nx, ny });
 
-      if (st.gameId === 'pong') movePong(slot, nx, ny);
-      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
-      else if (st.gameId === 'prism') movePrism(slot, nx);
-      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
-      else if (st.gameId === 'bocce') startBocceDrag(slot, e.pointerId, nx, ny);
-      else if (st.gameId === 'portal') startPortalDrag(slot, e.pointerId, nx, ny);
-      else if (st.gameId === 'orbit' || st.gameId === 'quickdraw' || st.gameId === 'tug') {
-        triggerSlotTap(slot);
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'down', nx, ny });
+        return;
       }
+      applySlotActionDown(slot, e.pointerId, nx, ny);
     }
 
     function onPointerMove(e) {
@@ -707,22 +807,11 @@
       ptr.nx = nx;
       ptr.ny = ny;
 
-      if (st.gameId === 'pong') movePong(ptr.slot, nx, ny);
-      else if (st.gameId === 'hockey') moveHockey(ptr.slot, nx, ny);
-      else if (st.gameId === 'prism') movePrism(ptr.slot, nx);
-      else if (st.gameId === 'laser') moveLaser(ptr.slot, nx, ny);
-      else if (st.gameId === 'bocce') {
-        const dr = st.bocce.drags[ptr.slot];
-        if (dr && dr.pointerId === e.pointerId) { dr.cx = nx; dr.cy = ny; }
-      } else if (st.gameId === 'portal') {
-        const clampedY = ptr.slot === 0 ? Math.max(0.11, Math.min(0.46, ny)) : Math.max(0.56, Math.min(0.92, ny));
-        if (ptr.slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === e.pointerId) {
-          st.portal.p1Drag.x2 = nx; st.portal.p1Drag.y2 = clampedY;
-        }
-        if (ptr.slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === e.pointerId) {
-          st.portal.p2Drag.x2 = nx; st.portal.p2Drag.y2 = clampedY;
-        }
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'move', nx, ny });
+        return;
       }
+      applySlotActionMove(ptr.slot, e.pointerId, nx, ny);
     }
 
     function onPointerEnd(e) {
@@ -730,25 +819,11 @@
       if (!ptr) return;
       st.pointers.delete(e.pointerId);
 
-      if (st.gameId === 'bocce' && st.bocce) {
-        const dr = st.bocce.drags[ptr.slot];
-        if (dr && dr.pointerId === e.pointerId) {
-          launchBocceStone(ptr.slot, dr);
-          st.bocce.drags[ptr.slot] = null;
-        }
-      } else if (st.gameId === 'portal' && st.portal) {
-        if (ptr.slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === e.pointerId) {
-          commitPortalWall(0, st.portal.p1Drag);
-          st.portal.p1Drag = null;
-        }
-        if (ptr.slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === e.pointerId) {
-          commitPortalWall(1, st.portal.p2Drag);
-          st.portal.p2Drag = null;
-        }
-      } else if (st.gameId === 'orbit' && st.orbit) {
-        const sat = st.orbit.sats[ptr.slot];
-        if (sat) sat.hold = false;
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'up' });
+        return;
       }
+      applySlotActionUp(ptr.slot, e.pointerId);
     }
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -760,22 +835,31 @@
       if (!st.active || st.paused || st.matchOver) return;
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
       const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
-        e.preventDefault();
-      }
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       const isFresh = !st.keys.has(k);
       st.keys.add(k);
       st.hintAlpha = Math.max(0, st.hintAlpha - 0.4);
 
       if (isFresh) {
-        // Multi-player action keys:
-        // P1: q, w, space  | P2: p, arrowup, enter | P3: z, i | P4: m, 8
+        if (st.netMode === 'guest') {
+          if (['q', 'w', ' ', 'enter', 'arrowup', 'p', 'z', 'm'].includes(k)) {
+            emitGuestInput({ a: st.gameId === 'bocce' ? 'quickBocce' : 'tap' });
+          }
+          return;
+        }
+        if (st.netMode === 'host') {
+          if (['q', 'w', ' ', 'enter', 'arrowup'].includes(k)) {
+            if (st.gameId === 'bocce') quickLaunchBocce(0);
+            else triggerSlotTap(0);
+          }
+          return;
+        }
+        // Offline local multi-player keys
         if (k === 'q' || k === 'w' || k === ' ') triggerSlotTap(0);
         if (k === 'p' || k === 'arrowup' || k === 'enter') triggerSlotTap(1);
         if (k === 'z' || k === 'i') triggerSlotTap(2);
         if (k === 'm' || k === '8') triggerSlotTap(3);
 
-        // Quick Bocce keyboard launch
         if (st.gameId === 'bocce' && st.bocce) {
           if (k === 'w' || k === 'q') quickLaunchBocce(0);
           if (!st.aiEnabled && (k === 'arrowup' || k === 'p')) quickLaunchBocce(1);
@@ -788,7 +872,17 @@
     function onKeyUp(e) {
       const k = e.key.toLowerCase();
       st.keys.delete(k);
+      if (st.netMode === 'guest') {
+        if (st.gameId === 'orbit' && ['q', 'w', ' ', 'enter', 'arrowup', 'p', 'z', 'm'].includes(k)) {
+          emitGuestInput({ a: 'release' });
+        }
+        return;
+      }
       if (st.gameId === 'orbit' && st.orbit) {
+        if (st.netMode === 'host') {
+          if (['q', 'w', ' ', 'enter', 'arrowup'].includes(k) && st.orbit.sats[0]) st.orbit.sats[0].hold = false;
+          return;
+        }
         if (k === 'q' || k === 'w' || k === ' ') if (st.orbit.sats[0]) st.orbit.sats[0].hold = false;
         if (k === 'p' || k === 'arrowup' || k === 'enter') if (st.orbit.sats[1]) st.orbit.sats[1].hold = false;
         if (k === 'z' || k === 'i') if (st.orbit.sats[2]) st.orbit.sats[2].hold = false;
@@ -916,8 +1010,13 @@
       const pt = st.portal;
       if (!pt) return;
       if (Math.hypot(drag.x2 - drag.x1, drag.y2 - drag.y1) < 0.04) return;
+      const scale = slot === 0 ? (pt.p1LenScale || 1) : (pt.p2LenScale || 1);
+      const mx = (drag.x1 + drag.x2) * 0.5, my = (drag.y1 + drag.y2) * 0.5;
+      const hx = (drag.x2 - drag.x1) * 0.5 * scale;
+      const hy = (drag.y2 - drag.y1) * 0.5 * scale;
+      const life = scale > 1.1 ? 2.8 : (scale < 0.85 ? 1.25 : 1.7);
       pt.walls = pt.walls.filter((w) => w.slot !== slot);
-      pt.walls.push({ slot, x1: drag.x1, y1: drag.y1, x2: drag.x2, y2: drag.y2, life: 1.7 });
+      pt.walls.push({ slot, x1: mx - hx, y1: my - hy, x2: mx + hx, y2: my + hy, life });
       global.WhyntAudio.glassClink(1.15);
     }
 
@@ -959,6 +1058,19 @@
       if (st.shakeTime > 0) st.shakeTime = Math.max(0, st.shakeTime - dt);
       if (st.hitstop > 0) { st.hitstop = Math.max(0, st.hitstop - dt); return; }
       if (!st.active || st.paused || st.matchOver) return;
+
+      if (st.netMode === 'guest') {
+        // Forward continuous keyboard steering for Pong/Hockey/Prism/Laser to Host
+        let dx = 0, dy = 0;
+        if (st.keys.has('a') || st.keys.has('arrowleft')) dx -= 1;
+        if (st.keys.has('d') || st.keys.has('arrowright')) dx += 1;
+        if (st.keys.has('w') || st.keys.has('arrowup')) dy -= 1;
+        if (st.keys.has('s') || st.keys.has('arrowdown')) dy += 1;
+        if (dx !== 0 || dy !== 0) {
+          emitGuestInput({ a: 'keyMove', dx, dy });
+        }
+        return;
+      }
 
       stepRoundTimer(dt);
       applyKeyboardContinuous(dt);
@@ -1128,14 +1240,38 @@
       }
     }
 
-    /* --- 1. GLASS PONG (2P Classic + 3P/4P Quad-Wall) --- */
+    /* --- 1. GLASS PONG (2P Classic + 3P/4P Quad-Wall + Mid-Game Upgrades!) --- */
     function stepPong(dt) {
       const pg = st.pong;
       const prog = getProgression();
-      pg.p.forEach((p) => updateSpring(p.spring, dt));
+      pg.p.forEach((p) => {
+        updateSpring(p.spring, dt);
+        if (p.wideT > 0) p.wideT = Math.max(0, p.wideT - dt);
+        if (p.shrinkT > 0) p.shrinkT = Math.max(0, p.shrinkT - dt);
+        const targetSc = p.wideT > 0 ? 1.56 : (p.shrinkT > 0 ? 0.62 : 1.0);
+        p.scale = (p.scale || 1) + (targetSc - (p.scale || 1)) * Math.min(1, dt * 10);
+      });
       updateSpring(pg.ball.spring, dt);
 
       if (pg.servePause > 0) { pg.servePause -= dt; return; }
+
+      // Spawn floating mid-arena upgrade orbs (WIDE, SHRINK FOE, SHIELD, TURBO)
+      pg.pickupTimer = (pg.pickupTimer ?? 3.5) - dt;
+      if (pg.pickupTimer <= 0 && pg.pickups.length < 2) {
+        const pool = ['wide', 'shrink', 'shield', 'turbo'];
+        const kind = pool[Math.floor(Math.random() * pool.length)];
+        pg.pickups.push({
+          x: 0.24 + Math.random() * 0.52,
+          y: 0.34 + Math.random() * 0.32,
+          kind,
+          life: 11.0
+        });
+        pg.pickupTimer = 4.6 + Math.random() * 2.2;
+      }
+      for (let i = pg.pickups.length - 1; i >= 0; i--) {
+        pg.pickups[i].life -= dt;
+        if (pg.pickups[i].life <= 0) pg.pickups.splice(i, 1);
+      }
 
       if (st.aiEnabled && !pg.quad) {
         const prev = pg.p[1].pos;
@@ -1150,7 +1286,11 @@
 
       const subSteps = 4;
       const subDt = dt / subSteps;
-      const padHalf = 0.135 * prog.paddleScale;
+      const baseHalf = 0.135 * prog.paddleScale;
+      const p0Half = baseHalf * (pg.p[0].scale || 1);
+      const p1Half = baseHalf * (pg.p[1].scale || 1);
+      const p2Half = baseHalf * (pg.p[2].scale || 1);
+      const p3Half = baseHalf * (pg.p[3].scale || 1);
 
       for (let s = 0; s < subSteps; s++) {
         b.vx += b.spin * subDt * 0.65;
@@ -1160,11 +1300,49 @@
         b.x += b.vx * subDt;
         b.y += b.vy * subDt;
 
+        // Pickup orb collection by ball
+        for (let pi = pg.pickups.length - 1; pi >= 0; pi--) {
+          const pk = pg.pickups[pi];
+          if (Math.hypot(b.x - pk.x, b.y - pk.y) < 0.052) {
+            const owner = b.lastTouch >= 0 ? b.lastTouch : (b.vy > 0 ? 0 : 1);
+            const ownerName = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'wide') {
+              pg.p[owner].wideT = 8.5;
+              pg.p[owner].shrinkT = 0;
+              impulseSpring(pg.p[owner].spring, 2.2, -1.2);
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${ownerName}: WIDE BOARD!`, owner, 1.05);
+            } else if (pk.kind === 'shrink') {
+              for (let k = 0; k < pg.count; k++) {
+                if (k !== owner) {
+                  pg.p[k].shrinkT = 7.5;
+                  pg.p[k].wideT = 0;
+                  impulseSpring(pg.p[k].spring, -1.8, 1.6);
+                }
+              }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHRUNK!', owner, 1.05);
+            } else if (pk.kind === 'shield') {
+              pg.p[owner].shield = true;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${ownerName}: SHIELD!`, owner, 1.05);
+            } else if (pk.kind === 'turbo') {
+              b.charged = true;
+              b.vx = Math.max(-1.4, Math.min(1.4, b.vx * 1.24));
+              b.vy = Math.max(-1.65, Math.min(1.65, b.vy * 1.26));
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, 'TURBO ORB!', 3, 1.1);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            pg.pickups.splice(pi, 1);
+          }
+        }
+
         // Top paddle (P0)
-        if (b.vy < 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= padHalf) {
+        if (b.vy < 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= p0Half) {
           b.y = pg.p[0].depth + 0.026;
           registerRallyHit();
-          const hit = (b.x - pg.p[0].pos) / padHalf;
+          const hit = (b.x - pg.p[0].pos) / p0Half;
           const isSmash = pg.p[0].dvel > 0.6;
           b.charged = isSmash;
           b.lastTouch = 0;
@@ -1182,10 +1360,10 @@
         }
 
         // Bottom paddle (P1)
-        if (b.vy > 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= padHalf) {
+        if (b.vy > 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= p1Half) {
           b.y = pg.p[1].depth - 0.026;
           registerRallyHit();
-          const hit = (b.x - pg.p[1].pos) / padHalf;
+          const hit = (b.x - pg.p[1].pos) / p1Half;
           const isSmash = pg.p[1].dvel < -0.6;
           b.charged = isSmash;
           b.lastTouch = 1;
@@ -1203,10 +1381,10 @@
         }
 
         // Left wall or P2 paddle (3P/4P)
-        if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= padHalf) {
+        if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= p2Half) {
           b.x = pg.p[2].depth + 0.028;
           b.vx = Math.min(1.45, Math.abs(b.vx) * 1.06);
-          b.vy = ((b.y - pg.p[2].pos) / padHalf) * 0.72;
+          b.vy = ((b.y - pg.p[2].pos) / p2Half) * 0.72;
           b.lastTouch = 2;
           registerRallyHit();
           impulseSpring(pg.p[2].spring, -2.4, 1.8);
@@ -1215,10 +1393,10 @@
         }
 
         // Right wall or P3 paddle (4P)
-        if (pg.count >= 4 && b.vx > 0 && Math.abs(b.x - pg.p[3].depth) <= 0.028 && Math.abs(b.y - pg.p[3].pos) <= padHalf) {
+        if (pg.count >= 4 && b.vx > 0 && Math.abs(b.x - pg.p[3].depth) <= 0.028 && Math.abs(b.y - pg.p[3].pos) <= p3Half) {
           b.x = pg.p[3].depth - 0.028;
           b.vx = -Math.min(1.45, Math.abs(b.vx) * 1.06);
-          b.vy = ((b.y - pg.p[3].pos) / padHalf) * 0.72;
+          b.vy = ((b.y - pg.p[3].pos) / p3Half) * 0.72;
           b.lastTouch = 3;
           registerRallyHit();
           impulseSpring(pg.p[3].spring, -2.4, 1.8);
@@ -1226,7 +1404,7 @@
           emitGlassImpact(b.x, b.y, 3, 12, false);
         }
 
-        // Arena boundary walls / goals
+        // Arena boundary walls / goals (check Shield save first!)
         const awardQuadScorer = (missedSlot) => {
           let scorer = b.lastTouch >= 0 && b.lastTouch !== missedSlot ? b.lastTouch : ((missedSlot + 1) % pg.count);
           triggerTactile(10, 0.045, 26);
@@ -1236,16 +1414,32 @@
         };
 
         if (b.x < 0.055) {
-          if (pg.quad) { awardQuadScorer(2); return; }
+          if (pg.quad) {
+            if (pg.p[2].shield) {
+              pg.p[2].shield = false; b.x = 0.07; b.vx = Math.abs(b.vx); b.lastTouch = 2;
+              global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 2, 18, true); spawnPopup(0.14, b.y, 'SHIELD SAVE!', 2, 1.0); continue;
+            }
+            awardQuadScorer(2); return;
+          }
           b.x = 0.055; b.vx = Math.abs(b.vx);
           global.WhyntAudio.glassClink(0.75); emitGlassImpact(b.x, b.y, 0, 7, false);
         } else if (b.x > 0.945) {
-          if (pg.count >= 4) { awardQuadScorer(3); return; }
+          if (pg.count >= 4) {
+            if (pg.p[3].shield) {
+              pg.p[3].shield = false; b.x = 0.93; b.vx = -Math.abs(b.vx); b.lastTouch = 3;
+              global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 3, 18, true); spawnPopup(0.86, b.y, 'SHIELD SAVE!', 3, 1.0); continue;
+            }
+            awardQuadScorer(3); return;
+          }
           b.x = 0.945; b.vx = -Math.abs(b.vx);
           global.WhyntAudio.glassClink(0.75); emitGlassImpact(b.x, b.y, 1, 7, false);
         }
 
         if (b.y < 0.06) {
+          if (pg.p[0].shield) {
+            pg.p[0].shield = false; b.y = 0.08; b.vy = Math.abs(b.vy); b.lastTouch = 0;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.08, 0, 18, true); spawnPopup(b.x, 0.14, 'SHIELD SAVE!', 0, 1.0); continue;
+          }
           if (pg.quad) { awardQuadScorer(0); return; }
           triggerTactile(10, 0.045, 26);
           emitGlassImpact(b.x, 0.07, 1, 22, true);
@@ -1253,6 +1447,10 @@
           if (!st.matchOver) resetPong(-1);
           return;
         } else if (b.y > 0.955) {
+          if (pg.p[1].shield) {
+            pg.p[1].shield = false; b.y = 0.935; b.vy = -Math.abs(b.vy); b.lastTouch = 1;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.935, 1, 18, true); spawnPopup(b.x, 0.87, 'SHIELD SAVE!', 1, 1.0); continue;
+          }
           if (pg.quad) { awardQuadScorer(1); return; }
           triggerTactile(10, 0.045, 26);
           emitGlassImpact(b.x, 0.94, 0, 22, true);
@@ -1266,12 +1464,40 @@
       pg.p.forEach((p) => { p.vel *= 0.8; p.dvel *= 0.8; });
     }
 
-    /* --- 2. AIR HOCKEY --- */
+    /* --- 2. AIR HOCKEY (Dynamic Mallet & Goal Gate Upgrades!) --- */
     function stepHockey(dt) {
       const hk = st.hockey;
       const prog = getProgression();
       updateSpring(hk.p1.spring, dt); updateSpring(hk.p2.spring, dt); updateSpring(hk.puck.spring, dt);
+
+      [hk.p1, hk.p2].forEach((m) => {
+        if (m.bigT > 0) m.bigT = Math.max(0, m.bigT - dt);
+        if (m.miniT > 0) m.miniT = Math.max(0, m.miniT - dt);
+        if (m.gateNarrowT > 0) m.gateNarrowT = Math.max(0, m.gateNarrowT - dt);
+        if (m.gateWideT > 0) m.gateWideT = Math.max(0, m.gateWideT - dt);
+        const tR = m.bigT > 0 ? 1.42 : (m.miniT > 0 ? 0.68 : 1.0);
+        const tG = m.gateNarrowT > 0 ? 0.62 : (m.gateWideT > 0 ? 1.4 : 1.0);
+        m.rScale = (m.rScale || 1) + (tR - (m.rScale || 1)) * Math.min(1, dt * 10);
+        m.goalScale = (m.goalScale || 1) + (tG - (m.goalScale || 1)) * Math.min(1, dt * 9);
+      });
+
       if (hk.servePause > 0) { hk.servePause -= dt; return; }
+
+      hk.pickupTimer = (hk.pickupTimer ?? 3.6) - dt;
+      if (hk.pickupTimer <= 0 && hk.pickups.length < 2) {
+        const pool = ['big', 'mini', 'narrow', 'widenFoe'];
+        hk.pickups.push({
+          x: 0.24 + Math.random() * 0.52,
+          y: 0.34 + Math.random() * 0.34,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        hk.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = hk.pickups.length - 1; i >= 0; i--) {
+        hk.pickups[i].life -= dt;
+        if (hk.pickups[i].life <= 0) hk.pickups.splice(i, 1);
+      }
 
       if (st.aiEnabled) {
         const spd = prog.aiReact;
@@ -1284,24 +1510,54 @@
       }
 
       const pk = hk.puck;
-      pk.trail.push({ x: pk.x, y: pk.y, charged: Math.hypot(pk.vx, pk.vy) > 1.0, slot: 0 });
+      pk.trail.push({ x: pk.x, y: pk.y, charged: Math.hypot(pk.vx, pk.vy) > 1.0, slot: Math.max(0, pk.lastTouch) });
       if (pk.trail.length > 11) pk.trail.shift();
 
       const subSteps = 4;
       const subDt = dt / subSteps;
       const aspect = view.w / view.h;
+      const g1Half = 0.18 * (hk.p1.goalScale || 1);
+      const g2Half = 0.18 * (hk.p2.goalScale || 1);
 
       for (let s = 0; s < subSteps; s++) {
         pk.x += pk.vx * subDt; pk.y += pk.vy * subDt;
         pk.vx *= Math.pow(0.994, subDt * 60);
         pk.vy *= Math.pow(0.994, subDt * 60);
 
+        for (let pi = hk.pickups.length - 1; pi >= 0; pi--) {
+          const orb = hk.pickups[pi];
+          if (Math.hypot((pk.x - orb.x) * aspect, pk.y - orb.y) < 0.075) {
+            const owner = pk.lastTouch >= 0 ? pk.lastTouch : (pk.vy > 0 ? 0 : 1);
+            const selfM = owner === 0 ? hk.p1 : hk.p2;
+            const foeM = owner === 0 ? hk.p2 : hk.p1;
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (orb.kind === 'big') {
+              selfM.bigT = 8.5; selfM.miniT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(orb.x, orb.y, `${name}: GIANT MALLET!`, owner, 1.05);
+            } else if (orb.kind === 'mini') {
+              foeM.miniT = 7.5; foeM.bigT = 0;
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(orb.x, orb.y, 'RIVAL MINI MALLET!', owner, 1.05);
+            } else if (orb.kind === 'narrow') {
+              selfM.gateNarrowT = 8.5; selfM.gateWideT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(orb.x, orb.y, `${name}: TINY GOAL!`, owner, 1.05);
+            } else if (orb.kind === 'widenFoe') {
+              foeM.gateWideT = 8.0; foeM.gateNarrowT = 0;
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(orb.x, orb.y, 'RIVAL WIDE GOAL!', owner, 1.05);
+            }
+            emitGlassImpact(orb.x, orb.y, owner, 14, false);
+            hk.pickups.splice(pi, 1);
+          }
+        }
+
         if (pk.x < 0.085) { pk.x = 0.085; pk.vx = Math.abs(pk.vx); global.WhyntAudio.glassClink(0.75); }
         else if (pk.x > 0.915) { pk.x = 0.915; pk.vx = -Math.abs(pk.vx); global.WhyntAudio.glassClink(0.75); }
 
-        const inGoal = pk.x > 0.32 && pk.x < 0.68;
         if (pk.y < 0.09) {
-          if (inGoal) {
+          if (Math.abs(pk.x - 0.5) < g1Half) {
             triggerTactile(10, 0.045, 26); emitGlassImpact(pk.x, 0.09, 1, 24, true);
             awardPoint(1, 'GOAL!');
             if (!st.matchOver) resetHockey(-1);
@@ -1309,7 +1565,7 @@
           }
           pk.y = 0.09; pk.vy = Math.abs(pk.vy); global.WhyntAudio.glassClink(0.75);
         } else if (pk.y > 0.93) {
-          if (inGoal) {
+          if (Math.abs(pk.x - 0.5) < g2Half) {
             triggerTactile(10, 0.045, 26); emitGlassImpact(pk.x, 0.93, 0, 24, true);
             awardPoint(0, 'GOAL!');
             if (!st.matchOver) resetHockey(1);
@@ -1322,11 +1578,12 @@
           const dx = (pk.x - m.x) * aspect;
           const dy = pk.y - m.y;
           const dist = Math.hypot(dx, dy);
-          const minD = 0.072;
+          const minD = 0.03 + 0.045 * (m.rScale || 1);
           if (dist < minD && dist > 0.0001) {
             const nx = dx / dist, ny = dy / dist;
             pk.x = m.x + (nx * minD) / aspect;
             pk.y = m.y + ny * minD;
+            pk.lastTouch = idx;
             const maxSpd = 1.28 + prog.level * 0.42;
             const spd = Math.min(maxSpd, Math.max(0.68 * prog.speedScale, Math.hypot(pk.vx, pk.vy) * 1.05 + Math.hypot(m.vx, m.vy) * 0.24));
             pk.vx = (nx * spd) / aspect; pk.vy = ny * spd;
@@ -1343,14 +1600,23 @@
       hk.p2.vx *= 0.72; hk.p2.vy *= 0.72;
     }
 
-    /* --- 3. PRISM BREAKER --- */
+    /* --- 3. PRISM BREAKER (Wide, Shrink Foe, Multi-Orb, Pierce!) --- */
     function stepPrism(dt) {
       const pr = st.prism;
       const prog = getProgression();
       updateSpring(pr.p1Spring, dt); updateSpring(pr.p2Spring, dt);
 
-      if (pr.p1WideTimer > 0) { pr.p1WideTimer = Math.max(0, pr.p1WideTimer - dt); pr.p1WidthScale = pr.p1WideTimer > 0 ? 1.42 : 1.0; }
-      if (pr.p2WideTimer > 0) { pr.p2WideTimer = Math.max(0, pr.p2WideTimer - dt); pr.p2WidthScale = pr.p2WideTimer > 0 ? 1.42 : 1.0; }
+      if (pr.p1WideTimer > 0) pr.p1WideTimer = Math.max(0, pr.p1WideTimer - dt);
+      if (pr.p1ShrinkTimer > 0) pr.p1ShrinkTimer = Math.max(0, pr.p1ShrinkTimer - dt);
+      if (pr.p1PierceTimer > 0) pr.p1PierceTimer = Math.max(0, pr.p1PierceTimer - dt);
+      if (pr.p2WideTimer > 0) pr.p2WideTimer = Math.max(0, pr.p2WideTimer - dt);
+      if (pr.p2ShrinkTimer > 0) pr.p2ShrinkTimer = Math.max(0, pr.p2ShrinkTimer - dt);
+      if (pr.p2PierceTimer > 0) pr.p2PierceTimer = Math.max(0, pr.p2PierceTimer - dt);
+
+      const t1 = pr.p1WideTimer > 0 ? 1.52 : (pr.p1ShrinkTimer > 0 ? 0.64 : 1.0);
+      const t2 = pr.p2WideTimer > 0 ? 1.52 : (pr.p2ShrinkTimer > 0 ? 0.64 : 1.0);
+      pr.p1WidthScale += (t1 - pr.p1WidthScale) * Math.min(1, dt * 10);
+      pr.p2WidthScale += (t2 - pr.p2WidthScale) * Math.min(1, dt * 10);
 
       if (st.aiEnabled && pr.balls.length > 0) {
         const lowest = pr.balls.reduce((best, b) => (b.y > best.y ? b : best), pr.balls[0]);
@@ -1361,10 +1627,10 @@
       for (let i = pr.droplets.length - 1; i >= 0; i--) {
         const d = pr.droplets[i];
         d.y += d.vy * dt;
-        if (d.vy < 0 && Math.abs(d.y - 0.14) < 0.032 && Math.abs(d.x - pr.p1X) < 0.15 * pr.p1WidthScale * prog.paddleScale) {
+        if (d.vy < 0 && Math.abs(d.y - 0.14) < 0.036 && Math.abs(d.x - pr.p1X) < 0.15 * pr.p1WidthScale * prog.paddleScale) {
           applyPrismDroplet(0, d.kind); pr.droplets.splice(i, 1); continue;
         }
-        if (d.vy > 0 && Math.abs(d.y - 0.88) < 0.032 && Math.abs(d.x - pr.p2X) < 0.15 * pr.p2WidthScale * prog.paddleScale) {
+        if (d.vy > 0 && Math.abs(d.y - 0.88) < 0.036 && Math.abs(d.x - pr.p2X) < 0.15 * pr.p2WidthScale * prog.paddleScale) {
           applyPrismDroplet(1, d.kind); pr.droplets.splice(i, 1); continue;
         }
         if (d.y < 0 || d.y > 1) pr.droplets.splice(i, 1);
@@ -1375,7 +1641,8 @@
 
       for (const b of pr.balls) {
         updateSpring(b.spring, dt);
-        b.trail.push({ x: b.x, y: b.y, charged: false, slot: b.owner });
+        const piercing = (b.owner === 0 && pr.p1PierceTimer > 0) || (b.owner === 1 && pr.p2PierceTimer > 0);
+        b.trail.push({ x: b.x, y: b.y, charged: piercing, slot: b.owner });
         if (b.trail.length > 9) b.trail.shift();
         b.x += b.vx * dt; b.y += b.vy * dt;
 
@@ -1394,16 +1661,18 @@
         for (const blk of pr.blocks) {
           if (!blk.alive) continue;
           if (b.x > blk.x - 0.014 && b.x < blk.x + blk.w + 0.014 && b.y > blk.y - 0.014 && b.y < blk.y + blk.h + 0.014) {
-            blk.alive = false; b.vy = -b.vy;
+            blk.alive = false;
+            if (!piercing) b.vy = -b.vy;
             global.WhyntAudio.crystalShatter();
             emitGlassImpact(blk.x + blk.w * 0.5, blk.y + blk.h * 0.5, blk.slot, 12, true);
-            if (Math.random() < 0.34) {
+            if (Math.random() < 0.48) {
+              const kinds = ['wide', 'shrink', 'multi', 'pierce'];
               pr.droplets.push({
                 x: blk.x + blk.w * 0.5, y: blk.y + blk.h * 0.5,
-                vy: b.owner === 0 ? -0.34 : 0.34, kind: Math.random() < 0.5 ? 'multi' : 'wide'
+                vy: b.owner === 0 ? -0.32 : 0.32, kind: kinds[Math.floor(Math.random() * kinds.length)]
               });
             }
-            break;
+            if (!piercing) break;
           }
         }
 
@@ -1435,18 +1704,31 @@
 
     function applyPrismDroplet(slot, kind) {
       const pr = st.prism;
-      global.WhyntAudio.stageEscalate();
+      const x = slot === 0 ? pr.p1X : pr.p2X;
+      const y = slot === 0 ? 0.18 : 0.84;
       if (kind === 'wide') {
-        if (slot === 0) pr.p1WideTimer = 7.0; else pr.p2WideTimer = 7.0;
-        spawnPopup(slot === 0 ? pr.p1X : pr.p2X, slot === 0 ? 0.18 : 0.84, 'WIDE BAR!', slot, 0.95);
+        if (slot === 0) { pr.p1WideTimer = 8.5; pr.p1ShrinkTimer = 0; }
+        else { pr.p2WideTimer = 8.5; pr.p2ShrinkTimer = 0; }
+        global.WhyntAudio.powerUpGood();
+        spawnPopup(x, y, 'WIDE BAR!', slot, 1.0);
+      } else if (kind === 'shrink') {
+        if (slot === 0) { pr.p2ShrinkTimer = 7.5; pr.p2WideTimer = 0; }
+        else { pr.p1ShrinkTimer = 7.5; pr.p1WideTimer = 0; }
+        global.WhyntAudio.powerUpDebuff();
+        spawnPopup(x, y, 'RIVAL SHRUNK!', slot, 1.0);
+      } else if (kind === 'pierce') {
+        if (slot === 0) pr.p1PierceTimer = 6.0; else pr.p2PierceTimer = 6.0;
+        global.WhyntAudio.powerUpGood();
+        spawnPopup(x, y, 'PIERCE ORB!', 3, 1.0);
       } else if (kind === 'multi' && pr.balls.length < 4) {
         const ref = pr.balls[0];
         pr.balls.push({ owner: slot, x: ref.x, y: ref.y, vx: -ref.vx || 0.28, vy: slot === 0 ? 0.54 : -0.54, trail: [], spring: createSpring() });
+        global.WhyntAudio.stageEscalate();
         spawnPopup(ref.x, ref.y, 'MULTI-ORB!', slot, 1.0);
       }
     }
 
-    /* --- 4. LASER MIRROR --- */
+    /* --- 4. LASER MIRROR (With Dynamic Mirror Width & Beam Overcharge!) --- */
     function raySegmentIntersect(rx, ry, rdx, rdy, x1, y1, x2, y2) {
       const sx = x2 - x1, sy = y2 - y1;
       const denom = rdx * sy - rdy * sx;
@@ -1485,6 +1767,32 @@
       ls.p1Angle *= Math.pow(0.95, dt * 60);
       ls.p2Angle *= Math.pow(0.95, dt * 60);
 
+      if (ls.p1WideT > 0) ls.p1WideT = Math.max(0, ls.p1WideT - dt);
+      if (ls.p1ShrinkT > 0) ls.p1ShrinkT = Math.max(0, ls.p1ShrinkT - dt);
+      if (ls.p2WideT > 0) ls.p2WideT = Math.max(0, ls.p2WideT - dt);
+      if (ls.p2ShrinkT > 0) ls.p2ShrinkT = Math.max(0, ls.p2ShrinkT - dt);
+      if (ls.overchargeT > 0) ls.overchargeT = Math.max(0, ls.overchargeT - dt);
+      const t1 = ls.p1WideT > 0 ? 1.5 : (ls.p1ShrinkT > 0 ? 0.64 : 1.0);
+      const t2 = ls.p2WideT > 0 ? 1.5 : (ls.p2ShrinkT > 0 ? 0.64 : 1.0);
+      ls.p1Scale = (ls.p1Scale || 1) + (t1 - (ls.p1Scale || 1)) * Math.min(1, dt * 10);
+      ls.p2Scale = (ls.p2Scale || 1) + (t2 - (ls.p2Scale || 1)) * Math.min(1, dt * 10);
+
+      ls.pickupTimer = (ls.pickupTimer ?? 3.8) - dt;
+      if (ls.pickupTimer <= 0 && ls.pickups.length < 2) {
+        const pool = ['wide', 'shrink', 'overcharge'];
+        ls.pickups.push({
+          x: 0.22 + Math.random() * 0.56,
+          y: 0.28 + Math.random() * 0.44,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        ls.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = ls.pickups.length - 1; i >= 0; i--) {
+        ls.pickups[i].life -= dt;
+        if (ls.pickups[i].life <= 0) ls.pickups.splice(i, 1);
+      }
+
       const orbitSpd = (0.55 + prog.level * 0.45) * dt;
       ls.pillars.forEach((pl, idx) => {
         const dir = idx === 0 ? 1 : -1;
@@ -1507,17 +1815,18 @@
       }
 
       const aspect = view.w / view.h;
-      const padHalf = 0.145 * prog.paddleScale;
+      const p1Half = 0.145 * prog.paddleScale * (ls.p1Scale || 1);
+      const p2Half = 0.145 * prog.paddleScale * (ls.p2Scale || 1);
       const p1Cx = ls.p1X * aspect, p1Cy = 0.15;
-      const p1Dx = Math.cos(ls.p1Angle) * padHalf * aspect, p1Dy = Math.sin(ls.p1Angle) * padHalf * aspect;
+      const p1Dx = Math.cos(ls.p1Angle) * p1Half * aspect, p1Dy = Math.sin(ls.p1Angle) * p1Half * aspect;
       const p2Cx = ls.p2X * aspect, p2Cy = 0.875;
-      const p2Dx = Math.cos(ls.p2Angle) * padHalf * aspect, p2Dy = Math.sin(ls.p2Angle) * padHalf * aspect;
+      const p2Dx = Math.cos(ls.p2Angle) * p2Half * aspect, p2Dy = Math.sin(ls.p2Angle) * p2Half * aspect;
 
       const segments = [];
       let rx = 0.5 * aspect, ry = 0.51;
       let rdx = Math.cos(ls.emitterAngle), rdy = Math.sin(ls.emitterAngle);
       const nodeXs = [0.24, 0.5, 0.76];
-      const chargeRate = (0.72 + prog.level * 0.35) * dt;
+      const chargeRate = (0.72 + prog.level * 0.35) * (ls.overchargeT > 0 ? 1.8 : 1.0) * dt;
       let hittingNode = false;
 
       for (let bounce = 0; bounce < 7; bounce++) {
@@ -1535,6 +1844,34 @@
           if (res && (!best || res.t < best.t)) { best = res; hitTag = tag; }
         }
         if (!best) break;
+
+        // Check if this beam segment slices through an optic upgrade orb
+        for (let pi = ls.pickups.length - 1; pi >= 0; pi--) {
+          const pk = ls.pickups[pi];
+          const hitOrb = rayCircleIntersect(rx, ry, rdx, rdy, pk.x * aspect, pk.y, 0.045);
+          if (hitOrb && hitOrb.t < best.t) {
+            const owner = ls.lastReflector ?? 0;
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'wide') {
+              if (owner === 0) { ls.p1WideT = 8.5; ls.p1ShrinkT = 0; }
+              else { ls.p2WideT = 8.5; ls.p2ShrinkT = 0; }
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${name}: WIDE MIRROR!`, owner, 1.0);
+            } else if (pk.kind === 'shrink') {
+              if (owner === 0) { ls.p2ShrinkT = 7.5; ls.p2WideT = 0; }
+              else { ls.p1ShrinkT = 7.5; ls.p1WideT = 0; }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHORT MIRROR!', owner, 1.0);
+            } else if (pk.kind === 'overcharge') {
+              ls.overchargeT = 5.5;
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, '2× BEAM BURN!', 3, 1.05);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            ls.pickups.splice(pi, 1);
+          }
+        }
+
         segments.push({ x1: rx / aspect, y1: ry, x2: best.x / aspect, y2: best.y });
 
         if (hitTag === 'topGoal') {
@@ -1558,8 +1895,8 @@
           });
           break;
         } else {
-          if (hitTag === 'm1') { registerRallyHit(); ls.emitterAngle += 0.04 * dt; }
-          else if (hitTag === 'm2') { registerRallyHit(); ls.emitterAngle -= 0.04 * dt; }
+          if (hitTag === 'm1') { ls.lastReflector = 0; registerRallyHit(); ls.emitterAngle += 0.04 * dt; }
+          else if (hitTag === 'm2') { ls.lastReflector = 1; registerRallyHit(); ls.emitterAngle -= 0.04 * dt; }
           const dot = rdx * best.nx + rdy * best.ny;
           rdx -= 2 * dot * best.nx; rdy -= 2 * dot * best.ny;
           const nLen = Math.hypot(rdx, rdy) || 1;
@@ -1648,17 +1985,40 @@
       }
     }
 
-    /* --- 6. PORTAL RICOCHET --- */
+    /* --- 6. PORTAL RICOCHET (With Mid-Game Wall Length & Turbo Upgrades!) --- */
     function stepPortal(dt) {
       const pt = st.portal;
       const prog = getProgression();
       updateSpring(pt.orb.spring, dt);
+      if (pt.p1LongT > 0) pt.p1LongT = Math.max(0, pt.p1LongT - dt);
+      if (pt.p1ShortT > 0) pt.p1ShortT = Math.max(0, pt.p1ShortT - dt);
+      if (pt.p2LongT > 0) pt.p2LongT = Math.max(0, pt.p2LongT - dt);
+      if (pt.p2ShortT > 0) pt.p2ShortT = Math.max(0, pt.p2ShortT - dt);
+      pt.p1LenScale = pt.p1LongT > 0 ? 1.48 : (pt.p1ShortT > 0 ? 0.64 : 1.0);
+      pt.p2LenScale = pt.p2LongT > 0 ? 1.48 : (pt.p2ShortT > 0 ? 0.64 : 1.0);
+
       for (let i = pt.walls.length - 1; i >= 0; i--) {
         pt.walls[i].life -= dt;
         if (pt.walls[i].life <= 0) pt.walls.splice(i, 1);
       }
       pt.portals.forEach((p) => { if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 2.5); });
       if (pt.servePause > 0) { pt.servePause -= dt; return; }
+
+      pt.pickupTimer = (pt.pickupTimer ?? 3.8) - dt;
+      if (pt.pickupTimer <= 0 && pt.pickups.length < 2) {
+        const pool = ['long', 'short', 'turbo'];
+        pt.pickups.push({
+          x: 0.28 + Math.random() * 0.44,
+          y: 0.34 + Math.random() * 0.34,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        pt.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = pt.pickups.length - 1; i >= 0; i--) {
+        pt.pickups[i].life -= dt;
+        if (pt.pickups[i].life <= 0) pt.pickups.splice(i, 1);
+      }
 
       const orb = pt.orb;
       if (orb.warpCooldown > 0) orb.warpCooldown = Math.max(0, orb.warpCooldown - dt);
@@ -1674,7 +2034,7 @@
         }
       }
 
-      orb.trail.push({ x: orb.x, y: orb.y, charged: Math.hypot(orb.vx, orb.vy) > 0.85, slot: 0 });
+      orb.trail.push({ x: orb.x, y: orb.y, charged: Math.hypot(orb.vx, orb.vy) > 0.85, slot: Math.max(0, orb.lastTouch) });
       if (orb.trail.length > 13) orb.trail.shift();
 
       const subSteps = 4;
@@ -1686,6 +2046,32 @@
         orb.x += orb.vx * subDt; orb.y += orb.vy * subDt;
         if (orb.x < 0.06) { orb.x = 0.06; orb.vx = Math.abs(orb.vx); global.WhyntAudio.glassClink(0.75); }
         if (orb.x > 0.94) { orb.x = 0.94; orb.vx = -Math.abs(orb.vx); global.WhyntAudio.glassClink(0.75); }
+
+        for (let pi = pt.pickups.length - 1; pi >= 0; pi--) {
+          const pk = pt.pickups[pi];
+          if (Math.hypot((orb.x - pk.x) * aspect, orb.y - pk.y) < 0.07) {
+            const owner = orb.lastTouch >= 0 ? orb.lastTouch : (orb.vy > 0 ? 0 : 1);
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'long') {
+              if (owner === 0) { pt.p1LongT = 9.0; pt.p1ShortT = 0; }
+              else { pt.p2LongT = 9.0; pt.p2ShortT = 0; }
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${name}: LONG WALLS!`, owner, 1.0);
+            } else if (pk.kind === 'short') {
+              if (owner === 0) { pt.p2ShortT = 7.5; pt.p2LongT = 0; }
+              else { pt.p1ShortT = 7.5; pt.p1LongT = 0; }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHORT WALLS!', owner, 1.0);
+            } else if (pk.kind === 'turbo') {
+              orb.vx = Math.max(-1.4, Math.min(1.4, orb.vx * 1.25));
+              orb.vy = Math.max(-1.55, Math.min(1.55, orb.vy * 1.25));
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, 'HYPER ORB!', 3, 1.05);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            pt.pickups.splice(pi, 1);
+          }
+        }
 
         for (let wi = pt.walls.length - 1; wi >= 0; wi--) {
           const w = pt.walls[wi];
@@ -1703,6 +2089,7 @@
             orb.vx = ((vxA - 2 * dot * nx) * 1.12) / aspect;
             orb.vy = (vyA - 2 * dot * ny) * 1.12;
             orb.x = (cx + nx * 0.03) / aspect; orb.y = cy + ny * 0.03;
+            orb.lastTouch = w.slot;
             registerRallyHit(); impulseSpring(orb.spring, 2.5, -2.5);
             global.WhyntAudio.glassClink(1.4); emitGlassImpact(orb.x, orb.y, w.slot, 12, false);
             pt.walls.splice(wi, 1);
@@ -1739,7 +2126,7 @@
       });
     }
 
-    /* --- 7. ORBIT CHASE (2P–4P Simultaneous + Gravity Reversal!) --- */
+    /* --- 7. ORBIT CHASE (2P–4P Simultaneous + Gravity Flip + Track Upgrades!) --- */
     function stepOrbit(dt) {
       const ob = st.orbit;
       const prog = getProgression();
@@ -1754,6 +2141,22 @@
         emitGlassImpact(0.5, 0.53, 3, 18, false);
         if (hooks.onDrama) hooks.onDrama('Gravity Flip • Orbit Reversed!');
         spawnPopup(0.5, 0.53, 'GRAVITY FLIP!', 3, 1.15);
+      }
+
+      ob.pickupTimer = (ob.pickupTimer ?? 3.6) - dt;
+      if (ob.pickupTimer <= 0 && ob.pickups.length < 2) {
+        const pool = ['turbo', 'heal', 'slowFoe'];
+        ob.pickups.push({
+          angle: Math.random() * Math.PI * 2,
+          outer: Math.random() < 0.5,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 10.0
+        });
+        ob.pickupTimer = 4.6 + Math.random() * 2.0;
+      }
+      for (let i = ob.pickups.length - 1; i >= 0; i--) {
+        ob.pickups[i].life -= dt;
+        if (ob.pickups[i].life <= 0) ob.pickups.splice(i, 1);
       }
 
       if (st.aiEnabled && ob.sats[1] && ob.sats[1].alive) {
@@ -1773,13 +2176,52 @@
       ob.sats.forEach((sat) => {
         if (!sat.alive) return;
         updateSpring(sat.spring, dt);
-        const mult = (sat.outer ? 0.84 : 1.16) * (sat.hold ? 1.36 : 1.0);
+        if (sat.turboT > 0) sat.turboT = Math.max(0, sat.turboT - dt);
+        if (sat.slowT > 0) sat.slowT = Math.max(0, sat.slowT - dt);
+        const speedMod = sat.turboT > 0 ? 1.38 : (sat.slowT > 0 ? 0.72 : 1.0);
+        const mult = (sat.outer ? 0.84 : 1.16) * (sat.hold ? 1.36 : 1.0) * speedMod;
         sat.angle += baseAngVel * mult * dt;
         const rMult = sat.outer ? 1.32 : 0.76;
-        const sx = 0.5 + (Math.cos(sat.angle) * rBase * rMult) / view.w;
-        const sy = (centerY + Math.sin(sat.angle) * rBase * rMult) / view.h;
-        sat.trail.push({ x: sx, y: sy, charged: sat.hold, slot: sat.slot });
+        const px = view.w * 0.5 + Math.cos(sat.angle) * rBase * rMult;
+        const py = centerY + Math.sin(sat.angle) * rBase * rMult;
+        const sx = px / view.w;
+        const sy = py / view.h;
+        sat.trail.push({ x: sx, y: sy, charged: sat.hold || sat.turboT > 0, slot: sat.slot });
         if (sat.trail.length > 13) sat.trail.shift();
+
+        // Collect orbit track upgrades
+        for (let pi = ob.pickups.length - 1; pi >= 0; pi--) {
+          const pk = ob.pickups[pi];
+          const pR = pk.outer ? 1.32 : 0.76;
+          const pkx = view.w * 0.5 + Math.cos(pk.angle) * rBase * pR;
+          const pky = centerY + Math.sin(pk.angle) * rBase * pR;
+          if (Math.hypot(px - pkx, py - pky) < 28) {
+            const name = st.roster[sat.slot]?.name || `P${sat.slot + 1}`;
+            if (pk.kind === 'turbo') {
+              sat.turboT = 5.5; sat.slowT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(sx, sy, `${name}: TURBO!`, sat.slot, 1.0);
+            } else if (pk.kind === 'heal') {
+              const missingIdx = sat.pearls.indexOf(false);
+              if (missingIdx >= 0) {
+                sat.pearls[missingIdx] = true;
+                spawnPopup(sx, sy, `${name}: +1 PEARL!`, sat.slot, 1.0);
+              } else {
+                sat.turboT = 4.5;
+                spawnPopup(sx, sy, `${name}: OVERBOOST!`, sat.slot, 1.0);
+              }
+              global.WhyntAudio.powerUpGood();
+            } else if (pk.kind === 'slowFoe') {
+              ob.sats.forEach((other) => {
+                if (other.alive && other.slot !== sat.slot) { other.slowT = 4.8; other.turboT = 0; }
+              });
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(sx, sy, 'RIVALS SLOWED!', sat.slot, 1.0);
+            }
+            emitGlassImpact(sx, sy, sat.slot, 14, false);
+            ob.pickups.splice(pi, 1);
+          }
+        }
       });
 
       if (ob.hitCooldown <= 0) {
@@ -2050,10 +2492,65 @@
       ctx.restore();
     }
 
+    const UPGRADE_META = {
+      wide:       { label: 'WIDE',   color: '#34D399', rgb: '52, 211, 153' },
+      shrink:     { label: 'SHRK',   color: '#FB7185', rgb: '251, 113, 133' },
+      shield:     { label: 'SHLD',   color: '#38BDF8', rgb: '56, 189, 248' },
+      turbo:      { label: 'FAST',   color: '#FBBF24', rgb: '251, 191, 36' },
+      big:        { label: 'BIG+',   color: '#34D399', rgb: '52, 211, 153' },
+      mini:       { label: 'MINI',   color: '#FB7185', rgb: '251, 113, 133' },
+      narrow:     { label: 'GATE-',  color: '#34D399', rgb: '52, 211, 153' },
+      widenFoe:   { label: 'GATE+',  color: '#FB7185', rgb: '251, 113, 133' },
+      multi:      { label: 'SPLIT',  color: '#38BDF8', rgb: '56, 189, 248' },
+      pierce:     { label: 'PIERCE', color: '#FBBF24', rgb: '251, 191, 36' },
+      overcharge: { label: '2X',     color: '#FBBF24', rgb: '251, 191, 36' },
+      long:       { label: 'LONG',   color: '#34D399', rgb: '52, 211, 153' },
+      short:      { label: 'SHRT',   color: '#FB7185', rgb: '251, 113, 133' },
+      heal:       { label: '+1',     color: '#34D399', rgb: '52, 211, 153' },
+      slowFoe:    { label: 'SLOW',   color: '#FB7185', rgb: '251, 113, 133' }
+    };
+
+    function drawUpgradeOrb(cx, cy, kind, compact = false) {
+      const m = UPGRADE_META[kind] || UPGRADE_META.wide;
+      const pulse = 1 + Math.sin(st.time * 7.5 + cx * 0.03) * 0.09;
+      const r = (compact ? 14 : 18) * pulse;
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Soft outer halo
+      const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
+      halo.addColorStop(0, `rgba(${m.rgb}, 0.42)`);
+      halo.addColorStop(1, `rgba(${m.rgb}, 0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
+
+      // Liquid-glass diamond capsule
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(11, 15, 24, 0.88)`;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = m.color;
+      ctx.stroke();
+
+      // Crisp monospace tag
+      ctx.fillStyle = '#F8FAFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${compact ? 8 : 9}px "JetBrains Mono", monospace`;
+      ctx.fillText(m.label, 0, 0.5);
+      ctx.restore();
+    }
+
     function drawZoneHints(w, h) {
       if (st.hintAlpha <= 0.02) return;
       const count = getPlayerCount();
-      const keys = ['[Q/W]', '[P/↑]', '[Z/I]', '[M/8]'];
+      const isSlider = ['pong', 'hockey', 'prism', 'laser', 'portal'].includes(st.gameId);
+      const keys = isSlider ? ['[A/D]', '[←/→]', '[I/K]', '[8/5]'] : ['[Q/W]', '[P/↑]', '[Z/I]', '[M/8]'];
       const positions = count === 2
         ? [{ x: 0.5, y: 0.24 }, { x: 0.5, y: 0.78 }]
         : count === 3
@@ -2107,14 +2604,39 @@
       const g = st.gameId;
       if (g === 'pong' && st.pong) {
         const pg = st.pong;
-        const pw = w * 0.27 * prog.paddleScale;
-        const ph = h * 0.25 * prog.paddleScale;
-        drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, pw, 15, 0, pg.p[0].spring, pg.p[0].vel);
-        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, pw, 15, 1, pg.p[1].spring, pg.p[1].vel);
+        const basePw = w * 0.27 * prog.paddleScale;
+        const basePh = h * 0.25 * prog.paddleScale;
+
+        // Goal Shields (1-hit energy barrier)
+        ctx.save();
+        ctx.lineWidth = 4;
+        if (pg.p[0].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.065); ctx.lineTo(w * 0.94, h * 0.065); ctx.stroke();
+        }
+        if (pg.p[1].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.948); ctx.lineTo(w * 0.94, h * 0.948); ctx.stroke();
+        }
+        if (pg.quad && pg.p[2].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.08); ctx.lineTo(w * 0.06, h * 0.92); ctx.stroke();
+        }
+        if (pg.count >= 4 && pg.p[3].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.94, h * 0.08); ctx.lineTo(w * 0.94, h * 0.92); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Floating Mid-Game Upgrade Orbs
+        (pg.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
+
+        drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, basePw * (pg.p[0].scale || 1), 15, 0, pg.p[0].spring, pg.p[0].vel);
+        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, basePw * (pg.p[1].scale || 1), 15, 1, pg.p[1].spring, pg.p[1].vel);
         if (pg.quad) {
-          drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, ph, 2, pg.p[2].spring, 0);
+          drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, basePh * (pg.p[2].scale || 1), 2, pg.p[2].spring, 0);
           if (pg.count >= 4) {
-            drawGlassCapsule(pg.p[3].depth * w, pg.p[3].pos * h, 15, ph, 3, pg.p[3].spring, 0);
+            drawGlassCapsule(pg.p[3].depth * w, pg.p[3].pos * h, 15, basePh * (pg.p[3].scale || 1), 3, pg.p[3].spring, 0);
           }
         }
         drawGlassOrb(pg.ball.x * w, pg.ball.y * h, 12, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged);
@@ -2125,14 +2647,20 @@
         ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.11, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255,106,43,0.3)'; ctx.stroke();
-        const gw = w * 0.36;
-        ctx.fillStyle = 'rgba(255,106,43,0.5)';
-        roundRectPath(cx - gw * 0.5, h * 0.085 - 3, gw, 6, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(56,189,248,0.5)';
-        roundRectPath(cx - gw * 0.5, h * 0.935 - 3, gw, 6, 3); ctx.fill();
+
+        // Dynamic Goal Gates (can shrink tighter or stretch wider mid-game!)
+        const gw1 = w * 0.36 * (hk.p1.goalScale || 1);
+        const gw2 = w * 0.36 * (hk.p2.goalScale || 1);
+        ctx.fillStyle = (hk.p1.goalScale || 1) < 0.85 ? '#34D399' : ((hk.p1.goalScale || 1) > 1.15 ? '#FB7185' : 'rgba(255,106,43,0.65)');
+        roundRectPath(cx - gw1 * 0.5, h * 0.085 - 3, gw1, 6, 3); ctx.fill();
+        ctx.fillStyle = (hk.p2.goalScale || 1) < 0.85 ? '#34D399' : ((hk.p2.goalScale || 1) > 1.15 ? '#FB7185' : 'rgba(56,189,248,0.65)');
+        roundRectPath(cx - gw2 * 0.5, h * 0.935 - 3, gw2, 6, 3); ctx.fill();
+
+        (hk.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
+
         const mr = Math.min(w, h) * 0.052;
-        drawGlassOrb(hk.p1.x * w, hk.p1.y * h, mr, 0, hk.p1.spring);
-        drawGlassOrb(hk.p2.x * w, hk.p2.y * h, mr, 1, hk.p2.spring);
+        drawGlassOrb(hk.p1.x * w, hk.p1.y * h, mr * (hk.p1.rScale || 1), 0, hk.p1.spring);
+        drawGlassOrb(hk.p2.x * w, hk.p2.y * h, mr * (hk.p2.rScale || 1), 1, hk.p2.spring);
         drawGlassOrb(hk.puck.x * w, hk.puck.y * h, Math.min(w, h) * 0.03, 3, hk.puck.spring, hk.puck.trail, true);
       } else if (g === 'prism' && st.prism) {
         const pr = st.prism;
@@ -2143,10 +2671,13 @@
         pr.blocks.forEach((blk) => {
           if (blk.alive) drawGlassCapsule((blk.x + blk.w * 0.5) * w, (blk.y + blk.h * 0.5) * h, blk.w * w, blk.h * h, blk.slot);
         });
-        pr.droplets.forEach((d) => drawGlassOrb(d.x * w, d.y * h, 8, d.kind === 'multi' ? 0 : 3, null, null, d.kind === 'wide'));
+        pr.droplets.forEach((d) => drawUpgradeOrb(d.x * w, d.y * h, d.kind, true));
         drawGlassCapsule(pr.p1X * w, h * 0.14, w * 0.27 * pr.p1WidthScale * prog.paddleScale, 14, 0, pr.p1Spring);
         drawGlassCapsule(pr.p2X * w, h * 0.88, w * 0.27 * pr.p2WidthScale * prog.paddleScale, 14, 1, pr.p2Spring);
-        pr.balls.forEach((b) => drawGlassOrb(b.x * w, b.y * h, 9.5, b.owner, b.spring, b.trail));
+        pr.balls.forEach((b) => {
+          const isPierce = (b.owner === 0 && pr.p1PierceTimer > 0) || (b.owner === 1 && pr.p2PierceTimer > 0);
+          drawGlassOrb(b.x * w, b.y * h, 9.5, b.owner, b.spring, b.trail, isPierce);
+        });
       } else if (g === 'laser' && st.laser) {
         const ls = st.laser;
         [0.24, 0.5, 0.76].forEach((nx, idx) => {
@@ -2154,21 +2685,24 @@
           if (ls.p2Nodes[idx] > 0) drawGlassOrb(nx * w, h * 0.935, 9.5 * (0.65 + ls.p2Nodes[idx] * 0.35), 1);
         });
         ls.pillars.forEach((pl) => drawGlassOrb(pl.x * w, pl.y * h, pl.r * Math.min(w, h), pl.slot));
+        (ls.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
         if (ls.beamSegments.length > 0) {
+          const charged = (ls.overchargeT || 0) > 0;
           ctx.save(); ctx.lineCap = 'round';
           ls.beamSegments.forEach((seg) => {
             ctx.beginPath(); ctx.moveTo(seg.x1 * w, seg.y1 * h); ctx.lineTo(seg.x2 * w, seg.y2 * h);
-            ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,106,43,0.3)'; ctx.stroke();
-            ctx.lineWidth = 2.4; ctx.strokeStyle = '#FFE4D4'; ctx.stroke();
-            ctx.beginPath(); ctx.arc(seg.x2 * w, seg.y2 * h, 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#FF6A2B'; ctx.fill();
+            ctx.lineWidth = charged ? 14 : 8; ctx.strokeStyle = charged ? 'rgba(251,191,36,0.45)' : 'rgba(255,106,43,0.3)'; ctx.stroke();
+            ctx.lineWidth = charged ? 4.0 : 2.4; ctx.strokeStyle = charged ? '#FEF3C7' : '#FFE4D4'; ctx.stroke();
+            ctx.beginPath(); ctx.arc(seg.x2 * w, seg.y2 * h, charged ? 6.5 : 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = charged ? '#FBBF24' : '#FF6A2B'; ctx.fill();
           });
           ctx.restore();
         }
         drawGlassOrb(cx, h * 0.51, 12, 3, null, null, true);
-        const mw = w * 0.29 * prog.paddleScale;
-        ctx.save(); ctx.translate(ls.p1X * w, h * 0.15); ctx.rotate(ls.p1Angle); drawGlassCapsule(0, 0, mw, 13, 0, ls.p1Spring); ctx.restore();
-        ctx.save(); ctx.translate(ls.p2X * w, h * 0.875); ctx.rotate(ls.p2Angle); drawGlassCapsule(0, 0, mw, 13, 1, ls.p2Spring); ctx.restore();
+        const mw1 = w * 0.29 * prog.paddleScale * (ls.p1Scale || 1);
+        const mw2 = w * 0.29 * prog.paddleScale * (ls.p2Scale || 1);
+        ctx.save(); ctx.translate(ls.p1X * w, h * 0.15); ctx.rotate(ls.p1Angle); drawGlassCapsule(0, 0, mw1, 13, 0, ls.p1Spring); ctx.restore();
+        ctx.save(); ctx.translate(ls.p2X * w, h * 0.875); ctx.rotate(ls.p2Angle); drawGlassCapsule(0, 0, mw2, 13, 1, ls.p2Spring); ctx.restore();
       } else if (g === 'bocce' && st.bocce) {
         const bc = st.bocce;
         const jx = bc.jack.x * w, jy = bc.jack.y * h, ringR = Math.min(w, h) * 0.15;
@@ -2200,6 +2734,7 @@
           ctx.lineWidth = 2.2; ctx.strokeStyle = SLOT_COLORS[p.slot]; ctx.stroke();
           ctx.restore();
         });
+        (pt.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
         pt.walls.forEach((wl) => {
           const a = Math.min(1, wl.life);
           ctx.save(); ctx.beginPath(); ctx.moveTo(wl.x1 * w, wl.y1 * h); ctx.lineTo(wl.x2 * w, wl.y2 * h);
@@ -2221,16 +2756,20 @@
           ctx.beginPath(); ctx.arc(cx, centerY, rBase * m, 0, Math.PI * 2);
           ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.stroke();
         });
+        (ob.pickups || []).forEach((pk) => {
+          const pR = pk.outer ? 1.32 : 0.76;
+          drawUpgradeOrb(cx + Math.cos(pk.angle) * rBase * pR, centerY + Math.sin(pk.angle) * rBase * pR, pk.kind, true);
+        });
         drawGlassOrb(cx, centerY, rBase * 0.26, 3, null, null, true);
         ob.sats.forEach((sat) => {
           if (!sat.alive) return;
           const rMult = sat.outer ? 1.32 : 0.76;
           for (let i = 2; i >= 0; i--) {
             if (!sat.pearls[i]) continue;
-            const tAng = sat.angle - (i + 1) * 0.28;
+            const tAng = sat.angle - (ob.dir || 1) * (i + 1) * 0.28;
             drawGlassOrb(cx + Math.cos(tAng) * rBase * rMult, centerY + Math.sin(tAng) * rBase * rMult, 7.5, sat.slot);
           }
-          drawGlassOrb(cx + Math.cos(sat.angle) * rBase * rMult, centerY + Math.sin(sat.angle) * rBase * rMult, 13, sat.slot, sat.spring, sat.trail);
+          drawGlassOrb(cx + Math.cos(sat.angle) * rBase * rMult, centerY + Math.sin(sat.angle) * rBase * rMult, 13, sat.slot, sat.spring, sat.trail, sat.turboT > 0);
         });
       } else if (g === 'quickdraw' && st.quickdraw) {
         const qd = st.quickdraw;
@@ -2378,6 +2917,70 @@
       ctx.restore();
     }
 
+    function applyRemoteInput(slot, msg) {
+      if (!st.active || st.paused || st.matchOver || !msg) return;
+      const pid = 'remote_' + slot;
+      if (msg.a === 'down') applySlotActionDown(slot, pid, msg.nx, msg.ny);
+      else if (msg.a === 'move') applySlotActionMove(slot, pid, msg.nx, msg.ny);
+      else if (msg.a === 'up') applySlotActionUp(slot, pid);
+      else if (msg.a === 'tap') triggerSlotTap(slot);
+      else if (msg.a === 'quickBocce') quickLaunchBocce(slot);
+      else if (msg.a === 'release' && st.gameId === 'orbit' && st.orbit && st.orbit.sats[slot]) {
+        st.orbit.sats[slot].hold = false;
+      } else if (msg.a === 'keyMove') {
+        const spd = 0.022;
+        if (st.gameId === 'pong' && st.pong && st.pong.p[slot]) {
+          const p = st.pong.p[slot];
+          if (slot <= 1) { p.pos = Math.max(0.15, Math.min(0.85, p.pos + (msg.dx || 0) * spd)); p.vel = (msg.dx || 0) * 0.8; }
+          else { p.pos = Math.max(0.18, Math.min(0.84, p.pos + (msg.dy || msg.dx || 0) * spd)); }
+        } else if (st.gameId === 'hockey' && st.hockey) {
+          const m = slot === 0 ? st.hockey.p1 : st.hockey.p2;
+          m.x = Math.max(0.13, Math.min(0.87, m.x + (msg.dx || 0) * spd));
+          m.y = slot === 0
+            ? Math.max(0.14, Math.min(0.46, m.y + (msg.dy || 0) * spd))
+            : Math.max(0.56, Math.min(0.88, m.y + (msg.dy || 0) * spd));
+          m.vx = (msg.dx || 0) * 0.9; m.vy = (msg.dy || 0) * 0.9;
+        } else if (st.gameId === 'prism' && st.prism) {
+          if (slot === 0) st.prism.p1X = Math.max(0.14, Math.min(0.86, st.prism.p1X + (msg.dx || 0) * spd));
+          else if (slot === 1) st.prism.p2X = Math.max(0.14, Math.min(0.86, st.prism.p2X + (msg.dx || 0) * spd));
+        } else if (st.gameId === 'laser' && st.laser) {
+          if (slot === 0) { st.laser.p1X = Math.max(0.16, Math.min(0.84, st.laser.p1X + (msg.dx || 0) * spd)); st.laser.p1Angle = Math.max(-0.55, Math.min(0.55, st.laser.p1Angle + (msg.dx || 0) * 0.04)); }
+          else if (slot === 1) { st.laser.p2X = Math.max(0.16, Math.min(0.84, st.laser.p2X + (msg.dx || 0) * spd)); st.laser.p2Angle = Math.max(-0.55, Math.min(0.55, st.laser.p2Angle - (msg.dx || 0) * 0.04)); }
+        }
+      }
+    }
+
+    function getNetSnapshot() {
+      const g = st.gameId;
+      return {
+        g,
+        d: st[g],
+        sc: st.scores.slice(0, getPlayerCount()),
+        rn: st.roundNum,
+        rt: Number(st.roundTimer.toFixed(2)),
+        rd: st.roundDuration,
+        od: st.overdriveActive
+      };
+    }
+
+    function applyNetSnapshot(snap) {
+      if (!st.active || !snap || snap.g !== st.gameId) return;
+      st[snap.g] = snap.d;
+      if (Array.isArray(snap.sc)) st.scores = snap.sc;
+      st.roundNum = snap.rn || st.roundNum;
+      st.roundTimer = typeof snap.rt === 'number' ? snap.rt : st.roundTimer;
+      st.roundDuration = snap.rd || st.roundDuration;
+      st.overdriveActive = !!snap.od;
+      if (snap.g === 'quickdraw' && st.quickdraw) {
+        if (st.quickdraw.phase === 'wait') syncTimerHud('HOLD', false, false);
+        else if (st.quickdraw.phase === 'go') syncTimerHud('STRIKE!', true, false);
+      } else if (st.overdriveActive) {
+        syncTimerHud('OVERDRIVE', false, true);
+      } else {
+        syncTimerHud(null, st.roundTimer <= 5 && st.roundTimer > 0, false);
+      }
+    }
+
     return {
       state: st,
       resize,
@@ -2386,7 +2989,10 @@
       stop() { st.active = false; st.pointers.clear(); },
       step,
       render,
-      getProgression
+      getProgression,
+      applyRemoteInput,
+      getNetSnapshot,
+      applyNetSnapshot
     };
   }
 

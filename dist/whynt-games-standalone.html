@@ -1372,7 +1372,7 @@ button { font-family: inherit; color: inherit; }
 /* Top-Center Toasts */
 .toast-rack {
   position: fixed;
-  top: max(14px, env(safe-area-inset-top));
+  top: max(76px, env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
   z-index: 75;
@@ -1417,6 +1417,422 @@ button { font-family: inherit; color: inherit; }
   .hud-player { padding: 4px 6px; gap: 5px; }
   .board-arena { padding: 86px 12px 20px 38px; }
 }
+
+/* =====================================================================
+ * ONLINE MULTIPLAYER ROOM MODAL & LIVE P2P CHAT DRAWER
+ * ===================================================================== */
+.online-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--ink-dim);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.online-dot.live {
+  background: var(--emerald);
+  box-shadow: 0 0 10px var(--emerald);
+}
+.util-online.connected {
+  border-color: rgba(52, 211, 153, 0.52);
+  background: rgba(52, 211, 153, 0.12);
+}
+
+.online-entry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.online-panel {
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--rim-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.online-panel-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.join-code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.code-input {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  text-align: center;
+  font-size: 16px;
+}
+
+.join-go-btn {
+  flex: 0 0 84px;
+  height: 38px;
+}
+
+.online-status-box {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 92, 26, 0.12);
+  border: 1px solid rgba(255, 92, 26, 0.4);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  text-align: center;
+}
+.online-status-box.is-error {
+  background: rgba(251, 113, 133, 0.14);
+  border-color: rgba(251, 113, 133, 0.45);
+  color: #FFE4E6;
+}
+
+.online-lobby-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.room-code-banner {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(52, 211, 153, 0.12), rgba(15, 19, 29, 0.85));
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.room-code-big {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--ink);
+  line-height: 1.1;
+  margin-top: 2px;
+}
+
+.room-code-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-link-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-size: 12px;
+}
+
+.room-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.ping-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--emerald);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.14);
+}
+
+.online-roster-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.online-roster-row {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--slot-color, #FF5C1A) 45%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.online-roster-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.room-host-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-muted);
+}
+
+.room-lobby-note {
+  font-size: 12px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+/* Floating Live P2P Chat Drawer */
+.chat-dock {
+  position: fixed;
+  right: 18px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 52;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.chat-fab {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  background: rgba(14, 18, 28, 0.92);
+  backdrop-filter: blur(18px);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.chat-fab:hover { transform: translateY(-2px); border-color: var(--emerald); }
+
+.chat-unread {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chat-panel {
+  width: min(330px, calc(100vw - 28px));
+  height: 360px;
+  border-radius: 22px;
+  background: rgba(13, 17, 26, 0.96);
+  backdrop-filter: blur(22px);
+  border: 1px solid var(--rim);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-head {
+  padding: 11px 13px;
+  border-bottom: 1px solid var(--rim-soft);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-title {
+  font-size: 13px;
+  font-weight: 700;
+  flex: 1;
+}
+
+.icon-close-xs {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chat-empty {
+  margin: auto;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+
+.chat-msg {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border-left: 2.5px solid var(--slot-color, var(--accent));
+}
+
+.chat-msg-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--slot-color, var(--accent-bright));
+}
+
+.chat-msg-text {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.38;
+  word-break: break-word;
+}
+
+.chat-quick-bar {
+  padding: 6px 10px;
+  border-top: 1px solid var(--rim-soft);
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chat-quick-bar::-webkit-scrollbar { display: none; }
+
+.quick-chip {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quick-chip:hover { color: var(--ink); border-color: var(--accent); background: rgba(255, 92, 26, 0.15); }
+
+.chat-input-row {
+  padding: 8px 10px;
+  border-top: 1px solid var(--rim-soft);
+  display: flex;
+  gap: 6px;
+}
+
+.chat-input {
+  flex: 1;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(7, 9, 14, 0.82);
+  color: var(--ink);
+  font-size: 12.5px;
+  outline: none;
+}
+.chat-input:focus { border-color: var(--accent); }
+
+.chat-send-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 680px) {
+  .online-entry-grid, .online-roster-list { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+ * MID-GAME BOARD UPGRADE BAR (EXPAND / SHRINK / ZAP / DOUBLE DROP)
+ * ===================================================================== */
+.board-power-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.power-chip {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.power-chip:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--chip-accent, var(--emerald));
+  background: color-mix(in srgb, var(--chip-accent, var(--emerald)) 18%, transparent);
+}
+
+.power-chip.armed {
+  border-color: var(--chip-accent, var(--gold));
+  background: color-mix(in srgb, var(--chip-accent, var(--gold)) 24%, transparent);
+  color: #FFFFFF;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--chip-accent, var(--gold)) 35%, transparent);
+}
+
+.power-chip:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.power-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--chip-accent, var(--emerald));
+}
+
+.c4-col.zap-ready:hover {
+  background: rgba(251, 113, 133, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 113, 133, 0.65);
+}
+
 
 </style>
 </head>
@@ -1515,6 +1931,10 @@ button { font-family: inherit; color: inherit; }
 
           <!-- Right Utility Controls -->
           <div class="console-utils">
+            <button id="btnOpenOnline" class="util-pill util-online" type="button" title="Play Online with Friends (Room Code)">
+              <span class="online-dot" id="onlineDot"></span>
+              <span id="lblOnlineStatus">Online</span>
+            </button>
             <button id="btnCycleDiff" class="util-pill" type="button" title="Click to change AI & speed intensity">
               <span class="util-dot"></span>
               <span id="lblDiffMode">Adaptive</span>
@@ -1548,6 +1968,11 @@ button { font-family: inherit; color: inherit; }
               <button id="btnPlayFeatured" class="btn-hero-primary" type="button">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7 5.2c0-1 1.1-1.6 1.9-1.1l10.6 6.8c.8.5.8 1.7 0 2.2L8.9 19.9c-.8.5-1.9-.1-1.9-1.1V5.2Z" fill="currentColor"/></svg>
                 <span id="lblPlayFeatured">Play Glass Pong</span>
+              </button>
+
+              <button id="btnHeroOnline" class="btn-hero-secondary" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2.5 12h19M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
+                <span>Play Online</span>
               </button>
 
               <button id="btnOpenCup" class="btn-hero-secondary" type="button">
@@ -1747,7 +2172,105 @@ button { font-family: inherit; color: inherit; }
         <button id="btnAllGames" class="btn-text-back" type="button">Back to Arcade Hub</button>
       </div>
     </div>
+
+    <!-- =================================================================
+         ONLINE MULTIPLAYER ROOM MODAL (#onlineModal) — ZERO LOGIN P2P
+         ================================================================= -->
+    <div id="onlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+      <div class="glass-modal online-modal">
+        <div class="modal-head">
+          <div>
+            <h2 id="onlineModalTitle" class="modal-title">Play Online</h2>
+            <p class="modal-sub">Zero login • Create a 4-letter Room Code or join a friend's room</p>
+          </div>
+          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <!-- Disconnected View: Create or Join -->
+        <div id="onlineEntryView" class="online-entry-grid">
+          <div class="online-panel">
+            <div class="cfg-label">Host a Room</div>
+            <p class="online-panel-copy">Start a private 2P–4P room and share the 4-letter code or direct invite link.</p>
+            <button id="btnCreateRoom" class="pill-cta-primary" type="button">Create Room</button>
+          </div>
+
+          <div class="online-panel">
+            <div class="cfg-label">Join Friend's Room</div>
+            <p class="online-panel-copy">Enter your friend's 4-letter code to connect immediately.</p>
+            <div class="join-code-row">
+              <input id="inputRoomCode" class="glass-input code-input" type="text" maxlength="6" placeholder="K7MX" autocomplete="off" />
+              <button id="btnJoinRoom" class="pill-cta-secondary join-go-btn" type="button">Join</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connecting / Error Status -->
+        <div id="onlineStatusBox" class="online-status-box hidden"></div>
+
+        <!-- Connected Room Lobby View -->
+        <div id="onlineLobbyView" class="online-lobby-view hidden">
+          <div class="room-code-banner">
+            <div>
+              <div class="cfg-label">Room Code</div>
+              <div class="room-code-big" id="lblRoomCode">K7MX</div>
+            </div>
+            <div class="room-code-actions">
+              <button id="btnCopyRoomCode" class="btn-tiny-ghost" type="button">Copy Code</button>
+              <button id="btnCopyInviteLink" class="pill-cta-primary copy-link-btn" type="button">Copy Invite Link</button>
+            </div>
+          </div>
+
+          <div class="room-players-section">
+            <div class="room-sec-head">
+              <span class="cfg-label" id="lblRoomCount">Connected Squad (1/4)</span>
+              <span class="ping-pill" id="lblRoomPing">HOST</span>
+            </div>
+            <div id="onlineRosterList" class="online-roster-list"></div>
+          </div>
+
+          <div class="room-lobby-note" id="lblRoomHint">Share the invite link—once your friend joins, close this modal and tap any game card to launch together!</div>
+
+          <div class="modal-actions modal-actions-split">
+            <button id="btnLeaveRoom" class="btn-danger-ghost" type="button">Leave Room</button>
+            <button id="btnRoomPickGame" class="pill-cta-primary" type="button">Choose a Game</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         FLOATING LIVE P2P ROOM CHAT DRAWER (#chatDock)
+         ================================================================= -->
+    <div id="chatDock" class="chat-dock hidden">
+      <div id="chatPanel" class="chat-panel hidden" role="region" aria-label="Room Chat">
+        <div class="chat-head">
+          <span class="online-dot live"></span>
+          <span class="chat-title" id="chatRoomLabel">Room Chat</span>
+          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Minimize Chat">✕</button>
+        </div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <div class="chat-quick-bar" id="chatQuickBar">
+          <button class="quick-chip" data-msg="GG!" type="button">GG</button>
+          <button class="quick-chip" data-msg="REMATCH!" type="button">Rematch</button>
+          <button class="quick-chip" data-msg="NO WAY!" type="button">No way</button>
+          <button class="quick-chip" data-msg="CLUTCH!" type="button">Clutch</button>
+          <button class="quick-chip" data-msg="READY!" type="button">Ready</button>
+        </div>
+        <form id="chatForm" class="chat-input-row">
+          <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Send message..." autocomplete="off" />
+          <button class="chat-send-btn" type="submit" aria-label="Send">→</button>
+        </form>
+      </div>
+
+      <button id="btnChatToggle" class="chat-fab" type="button" aria-label="Open Room Chat">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Chat</span>
+        <span id="chatUnreadBadge" class="chat-unread hidden">0</span>
+      </button>
+    </div>
   </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script>
 /* === art.js === */
 /* =====================================================================
@@ -2601,6 +3124,18 @@ button { font-family: inherit; color: inherit; }
       });
     },
 
+    powerUpGood() {
+      [587.33, 880, 1174.66].forEach((hz, i) => {
+        this.partial(hz, hz * 1.06, 0.14, 'sine', 0.085, i * 0.038);
+      });
+      this.partial(1760, 1980, 0.12, 'triangle', 0.045, 0.08);
+    },
+
+    powerUpDebuff() {
+      this.partial(520, 210, 0.18, 'sawtooth', 0.065);
+      this.partial(360, 145, 0.2, 'triangle', 0.075, 0.05);
+    },
+
     victoryFanfare() {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
         this.partial(hz, hz * 1.02, 0.34, 'sine', 0.11, i * 0.075);
@@ -2609,6 +3144,349 @@ button { font-family: inherit; color: inherit; }
   };
 
   global.WhyntAudio = AudioEngine;
+})(window);
+
+
+/* === online.js === */
+/* =====================================================================
+ * WHYNT GAMES — ZERO-LOGIN WEBRTC P2P ONLINE MULTIPLAYER (2P–4P)
+ * 4-Letter Room Codes + Direct ?room=XXXX Invite Links via PeerJS WebRTC
+ * ===================================================================== */
+(function (global) {
+  'use strict';
+
+  const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const PEER_PREFIX = 'whynt-games-v1-';
+
+  const ICE_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ]
+  };
+
+  function generateCode() {
+    let out = '';
+    for (let i = 0; i < 4; i++) {
+      out += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    }
+    return out;
+  }
+
+  function cleanCode(str) {
+    return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  }
+
+  function createOnlineManager(callbacks = {}) {
+    let peer = null;
+    let role = 'offline'; // 'offline' | 'host' | 'guest'
+    let roomCode = '';
+    let status = 'idle'; // 'idle' | 'connecting' | 'connected' | 'error'
+    let errorMsg = '';
+    let localSlot = 0;
+    let pingMs = 0;
+    let hostConn = null;
+    const guestConns = new Map(); // slotIndex -> { conn, player }
+    let roomRoster = []; // [{ slot, name, avatar, color, mark, isHost, isAi:false }]
+    let pingTimer = null;
+
+    function notifyState() {
+      if (callbacks.onStateChange) {
+        callbacks.onStateChange(getInfo());
+      }
+    }
+
+    function getInfo() {
+      return {
+        role,
+        online: role !== 'offline' && status === 'connected',
+        roomCode,
+        status,
+        errorMsg,
+        localSlot,
+        pingMs,
+        roster: roomRoster.map((p) => ({ ...p })),
+        inviteUrl: roomCode ? `${window.location.origin}${window.location.pathname}?room=${roomCode}` : ''
+      };
+    }
+
+    function ensurePeerLib() {
+      if (typeof global.Peer !== 'undefined') return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+        script.onload = () => (typeof global.Peer !== 'undefined' ? resolve() : reject(new Error('PeerJS unavailable')));
+        script.onerror = () => reject(new Error('Could not load WebRTC networking library'));
+        document.head.appendChild(script);
+      });
+    }
+
+    function rebuildHostRoster(localProfile) {
+      const slots = global.WhyntStore.PLAYER_SLOTS;
+      const list = [{
+        slot: 0,
+        name: localProfile.name,
+        avatar: localProfile.avatar,
+        color: slots[0].color,
+        mark: slots[0].mark,
+        isHost: true,
+        isAi: false
+      }];
+
+      const ordered = Array.from(guestConns.entries()).sort((a, b) => a[0] - b[0]);
+      ordered.forEach(([slotIdx, entry]) => {
+        list.push({
+          slot: slotIdx,
+          name: entry.player.name,
+          avatar: entry.player.avatar,
+          color: slots[slotIdx % 4].color,
+          mark: slots[slotIdx % 4].mark,
+          isHost: false,
+          isAi: false
+        });
+      });
+
+      roomRoster = list;
+      broadcast({ t: 'roster', roster: roomRoster, roomCode });
+      notifyState();
+    }
+
+    function findFreeSlot() {
+      for (let s = 1; s < 4; s++) {
+        if (!guestConns.has(s)) return s;
+      }
+      return -1;
+    }
+
+    function cleanup() {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      guestConns.forEach((entry) => { try { entry.conn.close(); } catch (e) {} });
+      guestConns.clear();
+      if (hostConn) { try { hostConn.close(); } catch (e) {} hostConn = null; }
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      role = 'offline';
+      roomCode = '';
+      status = 'idle';
+      errorMsg = '';
+      localSlot = 0;
+      pingMs = 0;
+      roomRoster = [];
+      notifyState();
+    }
+
+    async function hostRoom(localProfile) {
+      cleanup();
+      status = 'connecting';
+      role = 'host';
+      localSlot = 0;
+      roomCode = generateCode();
+      errorMsg = '';
+      notifyState();
+
+      try {
+        await ensurePeerLib();
+      } catch (err) {
+        status = 'error';
+        errorMsg = err.message;
+        role = 'offline';
+        notifyState();
+        return;
+      }
+
+      const peerId = PEER_PREFIX + roomCode;
+      peer = new global.Peer(peerId, { config: ICE_CONFIG });
+
+      peer.on('open', () => {
+        status = 'connected';
+        rebuildHostRoster(localProfile);
+        if (callbacks.onToast) callbacks.onToast(`Room ${roomCode} open — share link!`);
+      });
+
+      peer.on('connection', (conn) => {
+        const freeSlot = findFreeSlot();
+        if (freeSlot < 0) {
+          conn.on('open', () => {
+            conn.send({ t: 'full' });
+            setTimeout(() => conn.close(), 200);
+          });
+          return;
+        }
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.t === 'hello') {
+            guestConns.set(freeSlot, {
+              conn,
+              player: {
+                name: String(msg.name || `PLAYER ${freeSlot + 1}`).slice(0, 14).toUpperCase(),
+                avatar: msg.avatar || global.WhyntStore.PLAYER_SLOTS[freeSlot].defaultAvatar
+              }
+            });
+            conn.send({ t: 'welcome', slot: freeSlot, roomCode });
+            rebuildHostRoster(localProfile);
+            if (callbacks.onToast) callbacks.onToast(`${guestConns.get(freeSlot).player.name} joined room!`);
+          } else if (msg.t === 'ping') {
+            conn.send({ t: 'pong', ts: msg.ts });
+          } else if (callbacks.onMessage) {
+            callbacks.onMessage(msg, freeSlot);
+          }
+        });
+
+        conn.on('close', () => {
+          const left = guestConns.get(freeSlot);
+          guestConns.delete(freeSlot);
+          rebuildHostRoster(localProfile);
+          if (left && callbacks.onToast) callbacks.onToast(`${left.player.name} left room.`);
+          if (callbacks.onPeerLeft) callbacks.onPeerLeft(freeSlot);
+        });
+
+        conn.on('error', () => {
+          guestConns.delete(freeSlot);
+          rebuildHostRoster(localProfile);
+        });
+      });
+
+      peer.on('error', (err) => {
+        if (err && err.type === 'unavailable-id') {
+          // Rare room code collision — retry automatically with fresh code
+          hostRoom(localProfile);
+          return;
+        }
+        status = 'error';
+        errorMsg = err?.message || 'Connection error';
+        notifyState();
+      });
+    }
+
+    async function joinRoom(codeInput, localProfile) {
+      const code = cleanCode(codeInput);
+      if (code.length < 4) {
+        status = 'error';
+        errorMsg = 'Enter a 4-character Room Code.';
+        notifyState();
+        return;
+      }
+
+      cleanup();
+      status = 'connecting';
+      role = 'guest';
+      roomCode = code;
+      errorMsg = '';
+      notifyState();
+
+      try {
+        await ensurePeerLib();
+      } catch (err) {
+        status = 'error';
+        errorMsg = err.message;
+        role = 'offline';
+        notifyState();
+        return;
+      }
+
+      peer = new global.Peer(undefined, { config: ICE_CONFIG });
+
+      const timeoutId = setTimeout(() => {
+        if (status === 'connecting') {
+          status = 'error';
+          errorMsg = `Room ${code} not found or host offline.`;
+          notifyState();
+        }
+      }, 11000);
+
+      peer.on('open', () => {
+        hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+
+        hostConn.on('open', () => {
+          clearTimeout(timeoutId);
+          hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar });
+          pingTimer = setInterval(() => {
+            if (hostConn && hostConn.open) hostConn.send({ t: 'ping', ts: performance.now() });
+          }, 3000);
+        });
+
+        hostConn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (msg.t === 'full') {
+            clearTimeout(timeoutId);
+            status = 'error';
+            errorMsg = 'Room is full (max 4 players).';
+            cleanup();
+            status = 'error';
+            errorMsg = 'Room is full (max 4 players).';
+            notifyState();
+          } else if (msg.t === 'welcome') {
+            localSlot = msg.slot;
+            status = 'connected';
+            notifyState();
+            if (callbacks.onToast) callbacks.onToast(`Connected to room ${code}!`);
+          } else if (msg.t === 'roster') {
+            roomRoster = msg.roster || [];
+            notifyState();
+          } else if (msg.t === 'pong') {
+            pingMs = Math.max(1, Math.round(performance.now() - msg.ts));
+            notifyState();
+          } else if (callbacks.onMessage) {
+            callbacks.onMessage(msg, 0);
+          }
+        });
+
+        hostConn.on('close', () => {
+          clearTimeout(timeoutId);
+          if (callbacks.onToast) callbacks.onToast('Disconnected from host.');
+          const wasConnected = status === 'connected';
+          cleanup();
+          if (wasConnected && callbacks.onHostDisconnected) callbacks.onHostDisconnected();
+        });
+
+        hostConn.on('error', () => {
+          clearTimeout(timeoutId);
+          status = 'error';
+          errorMsg = `Could not reach room ${code}.`;
+          notifyState();
+        });
+      });
+
+      peer.on('error', (err) => {
+        clearTimeout(timeoutId);
+        status = 'error';
+        errorMsg = err?.type === 'peer-unavailable'
+          ? `Room ${code} not found. Check the code.`
+          : (err?.message || 'Connection failed.');
+        notifyState();
+      });
+    }
+
+    function broadcast(payload) {
+      if (role !== 'host') return;
+      guestConns.forEach(({ conn }) => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+
+    function sendToHost(payload) {
+      if (role !== 'guest' || !hostConn || !hostConn.open) return;
+      try { hostConn.send(payload); } catch (e) {}
+    }
+
+    return {
+      hostRoom,
+      joinRoom,
+      leaveRoom: cleanup,
+      broadcast,
+      sendToHost,
+      getInfo,
+      isOnline() { return role !== 'offline' && status === 'connected'; },
+      isHost() { return role === 'host' && status === 'connected'; },
+      isGuest() { return role === 'guest' && status === 'connected'; },
+      getLocalSlot() { return localSlot; }
+    };
+  }
+
+  global.createWhyntOnline = createOnlineManager;
 })(window);
 
 
@@ -3243,11 +4121,13 @@ button { font-family: inherit; color: inherit; }
     }
 
     /* =================================================================
-     * GAME INITIALIZERS (2P, 3P, 4P)
+     * GAME INITIALIZERS (2P, 3P, 4P + ONLINE WEBRTC)
      * ================================================================= */
-    function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3 }) {
+    function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3, netMode = 'local', localSlot = 0 }) {
       st.active = true;
       st.paused = false;
+      st.netMode = netMode || 'local';
+      st.localSlot = localSlot || 0;
       st.gameId = gameId;
       st.roster = roster;
       st.aiEnabled = !!aiEnabled;
@@ -3272,14 +4152,17 @@ button { font-family: inherit; color: inherit; }
       render();
     }
 
-    function resetCurrentRound(dirY = Math.random() < 0.5 ? -1 : 1) {
+    function unlockRoundHud() {
       st.roundLock = false;
       st.overdriveActive = false;
       st.roundDuration = ROUND_DURATIONS[st.gameId] ?? 30;
       st.roundTimer = st.roundDuration;
       st.lastTickSec = Math.ceil(st.roundTimer);
       syncTimerHud(st.gameId === 'quickdraw' ? 'HOLD' : null, false, false);
+    }
 
+    function resetCurrentRound(dirY = Math.random() < 0.5 ? -1 : 1) {
+      unlockRoundHud();
       const g = st.gameId;
       if (g === 'pong') resetPong(dirY);
       else if (g === 'hockey') resetHockey(dirY);
@@ -3292,8 +4175,9 @@ button { font-family: inherit; color: inherit; }
       else if (g === 'tug') resetTug();
     }
 
-    // 1. GLASS PONG (2P Classic OR 3P/4P Quad-Wall Arena!)
+    // 1. GLASS PONG (2P Classic OR 3P/4P Quad-Wall Arena + Mid-Game Upgrades!)
     function resetPong(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       const count = getPlayerCount();
       st.rallyHits = 0;
@@ -3301,16 +4185,17 @@ button { font-family: inherit; color: inherit; }
         ? Math.random() * Math.PI * 2
         : (dirY < 0 ? -Math.PI * 0.5 : Math.PI * 0.5) + (Math.random() - 0.5) * 0.7;
       const spd = 0.62 * prog.speedScale;
+      const sideX = Math.random() < 0.5 ? 0.28 : 0.72;
 
       st.pong = {
         quad: count >= 3,
         count,
         // P0 top (x), P1 bottom (x), P2 left (y), P3 right (y)
         p: [
-          { pos: 0.5, depth: 0.12, vel: 0, dvel: 0, spring: createSpring(), alive: true },
-          { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true },
-          { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3 },
-          { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4 }
+          { pos: 0.5, depth: 0.12, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4, scale: 1, wideT: 0, shrinkT: 0, shield: false }
         ],
         ball: {
           x: 0.5, y: 0.5,
@@ -3319,29 +4204,41 @@ button { font-family: inherit; color: inherit; }
           spin: 0, charged: false, lastTouch: -1,
           trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 12.0 }
+        ],
+        pickupTimer: 3.4,
         servePause: 0.4
       };
     }
 
-    // 2. AIR HOCKEY
+    // 2. AIR HOCKEY (With Mid-Game Mallet & Goal Gate Upgrades!)
     function resetHockey(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       st.rallyHits = 0;
+      const sideX = Math.random() < 0.5 ? 0.27 : 0.73;
       st.hockey = {
-        p1: { x: 0.5, y: 0.24, vx: 0, vy: 0, spring: createSpring() },
-        p2: { x: 0.5, y: 0.76, vx: 0, vy: 0, spring: createSpring() },
+        p1: { x: 0.5, y: 0.24, vx: 0, vy: 0, spring: createSpring(), rScale: 1, bigT: 0, miniT: 0, goalScale: 1, gateNarrowT: 0, gateWideT: 0 },
+        p2: { x: 0.5, y: 0.76, vx: 0, vy: 0, spring: createSpring(), rScale: 1, bigT: 0, miniT: 0, goalScale: 1, gateNarrowT: 0, gateWideT: 0 },
         puck: {
           x: 0.5, y: 0.5,
           vx: (Math.random() - 0.5) * 0.22 * prog.speedScale,
           vy: dirY * 0.44 * prog.speedScale,
+          lastTouch: -1,
           trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'big' : 'narrow', life: 12.0 }
+        ],
+        pickupTimer: 3.6,
         servePause: 0.4
       };
     }
 
-    // 3. PRISM BREAKER
+    // 3. PRISM BREAKER (Wide, Shrink Foe, Multi-Orb & Pierce Upgrades!)
     function resetPrism() {
+      unlockRoundHud();
       const prog = getProgression();
       const blocks = [];
       const cols = 6;
@@ -3364,8 +4261,8 @@ button { font-family: inherit; color: inherit; }
       }
 
       st.prism = {
-        p1X: 0.5, p1WidthScale: 1, p1WideTimer: 0, p1Spring: createSpring(),
-        p2X: 0.5, p2WidthScale: 1, p2WideTimer: 0, p2Spring: createSpring(),
+        p1X: 0.5, p1WidthScale: 1, p1WideTimer: 0, p1ShrinkTimer: 0, p1PierceTimer: 0, p1Spring: createSpring(),
+        p2X: 0.5, p2WidthScale: 1, p2WideTimer: 0, p2ShrinkTimer: 0, p2PierceTimer: 0, p2Spring: createSpring(),
         balls: [
           { owner: 0, x: 0.5, y: 0.26, vx: 0.22 * prog.speedScale, vy: 0.5 * prog.speedScale, trail: [], spring: createSpring() },
           { owner: 1, x: 0.5, y: 0.74, vx: -0.22 * prog.speedScale, vy: -0.5 * prog.speedScale, trail: [], spring: createSpring() }
@@ -3376,11 +4273,13 @@ button { font-family: inherit; color: inherit; }
       };
     }
 
-    // 4. LASER MIRROR
+    // 4. LASER MIRROR (With Dynamic Mirror Width & Beam Overcharge Upgrades!)
     function resetLaser() {
+      unlockRoundHud();
+      const sideX = Math.random() < 0.5 ? 0.25 : 0.75;
       st.laser = {
-        p1X: 0.5, p1Angle: 0, p1Spring: createSpring(),
-        p2X: 0.5, p2Angle: 0, p2Spring: createSpring(),
+        p1X: 0.5, p1Angle: 0, p1Scale: 1, p1WideT: 0, p1ShrinkT: 0, p1Spring: createSpring(),
+        p2X: 0.5, p2Angle: 0, p2Scale: 1, p2WideT: 0, p2ShrinkT: 0, p2Spring: createSpring(),
         p1Nodes: [1, 1, 1],
         p2Nodes: [1, 1, 1],
         pillars: [
@@ -3389,12 +4288,19 @@ button { font-family: inherit; color: inherit; }
         ],
         beamSegments: [],
         emitterAngle: (Math.random() < 0.5 ? -1 : 1) * (Math.PI * 0.5 + (Math.random() - 0.5) * 0.42),
+        lastReflector: 0,
+        overchargeT: 0,
+        pickups: [
+          { x: sideX, y: 0.34, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 12.0 }
+        ],
+        pickupTimer: 3.8,
         humCooldown: 0
       };
     }
 
     // 5. LIQUID BOCCE (2P, 3P, 4P Simultaneous!)
     function resetBocce() {
+      unlockRoundHud();
       const count = getPlayerCount();
       st.bocce = {
         count,
@@ -3407,14 +4313,18 @@ button { font-family: inherit; color: inherit; }
       };
     }
 
-    // 6. PORTAL RICOCHET
+    // 6. PORTAL RICOCHET (With Dynamic Wall Length & Speed Upgrades!)
     function resetPortal(dirY) {
+      unlockRoundHud();
       const prog = getProgression();
       st.rallyHits = 0;
+      const sideX = Math.random() < 0.5 ? 0.3 : 0.7;
       st.portal = {
         walls: [],
         p1Drag: null,
         p2Drag: null,
+        p1LenScale: 1, p1LongT: 0, p1ShortT: 0,
+        p2LenScale: 1, p2LongT: 0, p2ShortT: 0,
         portals: [
           { x: 0.24, y: 0.44, slot: 0, pulse: 0 },
           { x: 0.76, y: 0.58, slot: 1, pulse: 0 }
@@ -3423,15 +4333,21 @@ button { font-family: inherit; color: inherit; }
           x: 0.5, y: 0.52,
           vx: (Math.random() - 0.5) * 0.26 * prog.speedScale,
           vy: dirY * 0.46 * prog.speedScale,
+          lastTouch: -1,
           warpCooldown: 0, trail: [], spring: createSpring()
         },
+        pickups: [
+          { x: sideX, y: 0.52, kind: Math.random() < 0.5 ? 'long' : 'short', life: 12.0 }
+        ],
+        pickupTimer: 3.8,
         servePause: 0.4,
         aiTimer: 0.7
       };
     }
 
-    // 7. ORBIT CHASE (2P, 3P, 4P Simultaneous Multi-Satellite Tag!)
+    // 7. ORBIT CHASE (2P, 3P, 4P Simultaneous + Track Upgrade Cores!)
     function resetOrbit() {
+      unlockRoundHud();
       const count = getPlayerCount();
       const sats = [];
       for (let i = 0; i < count; i++) {
@@ -3441,6 +4357,8 @@ button { font-family: inherit; color: inherit; }
           outer: i % 2 === 1,
           hold: false,
           pearls: [true, true, true],
+          turboT: 0,
+          slowT: 0,
           alive: true,
           trail: [],
           spring: createSpring()
@@ -3448,6 +4366,10 @@ button { font-family: inherit; color: inherit; }
       }
       st.orbit = {
         sats,
+        pickups: [
+          { angle: Math.PI * 0.5, outer: true, kind: 'turbo', life: 11.0 }
+        ],
+        pickupTimer: 3.6,
         hitCooldown: 0.55,
         aiTimer: 0.5
       };
@@ -3455,6 +4377,7 @@ button { font-family: inherit; color: inherit; }
 
     // 8. QUICK DRAW (2P, 3P, 4P Simultaneous Reflex Standoff!)
     function resetQuickDraw() {
+      unlockRoundHud();
       const count = getPlayerCount();
       st.quickdraw = {
         count,
@@ -3474,6 +4397,7 @@ button { font-family: inherit; color: inherit; }
 
     // 9. TUG OF TAP / CORE PULL (2P Tug OR 3P/4P Radial King of the Core!)
     function resetTug() {
+      unlockRoundHud();
       const count = getPlayerCount();
       const anchors = count === 2
         ? [{ x: 0.5, y: 0.16 }, { x: 0.5, y: 0.84 }]
@@ -3605,6 +4529,63 @@ button { font-family: inherit; color: inherit; }
       }
     }
 
+    function emitGuestInput(payload) {
+      if (hooks.onNetInput) hooks.onNetInput(payload);
+    }
+
+    function applySlotActionDown(slot, pointerId, nx, ny) {
+      if (st.gameId === 'pong') movePong(slot, nx, ny);
+      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
+      else if (st.gameId === 'prism') movePrism(slot, nx);
+      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
+      else if (st.gameId === 'bocce') startBocceDrag(slot, pointerId, nx, ny);
+      else if (st.gameId === 'portal') startPortalDrag(slot, pointerId, nx, ny);
+      else if (st.gameId === 'orbit' || st.gameId === 'quickdraw' || st.gameId === 'tug') {
+        triggerSlotTap(slot);
+      }
+    }
+
+    function applySlotActionMove(slot, pointerId, nx, ny) {
+      if (st.gameId === 'pong') movePong(slot, nx, ny);
+      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
+      else if (st.gameId === 'prism') movePrism(slot, nx);
+      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
+      else if (st.gameId === 'bocce' && st.bocce) {
+        const dr = st.bocce.drags[slot];
+        if (dr && dr.pointerId === pointerId) { dr.cx = nx; dr.cy = ny; }
+      } else if (st.gameId === 'portal' && st.portal) {
+        const clampedY = slot === 0 ? Math.max(0.11, Math.min(0.46, ny)) : Math.max(0.56, Math.min(0.92, ny));
+        if (slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === pointerId) {
+          st.portal.p1Drag.x2 = nx; st.portal.p1Drag.y2 = clampedY;
+        }
+        if (slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === pointerId) {
+          st.portal.p2Drag.x2 = nx; st.portal.p2Drag.y2 = clampedY;
+        }
+      }
+    }
+
+    function applySlotActionUp(slot, pointerId) {
+      if (st.gameId === 'bocce' && st.bocce) {
+        const dr = st.bocce.drags[slot];
+        if (dr && dr.pointerId === pointerId) {
+          launchBocceStone(slot, dr);
+          st.bocce.drags[slot] = null;
+        }
+      } else if (st.gameId === 'portal' && st.portal) {
+        if (slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === pointerId) {
+          commitPortalWall(0, st.portal.p1Drag);
+          st.portal.p1Drag = null;
+        }
+        if (slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === pointerId) {
+          commitPortalWall(1, st.portal.p2Drag);
+          st.portal.p2Drag = null;
+        }
+      } else if (st.gameId === 'orbit' && st.orbit) {
+        const sat = st.orbit.sats[slot];
+        if (sat) sat.hold = false;
+      }
+    }
+
     function onPointerDown(e) {
       if (!st.active || st.paused || st.matchOver) return;
       e.preventDefault();
@@ -3615,22 +4596,19 @@ button { font-family: inherit; color: inherit; }
       const ny = e.clientY / view.h;
       const count = getPlayerCount();
 
-      let slot = st.gameId === 'pong'
-        ? pongZoneForPoint(nx, ny, count)
-        : zoneForPoint(nx, ny, count);
+      let slot;
+      if (st.netMode === 'guest') slot = st.localSlot;
+      else if (st.netMode === 'host') slot = 0;
+      else slot = st.gameId === 'pong' ? pongZoneForPoint(nx, ny, count) : zoneForPoint(nx, ny, count);
 
       if (st.aiEnabled && slot === 1) return;
       st.pointers.set(e.pointerId, { slot, nx, ny });
 
-      if (st.gameId === 'pong') movePong(slot, nx, ny);
-      else if (st.gameId === 'hockey') moveHockey(slot, nx, ny);
-      else if (st.gameId === 'prism') movePrism(slot, nx);
-      else if (st.gameId === 'laser') moveLaser(slot, nx, ny);
-      else if (st.gameId === 'bocce') startBocceDrag(slot, e.pointerId, nx, ny);
-      else if (st.gameId === 'portal') startPortalDrag(slot, e.pointerId, nx, ny);
-      else if (st.gameId === 'orbit' || st.gameId === 'quickdraw' || st.gameId === 'tug') {
-        triggerSlotTap(slot);
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'down', nx, ny });
+        return;
       }
+      applySlotActionDown(slot, e.pointerId, nx, ny);
     }
 
     function onPointerMove(e) {
@@ -3641,22 +4619,11 @@ button { font-family: inherit; color: inherit; }
       ptr.nx = nx;
       ptr.ny = ny;
 
-      if (st.gameId === 'pong') movePong(ptr.slot, nx, ny);
-      else if (st.gameId === 'hockey') moveHockey(ptr.slot, nx, ny);
-      else if (st.gameId === 'prism') movePrism(ptr.slot, nx);
-      else if (st.gameId === 'laser') moveLaser(ptr.slot, nx, ny);
-      else if (st.gameId === 'bocce') {
-        const dr = st.bocce.drags[ptr.slot];
-        if (dr && dr.pointerId === e.pointerId) { dr.cx = nx; dr.cy = ny; }
-      } else if (st.gameId === 'portal') {
-        const clampedY = ptr.slot === 0 ? Math.max(0.11, Math.min(0.46, ny)) : Math.max(0.56, Math.min(0.92, ny));
-        if (ptr.slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === e.pointerId) {
-          st.portal.p1Drag.x2 = nx; st.portal.p1Drag.y2 = clampedY;
-        }
-        if (ptr.slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === e.pointerId) {
-          st.portal.p2Drag.x2 = nx; st.portal.p2Drag.y2 = clampedY;
-        }
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'move', nx, ny });
+        return;
       }
+      applySlotActionMove(ptr.slot, e.pointerId, nx, ny);
     }
 
     function onPointerEnd(e) {
@@ -3664,25 +4631,11 @@ button { font-family: inherit; color: inherit; }
       if (!ptr) return;
       st.pointers.delete(e.pointerId);
 
-      if (st.gameId === 'bocce' && st.bocce) {
-        const dr = st.bocce.drags[ptr.slot];
-        if (dr && dr.pointerId === e.pointerId) {
-          launchBocceStone(ptr.slot, dr);
-          st.bocce.drags[ptr.slot] = null;
-        }
-      } else if (st.gameId === 'portal' && st.portal) {
-        if (ptr.slot === 0 && st.portal.p1Drag && st.portal.p1Drag.pointerId === e.pointerId) {
-          commitPortalWall(0, st.portal.p1Drag);
-          st.portal.p1Drag = null;
-        }
-        if (ptr.slot === 1 && st.portal.p2Drag && st.portal.p2Drag.pointerId === e.pointerId) {
-          commitPortalWall(1, st.portal.p2Drag);
-          st.portal.p2Drag = null;
-        }
-      } else if (st.gameId === 'orbit' && st.orbit) {
-        const sat = st.orbit.sats[ptr.slot];
-        if (sat) sat.hold = false;
+      if (st.netMode === 'guest') {
+        emitGuestInput({ a: 'up' });
+        return;
       }
+      applySlotActionUp(ptr.slot, e.pointerId);
     }
 
     canvas.addEventListener('pointerdown', onPointerDown);
@@ -3694,22 +4647,31 @@ button { font-family: inherit; color: inherit; }
       if (!st.active || st.paused || st.matchOver) return;
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
       const k = e.key.toLowerCase();
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) {
-        e.preventDefault();
-      }
+      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
       const isFresh = !st.keys.has(k);
       st.keys.add(k);
       st.hintAlpha = Math.max(0, st.hintAlpha - 0.4);
 
       if (isFresh) {
-        // Multi-player action keys:
-        // P1: q, w, space  | P2: p, arrowup, enter | P3: z, i | P4: m, 8
+        if (st.netMode === 'guest') {
+          if (['q', 'w', ' ', 'enter', 'arrowup', 'p', 'z', 'm'].includes(k)) {
+            emitGuestInput({ a: st.gameId === 'bocce' ? 'quickBocce' : 'tap' });
+          }
+          return;
+        }
+        if (st.netMode === 'host') {
+          if (['q', 'w', ' ', 'enter', 'arrowup'].includes(k)) {
+            if (st.gameId === 'bocce') quickLaunchBocce(0);
+            else triggerSlotTap(0);
+          }
+          return;
+        }
+        // Offline local multi-player keys
         if (k === 'q' || k === 'w' || k === ' ') triggerSlotTap(0);
         if (k === 'p' || k === 'arrowup' || k === 'enter') triggerSlotTap(1);
         if (k === 'z' || k === 'i') triggerSlotTap(2);
         if (k === 'm' || k === '8') triggerSlotTap(3);
 
-        // Quick Bocce keyboard launch
         if (st.gameId === 'bocce' && st.bocce) {
           if (k === 'w' || k === 'q') quickLaunchBocce(0);
           if (!st.aiEnabled && (k === 'arrowup' || k === 'p')) quickLaunchBocce(1);
@@ -3722,7 +4684,17 @@ button { font-family: inherit; color: inherit; }
     function onKeyUp(e) {
       const k = e.key.toLowerCase();
       st.keys.delete(k);
+      if (st.netMode === 'guest') {
+        if (st.gameId === 'orbit' && ['q', 'w', ' ', 'enter', 'arrowup', 'p', 'z', 'm'].includes(k)) {
+          emitGuestInput({ a: 'release' });
+        }
+        return;
+      }
       if (st.gameId === 'orbit' && st.orbit) {
+        if (st.netMode === 'host') {
+          if (['q', 'w', ' ', 'enter', 'arrowup'].includes(k) && st.orbit.sats[0]) st.orbit.sats[0].hold = false;
+          return;
+        }
         if (k === 'q' || k === 'w' || k === ' ') if (st.orbit.sats[0]) st.orbit.sats[0].hold = false;
         if (k === 'p' || k === 'arrowup' || k === 'enter') if (st.orbit.sats[1]) st.orbit.sats[1].hold = false;
         if (k === 'z' || k === 'i') if (st.orbit.sats[2]) st.orbit.sats[2].hold = false;
@@ -3850,8 +4822,13 @@ button { font-family: inherit; color: inherit; }
       const pt = st.portal;
       if (!pt) return;
       if (Math.hypot(drag.x2 - drag.x1, drag.y2 - drag.y1) < 0.04) return;
+      const scale = slot === 0 ? (pt.p1LenScale || 1) : (pt.p2LenScale || 1);
+      const mx = (drag.x1 + drag.x2) * 0.5, my = (drag.y1 + drag.y2) * 0.5;
+      const hx = (drag.x2 - drag.x1) * 0.5 * scale;
+      const hy = (drag.y2 - drag.y1) * 0.5 * scale;
+      const life = scale > 1.1 ? 2.8 : (scale < 0.85 ? 1.25 : 1.7);
       pt.walls = pt.walls.filter((w) => w.slot !== slot);
-      pt.walls.push({ slot, x1: drag.x1, y1: drag.y1, x2: drag.x2, y2: drag.y2, life: 1.7 });
+      pt.walls.push({ slot, x1: mx - hx, y1: my - hy, x2: mx + hx, y2: my + hy, life });
       global.WhyntAudio.glassClink(1.15);
     }
 
@@ -3893,6 +4870,19 @@ button { font-family: inherit; color: inherit; }
       if (st.shakeTime > 0) st.shakeTime = Math.max(0, st.shakeTime - dt);
       if (st.hitstop > 0) { st.hitstop = Math.max(0, st.hitstop - dt); return; }
       if (!st.active || st.paused || st.matchOver) return;
+
+      if (st.netMode === 'guest') {
+        // Forward continuous keyboard steering for Pong/Hockey/Prism/Laser to Host
+        let dx = 0, dy = 0;
+        if (st.keys.has('a') || st.keys.has('arrowleft')) dx -= 1;
+        if (st.keys.has('d') || st.keys.has('arrowright')) dx += 1;
+        if (st.keys.has('w') || st.keys.has('arrowup')) dy -= 1;
+        if (st.keys.has('s') || st.keys.has('arrowdown')) dy += 1;
+        if (dx !== 0 || dy !== 0) {
+          emitGuestInput({ a: 'keyMove', dx, dy });
+        }
+        return;
+      }
 
       stepRoundTimer(dt);
       applyKeyboardContinuous(dt);
@@ -4062,14 +5052,38 @@ button { font-family: inherit; color: inherit; }
       }
     }
 
-    /* --- 1. GLASS PONG (2P Classic + 3P/4P Quad-Wall) --- */
+    /* --- 1. GLASS PONG (2P Classic + 3P/4P Quad-Wall + Mid-Game Upgrades!) --- */
     function stepPong(dt) {
       const pg = st.pong;
       const prog = getProgression();
-      pg.p.forEach((p) => updateSpring(p.spring, dt));
+      pg.p.forEach((p) => {
+        updateSpring(p.spring, dt);
+        if (p.wideT > 0) p.wideT = Math.max(0, p.wideT - dt);
+        if (p.shrinkT > 0) p.shrinkT = Math.max(0, p.shrinkT - dt);
+        const targetSc = p.wideT > 0 ? 1.56 : (p.shrinkT > 0 ? 0.62 : 1.0);
+        p.scale = (p.scale || 1) + (targetSc - (p.scale || 1)) * Math.min(1, dt * 10);
+      });
       updateSpring(pg.ball.spring, dt);
 
       if (pg.servePause > 0) { pg.servePause -= dt; return; }
+
+      // Spawn floating mid-arena upgrade orbs (WIDE, SHRINK FOE, SHIELD, TURBO)
+      pg.pickupTimer = (pg.pickupTimer ?? 3.5) - dt;
+      if (pg.pickupTimer <= 0 && pg.pickups.length < 2) {
+        const pool = ['wide', 'shrink', 'shield', 'turbo'];
+        const kind = pool[Math.floor(Math.random() * pool.length)];
+        pg.pickups.push({
+          x: 0.24 + Math.random() * 0.52,
+          y: 0.34 + Math.random() * 0.32,
+          kind,
+          life: 11.0
+        });
+        pg.pickupTimer = 4.6 + Math.random() * 2.2;
+      }
+      for (let i = pg.pickups.length - 1; i >= 0; i--) {
+        pg.pickups[i].life -= dt;
+        if (pg.pickups[i].life <= 0) pg.pickups.splice(i, 1);
+      }
 
       if (st.aiEnabled && !pg.quad) {
         const prev = pg.p[1].pos;
@@ -4084,7 +5098,11 @@ button { font-family: inherit; color: inherit; }
 
       const subSteps = 4;
       const subDt = dt / subSteps;
-      const padHalf = 0.135 * prog.paddleScale;
+      const baseHalf = 0.135 * prog.paddleScale;
+      const p0Half = baseHalf * (pg.p[0].scale || 1);
+      const p1Half = baseHalf * (pg.p[1].scale || 1);
+      const p2Half = baseHalf * (pg.p[2].scale || 1);
+      const p3Half = baseHalf * (pg.p[3].scale || 1);
 
       for (let s = 0; s < subSteps; s++) {
         b.vx += b.spin * subDt * 0.65;
@@ -4094,11 +5112,49 @@ button { font-family: inherit; color: inherit; }
         b.x += b.vx * subDt;
         b.y += b.vy * subDt;
 
+        // Pickup orb collection by ball
+        for (let pi = pg.pickups.length - 1; pi >= 0; pi--) {
+          const pk = pg.pickups[pi];
+          if (Math.hypot(b.x - pk.x, b.y - pk.y) < 0.052) {
+            const owner = b.lastTouch >= 0 ? b.lastTouch : (b.vy > 0 ? 0 : 1);
+            const ownerName = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'wide') {
+              pg.p[owner].wideT = 8.5;
+              pg.p[owner].shrinkT = 0;
+              impulseSpring(pg.p[owner].spring, 2.2, -1.2);
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${ownerName}: WIDE BOARD!`, owner, 1.05);
+            } else if (pk.kind === 'shrink') {
+              for (let k = 0; k < pg.count; k++) {
+                if (k !== owner) {
+                  pg.p[k].shrinkT = 7.5;
+                  pg.p[k].wideT = 0;
+                  impulseSpring(pg.p[k].spring, -1.8, 1.6);
+                }
+              }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHRUNK!', owner, 1.05);
+            } else if (pk.kind === 'shield') {
+              pg.p[owner].shield = true;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${ownerName}: SHIELD!`, owner, 1.05);
+            } else if (pk.kind === 'turbo') {
+              b.charged = true;
+              b.vx = Math.max(-1.4, Math.min(1.4, b.vx * 1.24));
+              b.vy = Math.max(-1.65, Math.min(1.65, b.vy * 1.26));
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, 'TURBO ORB!', 3, 1.1);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            pg.pickups.splice(pi, 1);
+          }
+        }
+
         // Top paddle (P0)
-        if (b.vy < 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= padHalf) {
+        if (b.vy < 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= p0Half) {
           b.y = pg.p[0].depth + 0.026;
           registerRallyHit();
-          const hit = (b.x - pg.p[0].pos) / padHalf;
+          const hit = (b.x - pg.p[0].pos) / p0Half;
           const isSmash = pg.p[0].dvel > 0.6;
           b.charged = isSmash;
           b.lastTouch = 0;
@@ -4116,10 +5172,10 @@ button { font-family: inherit; color: inherit; }
         }
 
         // Bottom paddle (P1)
-        if (b.vy > 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= padHalf) {
+        if (b.vy > 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= p1Half) {
           b.y = pg.p[1].depth - 0.026;
           registerRallyHit();
-          const hit = (b.x - pg.p[1].pos) / padHalf;
+          const hit = (b.x - pg.p[1].pos) / p1Half;
           const isSmash = pg.p[1].dvel < -0.6;
           b.charged = isSmash;
           b.lastTouch = 1;
@@ -4137,10 +5193,10 @@ button { font-family: inherit; color: inherit; }
         }
 
         // Left wall or P2 paddle (3P/4P)
-        if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= padHalf) {
+        if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= p2Half) {
           b.x = pg.p[2].depth + 0.028;
           b.vx = Math.min(1.45, Math.abs(b.vx) * 1.06);
-          b.vy = ((b.y - pg.p[2].pos) / padHalf) * 0.72;
+          b.vy = ((b.y - pg.p[2].pos) / p2Half) * 0.72;
           b.lastTouch = 2;
           registerRallyHit();
           impulseSpring(pg.p[2].spring, -2.4, 1.8);
@@ -4149,10 +5205,10 @@ button { font-family: inherit; color: inherit; }
         }
 
         // Right wall or P3 paddle (4P)
-        if (pg.count >= 4 && b.vx > 0 && Math.abs(b.x - pg.p[3].depth) <= 0.028 && Math.abs(b.y - pg.p[3].pos) <= padHalf) {
+        if (pg.count >= 4 && b.vx > 0 && Math.abs(b.x - pg.p[3].depth) <= 0.028 && Math.abs(b.y - pg.p[3].pos) <= p3Half) {
           b.x = pg.p[3].depth - 0.028;
           b.vx = -Math.min(1.45, Math.abs(b.vx) * 1.06);
-          b.vy = ((b.y - pg.p[3].pos) / padHalf) * 0.72;
+          b.vy = ((b.y - pg.p[3].pos) / p3Half) * 0.72;
           b.lastTouch = 3;
           registerRallyHit();
           impulseSpring(pg.p[3].spring, -2.4, 1.8);
@@ -4160,7 +5216,7 @@ button { font-family: inherit; color: inherit; }
           emitGlassImpact(b.x, b.y, 3, 12, false);
         }
 
-        // Arena boundary walls / goals
+        // Arena boundary walls / goals (check Shield save first!)
         const awardQuadScorer = (missedSlot) => {
           let scorer = b.lastTouch >= 0 && b.lastTouch !== missedSlot ? b.lastTouch : ((missedSlot + 1) % pg.count);
           triggerTactile(10, 0.045, 26);
@@ -4170,16 +5226,32 @@ button { font-family: inherit; color: inherit; }
         };
 
         if (b.x < 0.055) {
-          if (pg.quad) { awardQuadScorer(2); return; }
+          if (pg.quad) {
+            if (pg.p[2].shield) {
+              pg.p[2].shield = false; b.x = 0.07; b.vx = Math.abs(b.vx); b.lastTouch = 2;
+              global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 2, 18, true); spawnPopup(0.14, b.y, 'SHIELD SAVE!', 2, 1.0); continue;
+            }
+            awardQuadScorer(2); return;
+          }
           b.x = 0.055; b.vx = Math.abs(b.vx);
           global.WhyntAudio.glassClink(0.75); emitGlassImpact(b.x, b.y, 0, 7, false);
         } else if (b.x > 0.945) {
-          if (pg.count >= 4) { awardQuadScorer(3); return; }
+          if (pg.count >= 4) {
+            if (pg.p[3].shield) {
+              pg.p[3].shield = false; b.x = 0.93; b.vx = -Math.abs(b.vx); b.lastTouch = 3;
+              global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 3, 18, true); spawnPopup(0.86, b.y, 'SHIELD SAVE!', 3, 1.0); continue;
+            }
+            awardQuadScorer(3); return;
+          }
           b.x = 0.945; b.vx = -Math.abs(b.vx);
           global.WhyntAudio.glassClink(0.75); emitGlassImpact(b.x, b.y, 1, 7, false);
         }
 
         if (b.y < 0.06) {
+          if (pg.p[0].shield) {
+            pg.p[0].shield = false; b.y = 0.08; b.vy = Math.abs(b.vy); b.lastTouch = 0;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.08, 0, 18, true); spawnPopup(b.x, 0.14, 'SHIELD SAVE!', 0, 1.0); continue;
+          }
           if (pg.quad) { awardQuadScorer(0); return; }
           triggerTactile(10, 0.045, 26);
           emitGlassImpact(b.x, 0.07, 1, 22, true);
@@ -4187,6 +5259,10 @@ button { font-family: inherit; color: inherit; }
           if (!st.matchOver) resetPong(-1);
           return;
         } else if (b.y > 0.955) {
+          if (pg.p[1].shield) {
+            pg.p[1].shield = false; b.y = 0.935; b.vy = -Math.abs(b.vy); b.lastTouch = 1;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.935, 1, 18, true); spawnPopup(b.x, 0.87, 'SHIELD SAVE!', 1, 1.0); continue;
+          }
           if (pg.quad) { awardQuadScorer(1); return; }
           triggerTactile(10, 0.045, 26);
           emitGlassImpact(b.x, 0.94, 0, 22, true);
@@ -4200,12 +5276,40 @@ button { font-family: inherit; color: inherit; }
       pg.p.forEach((p) => { p.vel *= 0.8; p.dvel *= 0.8; });
     }
 
-    /* --- 2. AIR HOCKEY --- */
+    /* --- 2. AIR HOCKEY (Dynamic Mallet & Goal Gate Upgrades!) --- */
     function stepHockey(dt) {
       const hk = st.hockey;
       const prog = getProgression();
       updateSpring(hk.p1.spring, dt); updateSpring(hk.p2.spring, dt); updateSpring(hk.puck.spring, dt);
+
+      [hk.p1, hk.p2].forEach((m) => {
+        if (m.bigT > 0) m.bigT = Math.max(0, m.bigT - dt);
+        if (m.miniT > 0) m.miniT = Math.max(0, m.miniT - dt);
+        if (m.gateNarrowT > 0) m.gateNarrowT = Math.max(0, m.gateNarrowT - dt);
+        if (m.gateWideT > 0) m.gateWideT = Math.max(0, m.gateWideT - dt);
+        const tR = m.bigT > 0 ? 1.42 : (m.miniT > 0 ? 0.68 : 1.0);
+        const tG = m.gateNarrowT > 0 ? 0.62 : (m.gateWideT > 0 ? 1.4 : 1.0);
+        m.rScale = (m.rScale || 1) + (tR - (m.rScale || 1)) * Math.min(1, dt * 10);
+        m.goalScale = (m.goalScale || 1) + (tG - (m.goalScale || 1)) * Math.min(1, dt * 9);
+      });
+
       if (hk.servePause > 0) { hk.servePause -= dt; return; }
+
+      hk.pickupTimer = (hk.pickupTimer ?? 3.6) - dt;
+      if (hk.pickupTimer <= 0 && hk.pickups.length < 2) {
+        const pool = ['big', 'mini', 'narrow', 'widenFoe'];
+        hk.pickups.push({
+          x: 0.24 + Math.random() * 0.52,
+          y: 0.34 + Math.random() * 0.34,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        hk.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = hk.pickups.length - 1; i >= 0; i--) {
+        hk.pickups[i].life -= dt;
+        if (hk.pickups[i].life <= 0) hk.pickups.splice(i, 1);
+      }
 
       if (st.aiEnabled) {
         const spd = prog.aiReact;
@@ -4218,24 +5322,54 @@ button { font-family: inherit; color: inherit; }
       }
 
       const pk = hk.puck;
-      pk.trail.push({ x: pk.x, y: pk.y, charged: Math.hypot(pk.vx, pk.vy) > 1.0, slot: 0 });
+      pk.trail.push({ x: pk.x, y: pk.y, charged: Math.hypot(pk.vx, pk.vy) > 1.0, slot: Math.max(0, pk.lastTouch) });
       if (pk.trail.length > 11) pk.trail.shift();
 
       const subSteps = 4;
       const subDt = dt / subSteps;
       const aspect = view.w / view.h;
+      const g1Half = 0.18 * (hk.p1.goalScale || 1);
+      const g2Half = 0.18 * (hk.p2.goalScale || 1);
 
       for (let s = 0; s < subSteps; s++) {
         pk.x += pk.vx * subDt; pk.y += pk.vy * subDt;
         pk.vx *= Math.pow(0.994, subDt * 60);
         pk.vy *= Math.pow(0.994, subDt * 60);
 
+        for (let pi = hk.pickups.length - 1; pi >= 0; pi--) {
+          const orb = hk.pickups[pi];
+          if (Math.hypot((pk.x - orb.x) * aspect, pk.y - orb.y) < 0.075) {
+            const owner = pk.lastTouch >= 0 ? pk.lastTouch : (pk.vy > 0 ? 0 : 1);
+            const selfM = owner === 0 ? hk.p1 : hk.p2;
+            const foeM = owner === 0 ? hk.p2 : hk.p1;
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (orb.kind === 'big') {
+              selfM.bigT = 8.5; selfM.miniT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(orb.x, orb.y, `${name}: GIANT MALLET!`, owner, 1.05);
+            } else if (orb.kind === 'mini') {
+              foeM.miniT = 7.5; foeM.bigT = 0;
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(orb.x, orb.y, 'RIVAL MINI MALLET!', owner, 1.05);
+            } else if (orb.kind === 'narrow') {
+              selfM.gateNarrowT = 8.5; selfM.gateWideT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(orb.x, orb.y, `${name}: TINY GOAL!`, owner, 1.05);
+            } else if (orb.kind === 'widenFoe') {
+              foeM.gateWideT = 8.0; foeM.gateNarrowT = 0;
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(orb.x, orb.y, 'RIVAL WIDE GOAL!', owner, 1.05);
+            }
+            emitGlassImpact(orb.x, orb.y, owner, 14, false);
+            hk.pickups.splice(pi, 1);
+          }
+        }
+
         if (pk.x < 0.085) { pk.x = 0.085; pk.vx = Math.abs(pk.vx); global.WhyntAudio.glassClink(0.75); }
         else if (pk.x > 0.915) { pk.x = 0.915; pk.vx = -Math.abs(pk.vx); global.WhyntAudio.glassClink(0.75); }
 
-        const inGoal = pk.x > 0.32 && pk.x < 0.68;
         if (pk.y < 0.09) {
-          if (inGoal) {
+          if (Math.abs(pk.x - 0.5) < g1Half) {
             triggerTactile(10, 0.045, 26); emitGlassImpact(pk.x, 0.09, 1, 24, true);
             awardPoint(1, 'GOAL!');
             if (!st.matchOver) resetHockey(-1);
@@ -4243,7 +5377,7 @@ button { font-family: inherit; color: inherit; }
           }
           pk.y = 0.09; pk.vy = Math.abs(pk.vy); global.WhyntAudio.glassClink(0.75);
         } else if (pk.y > 0.93) {
-          if (inGoal) {
+          if (Math.abs(pk.x - 0.5) < g2Half) {
             triggerTactile(10, 0.045, 26); emitGlassImpact(pk.x, 0.93, 0, 24, true);
             awardPoint(0, 'GOAL!');
             if (!st.matchOver) resetHockey(1);
@@ -4256,11 +5390,12 @@ button { font-family: inherit; color: inherit; }
           const dx = (pk.x - m.x) * aspect;
           const dy = pk.y - m.y;
           const dist = Math.hypot(dx, dy);
-          const minD = 0.072;
+          const minD = 0.03 + 0.045 * (m.rScale || 1);
           if (dist < minD && dist > 0.0001) {
             const nx = dx / dist, ny = dy / dist;
             pk.x = m.x + (nx * minD) / aspect;
             pk.y = m.y + ny * minD;
+            pk.lastTouch = idx;
             const maxSpd = 1.28 + prog.level * 0.42;
             const spd = Math.min(maxSpd, Math.max(0.68 * prog.speedScale, Math.hypot(pk.vx, pk.vy) * 1.05 + Math.hypot(m.vx, m.vy) * 0.24));
             pk.vx = (nx * spd) / aspect; pk.vy = ny * spd;
@@ -4277,14 +5412,23 @@ button { font-family: inherit; color: inherit; }
       hk.p2.vx *= 0.72; hk.p2.vy *= 0.72;
     }
 
-    /* --- 3. PRISM BREAKER --- */
+    /* --- 3. PRISM BREAKER (Wide, Shrink Foe, Multi-Orb, Pierce!) --- */
     function stepPrism(dt) {
       const pr = st.prism;
       const prog = getProgression();
       updateSpring(pr.p1Spring, dt); updateSpring(pr.p2Spring, dt);
 
-      if (pr.p1WideTimer > 0) { pr.p1WideTimer = Math.max(0, pr.p1WideTimer - dt); pr.p1WidthScale = pr.p1WideTimer > 0 ? 1.42 : 1.0; }
-      if (pr.p2WideTimer > 0) { pr.p2WideTimer = Math.max(0, pr.p2WideTimer - dt); pr.p2WidthScale = pr.p2WideTimer > 0 ? 1.42 : 1.0; }
+      if (pr.p1WideTimer > 0) pr.p1WideTimer = Math.max(0, pr.p1WideTimer - dt);
+      if (pr.p1ShrinkTimer > 0) pr.p1ShrinkTimer = Math.max(0, pr.p1ShrinkTimer - dt);
+      if (pr.p1PierceTimer > 0) pr.p1PierceTimer = Math.max(0, pr.p1PierceTimer - dt);
+      if (pr.p2WideTimer > 0) pr.p2WideTimer = Math.max(0, pr.p2WideTimer - dt);
+      if (pr.p2ShrinkTimer > 0) pr.p2ShrinkTimer = Math.max(0, pr.p2ShrinkTimer - dt);
+      if (pr.p2PierceTimer > 0) pr.p2PierceTimer = Math.max(0, pr.p2PierceTimer - dt);
+
+      const t1 = pr.p1WideTimer > 0 ? 1.52 : (pr.p1ShrinkTimer > 0 ? 0.64 : 1.0);
+      const t2 = pr.p2WideTimer > 0 ? 1.52 : (pr.p2ShrinkTimer > 0 ? 0.64 : 1.0);
+      pr.p1WidthScale += (t1 - pr.p1WidthScale) * Math.min(1, dt * 10);
+      pr.p2WidthScale += (t2 - pr.p2WidthScale) * Math.min(1, dt * 10);
 
       if (st.aiEnabled && pr.balls.length > 0) {
         const lowest = pr.balls.reduce((best, b) => (b.y > best.y ? b : best), pr.balls[0]);
@@ -4295,10 +5439,10 @@ button { font-family: inherit; color: inherit; }
       for (let i = pr.droplets.length - 1; i >= 0; i--) {
         const d = pr.droplets[i];
         d.y += d.vy * dt;
-        if (d.vy < 0 && Math.abs(d.y - 0.14) < 0.032 && Math.abs(d.x - pr.p1X) < 0.15 * pr.p1WidthScale * prog.paddleScale) {
+        if (d.vy < 0 && Math.abs(d.y - 0.14) < 0.036 && Math.abs(d.x - pr.p1X) < 0.15 * pr.p1WidthScale * prog.paddleScale) {
           applyPrismDroplet(0, d.kind); pr.droplets.splice(i, 1); continue;
         }
-        if (d.vy > 0 && Math.abs(d.y - 0.88) < 0.032 && Math.abs(d.x - pr.p2X) < 0.15 * pr.p2WidthScale * prog.paddleScale) {
+        if (d.vy > 0 && Math.abs(d.y - 0.88) < 0.036 && Math.abs(d.x - pr.p2X) < 0.15 * pr.p2WidthScale * prog.paddleScale) {
           applyPrismDroplet(1, d.kind); pr.droplets.splice(i, 1); continue;
         }
         if (d.y < 0 || d.y > 1) pr.droplets.splice(i, 1);
@@ -4309,7 +5453,8 @@ button { font-family: inherit; color: inherit; }
 
       for (const b of pr.balls) {
         updateSpring(b.spring, dt);
-        b.trail.push({ x: b.x, y: b.y, charged: false, slot: b.owner });
+        const piercing = (b.owner === 0 && pr.p1PierceTimer > 0) || (b.owner === 1 && pr.p2PierceTimer > 0);
+        b.trail.push({ x: b.x, y: b.y, charged: piercing, slot: b.owner });
         if (b.trail.length > 9) b.trail.shift();
         b.x += b.vx * dt; b.y += b.vy * dt;
 
@@ -4328,16 +5473,18 @@ button { font-family: inherit; color: inherit; }
         for (const blk of pr.blocks) {
           if (!blk.alive) continue;
           if (b.x > blk.x - 0.014 && b.x < blk.x + blk.w + 0.014 && b.y > blk.y - 0.014 && b.y < blk.y + blk.h + 0.014) {
-            blk.alive = false; b.vy = -b.vy;
+            blk.alive = false;
+            if (!piercing) b.vy = -b.vy;
             global.WhyntAudio.crystalShatter();
             emitGlassImpact(blk.x + blk.w * 0.5, blk.y + blk.h * 0.5, blk.slot, 12, true);
-            if (Math.random() < 0.34) {
+            if (Math.random() < 0.48) {
+              const kinds = ['wide', 'shrink', 'multi', 'pierce'];
               pr.droplets.push({
                 x: blk.x + blk.w * 0.5, y: blk.y + blk.h * 0.5,
-                vy: b.owner === 0 ? -0.34 : 0.34, kind: Math.random() < 0.5 ? 'multi' : 'wide'
+                vy: b.owner === 0 ? -0.32 : 0.32, kind: kinds[Math.floor(Math.random() * kinds.length)]
               });
             }
-            break;
+            if (!piercing) break;
           }
         }
 
@@ -4369,18 +5516,31 @@ button { font-family: inherit; color: inherit; }
 
     function applyPrismDroplet(slot, kind) {
       const pr = st.prism;
-      global.WhyntAudio.stageEscalate();
+      const x = slot === 0 ? pr.p1X : pr.p2X;
+      const y = slot === 0 ? 0.18 : 0.84;
       if (kind === 'wide') {
-        if (slot === 0) pr.p1WideTimer = 7.0; else pr.p2WideTimer = 7.0;
-        spawnPopup(slot === 0 ? pr.p1X : pr.p2X, slot === 0 ? 0.18 : 0.84, 'WIDE BAR!', slot, 0.95);
+        if (slot === 0) { pr.p1WideTimer = 8.5; pr.p1ShrinkTimer = 0; }
+        else { pr.p2WideTimer = 8.5; pr.p2ShrinkTimer = 0; }
+        global.WhyntAudio.powerUpGood();
+        spawnPopup(x, y, 'WIDE BAR!', slot, 1.0);
+      } else if (kind === 'shrink') {
+        if (slot === 0) { pr.p2ShrinkTimer = 7.5; pr.p2WideTimer = 0; }
+        else { pr.p1ShrinkTimer = 7.5; pr.p1WideTimer = 0; }
+        global.WhyntAudio.powerUpDebuff();
+        spawnPopup(x, y, 'RIVAL SHRUNK!', slot, 1.0);
+      } else if (kind === 'pierce') {
+        if (slot === 0) pr.p1PierceTimer = 6.0; else pr.p2PierceTimer = 6.0;
+        global.WhyntAudio.powerUpGood();
+        spawnPopup(x, y, 'PIERCE ORB!', 3, 1.0);
       } else if (kind === 'multi' && pr.balls.length < 4) {
         const ref = pr.balls[0];
         pr.balls.push({ owner: slot, x: ref.x, y: ref.y, vx: -ref.vx || 0.28, vy: slot === 0 ? 0.54 : -0.54, trail: [], spring: createSpring() });
+        global.WhyntAudio.stageEscalate();
         spawnPopup(ref.x, ref.y, 'MULTI-ORB!', slot, 1.0);
       }
     }
 
-    /* --- 4. LASER MIRROR --- */
+    /* --- 4. LASER MIRROR (With Dynamic Mirror Width & Beam Overcharge!) --- */
     function raySegmentIntersect(rx, ry, rdx, rdy, x1, y1, x2, y2) {
       const sx = x2 - x1, sy = y2 - y1;
       const denom = rdx * sy - rdy * sx;
@@ -4419,6 +5579,32 @@ button { font-family: inherit; color: inherit; }
       ls.p1Angle *= Math.pow(0.95, dt * 60);
       ls.p2Angle *= Math.pow(0.95, dt * 60);
 
+      if (ls.p1WideT > 0) ls.p1WideT = Math.max(0, ls.p1WideT - dt);
+      if (ls.p1ShrinkT > 0) ls.p1ShrinkT = Math.max(0, ls.p1ShrinkT - dt);
+      if (ls.p2WideT > 0) ls.p2WideT = Math.max(0, ls.p2WideT - dt);
+      if (ls.p2ShrinkT > 0) ls.p2ShrinkT = Math.max(0, ls.p2ShrinkT - dt);
+      if (ls.overchargeT > 0) ls.overchargeT = Math.max(0, ls.overchargeT - dt);
+      const t1 = ls.p1WideT > 0 ? 1.5 : (ls.p1ShrinkT > 0 ? 0.64 : 1.0);
+      const t2 = ls.p2WideT > 0 ? 1.5 : (ls.p2ShrinkT > 0 ? 0.64 : 1.0);
+      ls.p1Scale = (ls.p1Scale || 1) + (t1 - (ls.p1Scale || 1)) * Math.min(1, dt * 10);
+      ls.p2Scale = (ls.p2Scale || 1) + (t2 - (ls.p2Scale || 1)) * Math.min(1, dt * 10);
+
+      ls.pickupTimer = (ls.pickupTimer ?? 3.8) - dt;
+      if (ls.pickupTimer <= 0 && ls.pickups.length < 2) {
+        const pool = ['wide', 'shrink', 'overcharge'];
+        ls.pickups.push({
+          x: 0.22 + Math.random() * 0.56,
+          y: 0.28 + Math.random() * 0.44,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        ls.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = ls.pickups.length - 1; i >= 0; i--) {
+        ls.pickups[i].life -= dt;
+        if (ls.pickups[i].life <= 0) ls.pickups.splice(i, 1);
+      }
+
       const orbitSpd = (0.55 + prog.level * 0.45) * dt;
       ls.pillars.forEach((pl, idx) => {
         const dir = idx === 0 ? 1 : -1;
@@ -4441,17 +5627,18 @@ button { font-family: inherit; color: inherit; }
       }
 
       const aspect = view.w / view.h;
-      const padHalf = 0.145 * prog.paddleScale;
+      const p1Half = 0.145 * prog.paddleScale * (ls.p1Scale || 1);
+      const p2Half = 0.145 * prog.paddleScale * (ls.p2Scale || 1);
       const p1Cx = ls.p1X * aspect, p1Cy = 0.15;
-      const p1Dx = Math.cos(ls.p1Angle) * padHalf * aspect, p1Dy = Math.sin(ls.p1Angle) * padHalf * aspect;
+      const p1Dx = Math.cos(ls.p1Angle) * p1Half * aspect, p1Dy = Math.sin(ls.p1Angle) * p1Half * aspect;
       const p2Cx = ls.p2X * aspect, p2Cy = 0.875;
-      const p2Dx = Math.cos(ls.p2Angle) * padHalf * aspect, p2Dy = Math.sin(ls.p2Angle) * padHalf * aspect;
+      const p2Dx = Math.cos(ls.p2Angle) * p2Half * aspect, p2Dy = Math.sin(ls.p2Angle) * p2Half * aspect;
 
       const segments = [];
       let rx = 0.5 * aspect, ry = 0.51;
       let rdx = Math.cos(ls.emitterAngle), rdy = Math.sin(ls.emitterAngle);
       const nodeXs = [0.24, 0.5, 0.76];
-      const chargeRate = (0.72 + prog.level * 0.35) * dt;
+      const chargeRate = (0.72 + prog.level * 0.35) * (ls.overchargeT > 0 ? 1.8 : 1.0) * dt;
       let hittingNode = false;
 
       for (let bounce = 0; bounce < 7; bounce++) {
@@ -4469,6 +5656,34 @@ button { font-family: inherit; color: inherit; }
           if (res && (!best || res.t < best.t)) { best = res; hitTag = tag; }
         }
         if (!best) break;
+
+        // Check if this beam segment slices through an optic upgrade orb
+        for (let pi = ls.pickups.length - 1; pi >= 0; pi--) {
+          const pk = ls.pickups[pi];
+          const hitOrb = rayCircleIntersect(rx, ry, rdx, rdy, pk.x * aspect, pk.y, 0.045);
+          if (hitOrb && hitOrb.t < best.t) {
+            const owner = ls.lastReflector ?? 0;
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'wide') {
+              if (owner === 0) { ls.p1WideT = 8.5; ls.p1ShrinkT = 0; }
+              else { ls.p2WideT = 8.5; ls.p2ShrinkT = 0; }
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${name}: WIDE MIRROR!`, owner, 1.0);
+            } else if (pk.kind === 'shrink') {
+              if (owner === 0) { ls.p2ShrinkT = 7.5; ls.p2WideT = 0; }
+              else { ls.p1ShrinkT = 7.5; ls.p1WideT = 0; }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHORT MIRROR!', owner, 1.0);
+            } else if (pk.kind === 'overcharge') {
+              ls.overchargeT = 5.5;
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, '2× BEAM BURN!', 3, 1.05);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            ls.pickups.splice(pi, 1);
+          }
+        }
+
         segments.push({ x1: rx / aspect, y1: ry, x2: best.x / aspect, y2: best.y });
 
         if (hitTag === 'topGoal') {
@@ -4492,8 +5707,8 @@ button { font-family: inherit; color: inherit; }
           });
           break;
         } else {
-          if (hitTag === 'm1') { registerRallyHit(); ls.emitterAngle += 0.04 * dt; }
-          else if (hitTag === 'm2') { registerRallyHit(); ls.emitterAngle -= 0.04 * dt; }
+          if (hitTag === 'm1') { ls.lastReflector = 0; registerRallyHit(); ls.emitterAngle += 0.04 * dt; }
+          else if (hitTag === 'm2') { ls.lastReflector = 1; registerRallyHit(); ls.emitterAngle -= 0.04 * dt; }
           const dot = rdx * best.nx + rdy * best.ny;
           rdx -= 2 * dot * best.nx; rdy -= 2 * dot * best.ny;
           const nLen = Math.hypot(rdx, rdy) || 1;
@@ -4582,17 +5797,40 @@ button { font-family: inherit; color: inherit; }
       }
     }
 
-    /* --- 6. PORTAL RICOCHET --- */
+    /* --- 6. PORTAL RICOCHET (With Mid-Game Wall Length & Turbo Upgrades!) --- */
     function stepPortal(dt) {
       const pt = st.portal;
       const prog = getProgression();
       updateSpring(pt.orb.spring, dt);
+      if (pt.p1LongT > 0) pt.p1LongT = Math.max(0, pt.p1LongT - dt);
+      if (pt.p1ShortT > 0) pt.p1ShortT = Math.max(0, pt.p1ShortT - dt);
+      if (pt.p2LongT > 0) pt.p2LongT = Math.max(0, pt.p2LongT - dt);
+      if (pt.p2ShortT > 0) pt.p2ShortT = Math.max(0, pt.p2ShortT - dt);
+      pt.p1LenScale = pt.p1LongT > 0 ? 1.48 : (pt.p1ShortT > 0 ? 0.64 : 1.0);
+      pt.p2LenScale = pt.p2LongT > 0 ? 1.48 : (pt.p2ShortT > 0 ? 0.64 : 1.0);
+
       for (let i = pt.walls.length - 1; i >= 0; i--) {
         pt.walls[i].life -= dt;
         if (pt.walls[i].life <= 0) pt.walls.splice(i, 1);
       }
       pt.portals.forEach((p) => { if (p.pulse > 0) p.pulse = Math.max(0, p.pulse - dt * 2.5); });
       if (pt.servePause > 0) { pt.servePause -= dt; return; }
+
+      pt.pickupTimer = (pt.pickupTimer ?? 3.8) - dt;
+      if (pt.pickupTimer <= 0 && pt.pickups.length < 2) {
+        const pool = ['long', 'short', 'turbo'];
+        pt.pickups.push({
+          x: 0.28 + Math.random() * 0.44,
+          y: 0.34 + Math.random() * 0.34,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 11.0
+        });
+        pt.pickupTimer = 4.8 + Math.random() * 2.2;
+      }
+      for (let i = pt.pickups.length - 1; i >= 0; i--) {
+        pt.pickups[i].life -= dt;
+        if (pt.pickups[i].life <= 0) pt.pickups.splice(i, 1);
+      }
 
       const orb = pt.orb;
       if (orb.warpCooldown > 0) orb.warpCooldown = Math.max(0, orb.warpCooldown - dt);
@@ -4608,7 +5846,7 @@ button { font-family: inherit; color: inherit; }
         }
       }
 
-      orb.trail.push({ x: orb.x, y: orb.y, charged: Math.hypot(orb.vx, orb.vy) > 0.85, slot: 0 });
+      orb.trail.push({ x: orb.x, y: orb.y, charged: Math.hypot(orb.vx, orb.vy) > 0.85, slot: Math.max(0, orb.lastTouch) });
       if (orb.trail.length > 13) orb.trail.shift();
 
       const subSteps = 4;
@@ -4620,6 +5858,32 @@ button { font-family: inherit; color: inherit; }
         orb.x += orb.vx * subDt; orb.y += orb.vy * subDt;
         if (orb.x < 0.06) { orb.x = 0.06; orb.vx = Math.abs(orb.vx); global.WhyntAudio.glassClink(0.75); }
         if (orb.x > 0.94) { orb.x = 0.94; orb.vx = -Math.abs(orb.vx); global.WhyntAudio.glassClink(0.75); }
+
+        for (let pi = pt.pickups.length - 1; pi >= 0; pi--) {
+          const pk = pt.pickups[pi];
+          if (Math.hypot((orb.x - pk.x) * aspect, orb.y - pk.y) < 0.07) {
+            const owner = orb.lastTouch >= 0 ? orb.lastTouch : (orb.vy > 0 ? 0 : 1);
+            const name = st.roster[owner]?.name || `P${owner + 1}`;
+            if (pk.kind === 'long') {
+              if (owner === 0) { pt.p1LongT = 9.0; pt.p1ShortT = 0; }
+              else { pt.p2LongT = 9.0; pt.p2ShortT = 0; }
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(pk.x, pk.y, `${name}: LONG WALLS!`, owner, 1.0);
+            } else if (pk.kind === 'short') {
+              if (owner === 0) { pt.p2ShortT = 7.5; pt.p2LongT = 0; }
+              else { pt.p1ShortT = 7.5; pt.p1LongT = 0; }
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(pk.x, pk.y, 'RIVAL SHORT WALLS!', owner, 1.0);
+            } else if (pk.kind === 'turbo') {
+              orb.vx = Math.max(-1.4, Math.min(1.4, orb.vx * 1.25));
+              orb.vy = Math.max(-1.55, Math.min(1.55, orb.vy * 1.25));
+              global.WhyntAudio.powerSmash();
+              spawnPopup(pk.x, pk.y, 'HYPER ORB!', 3, 1.05);
+            }
+            emitGlassImpact(pk.x, pk.y, owner, 14, false);
+            pt.pickups.splice(pi, 1);
+          }
+        }
 
         for (let wi = pt.walls.length - 1; wi >= 0; wi--) {
           const w = pt.walls[wi];
@@ -4637,6 +5901,7 @@ button { font-family: inherit; color: inherit; }
             orb.vx = ((vxA - 2 * dot * nx) * 1.12) / aspect;
             orb.vy = (vyA - 2 * dot * ny) * 1.12;
             orb.x = (cx + nx * 0.03) / aspect; orb.y = cy + ny * 0.03;
+            orb.lastTouch = w.slot;
             registerRallyHit(); impulseSpring(orb.spring, 2.5, -2.5);
             global.WhyntAudio.glassClink(1.4); emitGlassImpact(orb.x, orb.y, w.slot, 12, false);
             pt.walls.splice(wi, 1);
@@ -4673,7 +5938,7 @@ button { font-family: inherit; color: inherit; }
       });
     }
 
-    /* --- 7. ORBIT CHASE (2P–4P Simultaneous + Gravity Reversal!) --- */
+    /* --- 7. ORBIT CHASE (2P–4P Simultaneous + Gravity Flip + Track Upgrades!) --- */
     function stepOrbit(dt) {
       const ob = st.orbit;
       const prog = getProgression();
@@ -4688,6 +5953,22 @@ button { font-family: inherit; color: inherit; }
         emitGlassImpact(0.5, 0.53, 3, 18, false);
         if (hooks.onDrama) hooks.onDrama('Gravity Flip • Orbit Reversed!');
         spawnPopup(0.5, 0.53, 'GRAVITY FLIP!', 3, 1.15);
+      }
+
+      ob.pickupTimer = (ob.pickupTimer ?? 3.6) - dt;
+      if (ob.pickupTimer <= 0 && ob.pickups.length < 2) {
+        const pool = ['turbo', 'heal', 'slowFoe'];
+        ob.pickups.push({
+          angle: Math.random() * Math.PI * 2,
+          outer: Math.random() < 0.5,
+          kind: pool[Math.floor(Math.random() * pool.length)],
+          life: 10.0
+        });
+        ob.pickupTimer = 4.6 + Math.random() * 2.0;
+      }
+      for (let i = ob.pickups.length - 1; i >= 0; i--) {
+        ob.pickups[i].life -= dt;
+        if (ob.pickups[i].life <= 0) ob.pickups.splice(i, 1);
       }
 
       if (st.aiEnabled && ob.sats[1] && ob.sats[1].alive) {
@@ -4707,13 +5988,52 @@ button { font-family: inherit; color: inherit; }
       ob.sats.forEach((sat) => {
         if (!sat.alive) return;
         updateSpring(sat.spring, dt);
-        const mult = (sat.outer ? 0.84 : 1.16) * (sat.hold ? 1.36 : 1.0);
+        if (sat.turboT > 0) sat.turboT = Math.max(0, sat.turboT - dt);
+        if (sat.slowT > 0) sat.slowT = Math.max(0, sat.slowT - dt);
+        const speedMod = sat.turboT > 0 ? 1.38 : (sat.slowT > 0 ? 0.72 : 1.0);
+        const mult = (sat.outer ? 0.84 : 1.16) * (sat.hold ? 1.36 : 1.0) * speedMod;
         sat.angle += baseAngVel * mult * dt;
         const rMult = sat.outer ? 1.32 : 0.76;
-        const sx = 0.5 + (Math.cos(sat.angle) * rBase * rMult) / view.w;
-        const sy = (centerY + Math.sin(sat.angle) * rBase * rMult) / view.h;
-        sat.trail.push({ x: sx, y: sy, charged: sat.hold, slot: sat.slot });
+        const px = view.w * 0.5 + Math.cos(sat.angle) * rBase * rMult;
+        const py = centerY + Math.sin(sat.angle) * rBase * rMult;
+        const sx = px / view.w;
+        const sy = py / view.h;
+        sat.trail.push({ x: sx, y: sy, charged: sat.hold || sat.turboT > 0, slot: sat.slot });
         if (sat.trail.length > 13) sat.trail.shift();
+
+        // Collect orbit track upgrades
+        for (let pi = ob.pickups.length - 1; pi >= 0; pi--) {
+          const pk = ob.pickups[pi];
+          const pR = pk.outer ? 1.32 : 0.76;
+          const pkx = view.w * 0.5 + Math.cos(pk.angle) * rBase * pR;
+          const pky = centerY + Math.sin(pk.angle) * rBase * pR;
+          if (Math.hypot(px - pkx, py - pky) < 28) {
+            const name = st.roster[sat.slot]?.name || `P${sat.slot + 1}`;
+            if (pk.kind === 'turbo') {
+              sat.turboT = 5.5; sat.slowT = 0;
+              global.WhyntAudio.powerUpGood();
+              spawnPopup(sx, sy, `${name}: TURBO!`, sat.slot, 1.0);
+            } else if (pk.kind === 'heal') {
+              const missingIdx = sat.pearls.indexOf(false);
+              if (missingIdx >= 0) {
+                sat.pearls[missingIdx] = true;
+                spawnPopup(sx, sy, `${name}: +1 PEARL!`, sat.slot, 1.0);
+              } else {
+                sat.turboT = 4.5;
+                spawnPopup(sx, sy, `${name}: OVERBOOST!`, sat.slot, 1.0);
+              }
+              global.WhyntAudio.powerUpGood();
+            } else if (pk.kind === 'slowFoe') {
+              ob.sats.forEach((other) => {
+                if (other.alive && other.slot !== sat.slot) { other.slowT = 4.8; other.turboT = 0; }
+              });
+              global.WhyntAudio.powerUpDebuff();
+              spawnPopup(sx, sy, 'RIVALS SLOWED!', sat.slot, 1.0);
+            }
+            emitGlassImpact(sx, sy, sat.slot, 14, false);
+            ob.pickups.splice(pi, 1);
+          }
+        }
       });
 
       if (ob.hitCooldown <= 0) {
@@ -4984,10 +6304,65 @@ button { font-family: inherit; color: inherit; }
       ctx.restore();
     }
 
+    const UPGRADE_META = {
+      wide:       { label: 'WIDE',   color: '#34D399', rgb: '52, 211, 153' },
+      shrink:     { label: 'SHRK',   color: '#FB7185', rgb: '251, 113, 133' },
+      shield:     { label: 'SHLD',   color: '#38BDF8', rgb: '56, 189, 248' },
+      turbo:      { label: 'FAST',   color: '#FBBF24', rgb: '251, 191, 36' },
+      big:        { label: 'BIG+',   color: '#34D399', rgb: '52, 211, 153' },
+      mini:       { label: 'MINI',   color: '#FB7185', rgb: '251, 113, 133' },
+      narrow:     { label: 'GATE-',  color: '#34D399', rgb: '52, 211, 153' },
+      widenFoe:   { label: 'GATE+',  color: '#FB7185', rgb: '251, 113, 133' },
+      multi:      { label: 'SPLIT',  color: '#38BDF8', rgb: '56, 189, 248' },
+      pierce:     { label: 'PIERCE', color: '#FBBF24', rgb: '251, 191, 36' },
+      overcharge: { label: '2X',     color: '#FBBF24', rgb: '251, 191, 36' },
+      long:       { label: 'LONG',   color: '#34D399', rgb: '52, 211, 153' },
+      short:      { label: 'SHRT',   color: '#FB7185', rgb: '251, 113, 133' },
+      heal:       { label: '+1',     color: '#34D399', rgb: '52, 211, 153' },
+      slowFoe:    { label: 'SLOW',   color: '#FB7185', rgb: '251, 113, 133' }
+    };
+
+    function drawUpgradeOrb(cx, cy, kind, compact = false) {
+      const m = UPGRADE_META[kind] || UPGRADE_META.wide;
+      const pulse = 1 + Math.sin(st.time * 7.5 + cx * 0.03) * 0.09;
+      const r = (compact ? 14 : 18) * pulse;
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      // Soft outer halo
+      const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.9);
+      halo.addColorStop(0, `rgba(${m.rgb}, 0.42)`);
+      halo.addColorStop(1, `rgba(${m.rgb}, 0)`);
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.9, 0, Math.PI * 2); ctx.fill();
+
+      // Liquid-glass diamond capsule
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r, 0);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(11, 15, 24, 0.88)`;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = m.color;
+      ctx.stroke();
+
+      // Crisp monospace tag
+      ctx.fillStyle = '#F8FAFF';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `800 ${compact ? 8 : 9}px "JetBrains Mono", monospace`;
+      ctx.fillText(m.label, 0, 0.5);
+      ctx.restore();
+    }
+
     function drawZoneHints(w, h) {
       if (st.hintAlpha <= 0.02) return;
       const count = getPlayerCount();
-      const keys = ['[Q/W]', '[P/↑]', '[Z/I]', '[M/8]'];
+      const isSlider = ['pong', 'hockey', 'prism', 'laser', 'portal'].includes(st.gameId);
+      const keys = isSlider ? ['[A/D]', '[←/→]', '[I/K]', '[8/5]'] : ['[Q/W]', '[P/↑]', '[Z/I]', '[M/8]'];
       const positions = count === 2
         ? [{ x: 0.5, y: 0.24 }, { x: 0.5, y: 0.78 }]
         : count === 3
@@ -5041,14 +6416,39 @@ button { font-family: inherit; color: inherit; }
       const g = st.gameId;
       if (g === 'pong' && st.pong) {
         const pg = st.pong;
-        const pw = w * 0.27 * prog.paddleScale;
-        const ph = h * 0.25 * prog.paddleScale;
-        drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, pw, 15, 0, pg.p[0].spring, pg.p[0].vel);
-        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, pw, 15, 1, pg.p[1].spring, pg.p[1].vel);
+        const basePw = w * 0.27 * prog.paddleScale;
+        const basePh = h * 0.25 * prog.paddleScale;
+
+        // Goal Shields (1-hit energy barrier)
+        ctx.save();
+        ctx.lineWidth = 4;
+        if (pg.p[0].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.065); ctx.lineTo(w * 0.94, h * 0.065); ctx.stroke();
+        }
+        if (pg.p[1].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.948); ctx.lineTo(w * 0.94, h * 0.948); ctx.stroke();
+        }
+        if (pg.quad && pg.p[2].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.08); ctx.lineTo(w * 0.06, h * 0.92); ctx.stroke();
+        }
+        if (pg.count >= 4 && pg.p[3].shield) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+          ctx.beginPath(); ctx.moveTo(w * 0.94, h * 0.08); ctx.lineTo(w * 0.94, h * 0.92); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Floating Mid-Game Upgrade Orbs
+        (pg.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
+
+        drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, basePw * (pg.p[0].scale || 1), 15, 0, pg.p[0].spring, pg.p[0].vel);
+        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, basePw * (pg.p[1].scale || 1), 15, 1, pg.p[1].spring, pg.p[1].vel);
         if (pg.quad) {
-          drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, ph, 2, pg.p[2].spring, 0);
+          drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, basePh * (pg.p[2].scale || 1), 2, pg.p[2].spring, 0);
           if (pg.count >= 4) {
-            drawGlassCapsule(pg.p[3].depth * w, pg.p[3].pos * h, 15, ph, 3, pg.p[3].spring, 0);
+            drawGlassCapsule(pg.p[3].depth * w, pg.p[3].pos * h, 15, basePh * (pg.p[3].scale || 1), 3, pg.p[3].spring, 0);
           }
         }
         drawGlassOrb(pg.ball.x * w, pg.ball.y * h, 12, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged);
@@ -5059,14 +6459,20 @@ button { font-family: inherit; color: inherit; }
         ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke();
         ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.11, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(255,106,43,0.3)'; ctx.stroke();
-        const gw = w * 0.36;
-        ctx.fillStyle = 'rgba(255,106,43,0.5)';
-        roundRectPath(cx - gw * 0.5, h * 0.085 - 3, gw, 6, 3); ctx.fill();
-        ctx.fillStyle = 'rgba(56,189,248,0.5)';
-        roundRectPath(cx - gw * 0.5, h * 0.935 - 3, gw, 6, 3); ctx.fill();
+
+        // Dynamic Goal Gates (can shrink tighter or stretch wider mid-game!)
+        const gw1 = w * 0.36 * (hk.p1.goalScale || 1);
+        const gw2 = w * 0.36 * (hk.p2.goalScale || 1);
+        ctx.fillStyle = (hk.p1.goalScale || 1) < 0.85 ? '#34D399' : ((hk.p1.goalScale || 1) > 1.15 ? '#FB7185' : 'rgba(255,106,43,0.65)');
+        roundRectPath(cx - gw1 * 0.5, h * 0.085 - 3, gw1, 6, 3); ctx.fill();
+        ctx.fillStyle = (hk.p2.goalScale || 1) < 0.85 ? '#34D399' : ((hk.p2.goalScale || 1) > 1.15 ? '#FB7185' : 'rgba(56,189,248,0.65)');
+        roundRectPath(cx - gw2 * 0.5, h * 0.935 - 3, gw2, 6, 3); ctx.fill();
+
+        (hk.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
+
         const mr = Math.min(w, h) * 0.052;
-        drawGlassOrb(hk.p1.x * w, hk.p1.y * h, mr, 0, hk.p1.spring);
-        drawGlassOrb(hk.p2.x * w, hk.p2.y * h, mr, 1, hk.p2.spring);
+        drawGlassOrb(hk.p1.x * w, hk.p1.y * h, mr * (hk.p1.rScale || 1), 0, hk.p1.spring);
+        drawGlassOrb(hk.p2.x * w, hk.p2.y * h, mr * (hk.p2.rScale || 1), 1, hk.p2.spring);
         drawGlassOrb(hk.puck.x * w, hk.puck.y * h, Math.min(w, h) * 0.03, 3, hk.puck.spring, hk.puck.trail, true);
       } else if (g === 'prism' && st.prism) {
         const pr = st.prism;
@@ -5077,10 +6483,13 @@ button { font-family: inherit; color: inherit; }
         pr.blocks.forEach((blk) => {
           if (blk.alive) drawGlassCapsule((blk.x + blk.w * 0.5) * w, (blk.y + blk.h * 0.5) * h, blk.w * w, blk.h * h, blk.slot);
         });
-        pr.droplets.forEach((d) => drawGlassOrb(d.x * w, d.y * h, 8, d.kind === 'multi' ? 0 : 3, null, null, d.kind === 'wide'));
+        pr.droplets.forEach((d) => drawUpgradeOrb(d.x * w, d.y * h, d.kind, true));
         drawGlassCapsule(pr.p1X * w, h * 0.14, w * 0.27 * pr.p1WidthScale * prog.paddleScale, 14, 0, pr.p1Spring);
         drawGlassCapsule(pr.p2X * w, h * 0.88, w * 0.27 * pr.p2WidthScale * prog.paddleScale, 14, 1, pr.p2Spring);
-        pr.balls.forEach((b) => drawGlassOrb(b.x * w, b.y * h, 9.5, b.owner, b.spring, b.trail));
+        pr.balls.forEach((b) => {
+          const isPierce = (b.owner === 0 && pr.p1PierceTimer > 0) || (b.owner === 1 && pr.p2PierceTimer > 0);
+          drawGlassOrb(b.x * w, b.y * h, 9.5, b.owner, b.spring, b.trail, isPierce);
+        });
       } else if (g === 'laser' && st.laser) {
         const ls = st.laser;
         [0.24, 0.5, 0.76].forEach((nx, idx) => {
@@ -5088,21 +6497,24 @@ button { font-family: inherit; color: inherit; }
           if (ls.p2Nodes[idx] > 0) drawGlassOrb(nx * w, h * 0.935, 9.5 * (0.65 + ls.p2Nodes[idx] * 0.35), 1);
         });
         ls.pillars.forEach((pl) => drawGlassOrb(pl.x * w, pl.y * h, pl.r * Math.min(w, h), pl.slot));
+        (ls.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
         if (ls.beamSegments.length > 0) {
+          const charged = (ls.overchargeT || 0) > 0;
           ctx.save(); ctx.lineCap = 'round';
           ls.beamSegments.forEach((seg) => {
             ctx.beginPath(); ctx.moveTo(seg.x1 * w, seg.y1 * h); ctx.lineTo(seg.x2 * w, seg.y2 * h);
-            ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(255,106,43,0.3)'; ctx.stroke();
-            ctx.lineWidth = 2.4; ctx.strokeStyle = '#FFE4D4'; ctx.stroke();
-            ctx.beginPath(); ctx.arc(seg.x2 * w, seg.y2 * h, 4.5, 0, Math.PI * 2);
-            ctx.fillStyle = '#FF6A2B'; ctx.fill();
+            ctx.lineWidth = charged ? 14 : 8; ctx.strokeStyle = charged ? 'rgba(251,191,36,0.45)' : 'rgba(255,106,43,0.3)'; ctx.stroke();
+            ctx.lineWidth = charged ? 4.0 : 2.4; ctx.strokeStyle = charged ? '#FEF3C7' : '#FFE4D4'; ctx.stroke();
+            ctx.beginPath(); ctx.arc(seg.x2 * w, seg.y2 * h, charged ? 6.5 : 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = charged ? '#FBBF24' : '#FF6A2B'; ctx.fill();
           });
           ctx.restore();
         }
         drawGlassOrb(cx, h * 0.51, 12, 3, null, null, true);
-        const mw = w * 0.29 * prog.paddleScale;
-        ctx.save(); ctx.translate(ls.p1X * w, h * 0.15); ctx.rotate(ls.p1Angle); drawGlassCapsule(0, 0, mw, 13, 0, ls.p1Spring); ctx.restore();
-        ctx.save(); ctx.translate(ls.p2X * w, h * 0.875); ctx.rotate(ls.p2Angle); drawGlassCapsule(0, 0, mw, 13, 1, ls.p2Spring); ctx.restore();
+        const mw1 = w * 0.29 * prog.paddleScale * (ls.p1Scale || 1);
+        const mw2 = w * 0.29 * prog.paddleScale * (ls.p2Scale || 1);
+        ctx.save(); ctx.translate(ls.p1X * w, h * 0.15); ctx.rotate(ls.p1Angle); drawGlassCapsule(0, 0, mw1, 13, 0, ls.p1Spring); ctx.restore();
+        ctx.save(); ctx.translate(ls.p2X * w, h * 0.875); ctx.rotate(ls.p2Angle); drawGlassCapsule(0, 0, mw2, 13, 1, ls.p2Spring); ctx.restore();
       } else if (g === 'bocce' && st.bocce) {
         const bc = st.bocce;
         const jx = bc.jack.x * w, jy = bc.jack.y * h, ringR = Math.min(w, h) * 0.15;
@@ -5134,6 +6546,7 @@ button { font-family: inherit; color: inherit; }
           ctx.lineWidth = 2.2; ctx.strokeStyle = SLOT_COLORS[p.slot]; ctx.stroke();
           ctx.restore();
         });
+        (pt.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
         pt.walls.forEach((wl) => {
           const a = Math.min(1, wl.life);
           ctx.save(); ctx.beginPath(); ctx.moveTo(wl.x1 * w, wl.y1 * h); ctx.lineTo(wl.x2 * w, wl.y2 * h);
@@ -5155,16 +6568,20 @@ button { font-family: inherit; color: inherit; }
           ctx.beginPath(); ctx.arc(cx, centerY, rBase * m, 0, Math.PI * 2);
           ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.stroke();
         });
+        (ob.pickups || []).forEach((pk) => {
+          const pR = pk.outer ? 1.32 : 0.76;
+          drawUpgradeOrb(cx + Math.cos(pk.angle) * rBase * pR, centerY + Math.sin(pk.angle) * rBase * pR, pk.kind, true);
+        });
         drawGlassOrb(cx, centerY, rBase * 0.26, 3, null, null, true);
         ob.sats.forEach((sat) => {
           if (!sat.alive) return;
           const rMult = sat.outer ? 1.32 : 0.76;
           for (let i = 2; i >= 0; i--) {
             if (!sat.pearls[i]) continue;
-            const tAng = sat.angle - (i + 1) * 0.28;
+            const tAng = sat.angle - (ob.dir || 1) * (i + 1) * 0.28;
             drawGlassOrb(cx + Math.cos(tAng) * rBase * rMult, centerY + Math.sin(tAng) * rBase * rMult, 7.5, sat.slot);
           }
-          drawGlassOrb(cx + Math.cos(sat.angle) * rBase * rMult, centerY + Math.sin(sat.angle) * rBase * rMult, 13, sat.slot, sat.spring, sat.trail);
+          drawGlassOrb(cx + Math.cos(sat.angle) * rBase * rMult, centerY + Math.sin(sat.angle) * rBase * rMult, 13, sat.slot, sat.spring, sat.trail, sat.turboT > 0);
         });
       } else if (g === 'quickdraw' && st.quickdraw) {
         const qd = st.quickdraw;
@@ -5312,6 +6729,70 @@ button { font-family: inherit; color: inherit; }
       ctx.restore();
     }
 
+    function applyRemoteInput(slot, msg) {
+      if (!st.active || st.paused || st.matchOver || !msg) return;
+      const pid = 'remote_' + slot;
+      if (msg.a === 'down') applySlotActionDown(slot, pid, msg.nx, msg.ny);
+      else if (msg.a === 'move') applySlotActionMove(slot, pid, msg.nx, msg.ny);
+      else if (msg.a === 'up') applySlotActionUp(slot, pid);
+      else if (msg.a === 'tap') triggerSlotTap(slot);
+      else if (msg.a === 'quickBocce') quickLaunchBocce(slot);
+      else if (msg.a === 'release' && st.gameId === 'orbit' && st.orbit && st.orbit.sats[slot]) {
+        st.orbit.sats[slot].hold = false;
+      } else if (msg.a === 'keyMove') {
+        const spd = 0.022;
+        if (st.gameId === 'pong' && st.pong && st.pong.p[slot]) {
+          const p = st.pong.p[slot];
+          if (slot <= 1) { p.pos = Math.max(0.15, Math.min(0.85, p.pos + (msg.dx || 0) * spd)); p.vel = (msg.dx || 0) * 0.8; }
+          else { p.pos = Math.max(0.18, Math.min(0.84, p.pos + (msg.dy || msg.dx || 0) * spd)); }
+        } else if (st.gameId === 'hockey' && st.hockey) {
+          const m = slot === 0 ? st.hockey.p1 : st.hockey.p2;
+          m.x = Math.max(0.13, Math.min(0.87, m.x + (msg.dx || 0) * spd));
+          m.y = slot === 0
+            ? Math.max(0.14, Math.min(0.46, m.y + (msg.dy || 0) * spd))
+            : Math.max(0.56, Math.min(0.88, m.y + (msg.dy || 0) * spd));
+          m.vx = (msg.dx || 0) * 0.9; m.vy = (msg.dy || 0) * 0.9;
+        } else if (st.gameId === 'prism' && st.prism) {
+          if (slot === 0) st.prism.p1X = Math.max(0.14, Math.min(0.86, st.prism.p1X + (msg.dx || 0) * spd));
+          else if (slot === 1) st.prism.p2X = Math.max(0.14, Math.min(0.86, st.prism.p2X + (msg.dx || 0) * spd));
+        } else if (st.gameId === 'laser' && st.laser) {
+          if (slot === 0) { st.laser.p1X = Math.max(0.16, Math.min(0.84, st.laser.p1X + (msg.dx || 0) * spd)); st.laser.p1Angle = Math.max(-0.55, Math.min(0.55, st.laser.p1Angle + (msg.dx || 0) * 0.04)); }
+          else if (slot === 1) { st.laser.p2X = Math.max(0.16, Math.min(0.84, st.laser.p2X + (msg.dx || 0) * spd)); st.laser.p2Angle = Math.max(-0.55, Math.min(0.55, st.laser.p2Angle - (msg.dx || 0) * 0.04)); }
+        }
+      }
+    }
+
+    function getNetSnapshot() {
+      const g = st.gameId;
+      return {
+        g,
+        d: st[g],
+        sc: st.scores.slice(0, getPlayerCount()),
+        rn: st.roundNum,
+        rt: Number(st.roundTimer.toFixed(2)),
+        rd: st.roundDuration,
+        od: st.overdriveActive
+      };
+    }
+
+    function applyNetSnapshot(snap) {
+      if (!st.active || !snap || snap.g !== st.gameId) return;
+      st[snap.g] = snap.d;
+      if (Array.isArray(snap.sc)) st.scores = snap.sc;
+      st.roundNum = snap.rn || st.roundNum;
+      st.roundTimer = typeof snap.rt === 'number' ? snap.rt : st.roundTimer;
+      st.roundDuration = snap.rd || st.roundDuration;
+      st.overdriveActive = !!snap.od;
+      if (snap.g === 'quickdraw' && st.quickdraw) {
+        if (st.quickdraw.phase === 'wait') syncTimerHud('HOLD', false, false);
+        else if (st.quickdraw.phase === 'go') syncTimerHud('STRIKE!', true, false);
+      } else if (st.overdriveActive) {
+        syncTimerHud('OVERDRIVE', false, true);
+      } else {
+        syncTimerHud(null, st.roundTimer <= 5 && st.roundTimer > 0, false);
+      }
+    }
+
     return {
       state: st,
       resize,
@@ -5320,7 +6801,10 @@ button { font-family: inherit; color: inherit; }
       stop() { st.active = false; st.pointers.clear(); },
       step,
       render,
-      getProgression
+      getProgression,
+      applyRemoteInput,
+      getNetSnapshot,
+      applyNetSnapshot
     };
   }
 
@@ -5356,6 +6840,8 @@ button { font-family: inherit; color: inherit; }
     let roster = [];
     let aiEnabled = false;
     let diffMode = 'adaptive';
+    let netMode = 'local'; // 'local' | 'host' | 'guest'
+    let localSlot = 0;
     let scores = [0, 0, 0, 0];
     let targetScore = 2;
     let roundNum = 1;
@@ -5389,6 +6875,7 @@ button { font-family: inherit; color: inherit; }
     }
 
     function startShotClock(seconds, expireFn) {
+      if (netMode === 'guest') return;
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       clockLeft = seconds;
       clockActive = true;
@@ -5411,9 +6898,21 @@ button { font-family: inherit; color: inherit; }
     }
 
     function pauseShotClock(label = 'WAIT') {
+      if (netMode === 'guest') return;
       clockActive = false;
       if (clockInterval) { clearInterval(clockInterval); clockInterval = null; }
       pushTimerHud(0, false, label);
+    }
+
+    function emitBoardState(extra = {}) {
+      if (netMode !== 'host' || !hooks.onBoardSync) return;
+      const payload = { gameId, roundNum, ...extra };
+      if (gameId === 'connect4' && c4) payload.c4 = c4;
+      else if (gameId === 'ttt' && ttt) payload.ttt = ttt;
+      else if (gameId === 'memory' && mem) {
+        payload.mem = { ...mem, eliminated: Array.from(mem.eliminated || []) };
+      }
+      hooks.onBoardSync(payload);
     }
 
     function stop() {
@@ -5423,19 +6922,25 @@ button { font-family: inherit; color: inherit; }
       container.innerHTML = '';
     }
 
-    function start({ gameId: id, roster: r, aiEnabled: ai, diffMode: diff }) {
+    function start({ gameId: id, roster: r, aiEnabled: ai, diffMode: diff, netMode: nm = 'local', localSlot: ls = 0 }) {
       clearTimers();
       active = true;
       gameId = id;
       roster = r;
       aiEnabled = !!ai;
       diffMode = diff || 'adaptive';
+      netMode = nm || 'local';
+      localSlot = ls || 0;
       scores = roster.map(() => 0);
       roundNum = 1;
       matchOver = false;
       targetScore = id === 'memory' ? 1 : 2;
       container.classList.remove('hidden');
 
+      if (netMode === 'guest') {
+        container.innerHTML = `<div class="board-shell"><div class="board-status-banner">Syncing board with Host...</div></div>`;
+        return;
+      }
       if (id === 'connect4') initConnect4();
       else if (id === 'ttt') initInfinityTTT();
       else if (id === 'memory') initMemoryPulse();
@@ -5493,11 +6998,42 @@ button { font-family: inherit; color: inherit; }
       c4 = {
         cols, rows,
         grid: Array.from({ length: rows }, () => Array(cols).fill(-1)),
-        turn: 0, locked: false, winCells: [], moves: 0
+        turn: 0, locked: false, winCells: [], moves: 0,
+        boosts: roster.map(() => ({ widen: true, zap: true, double: true })),
+        armed: null, // 'zap' | 'double' | null
+        extraDrops: 0
       };
       notifyTurn(0);
       renderConnect4();
       armC4Clock();
+    }
+
+    function useC4Boost(slot, power) {
+      if (!c4 || c4.locked || matchOver || c4.turn !== slot) return;
+      const b = c4.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+
+      if (power === 'widen') {
+        if (c4.cols >= 10) return;
+        b.widen = false;
+        c4.cols += 1;
+        c4.grid.forEach((row) => row.push(-1));
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Widened Board • ${c4.cols} Columns!`);
+        renderConnect4(`${name} expanded the board to ${c4.cols} columns!`);
+      } else if (power === 'zap') {
+        c4.armed = c4.armed === 'zap' ? null : 'zap';
+        global.WhyntAudio.glassClink(1.3);
+        renderConnect4(c4.armed === 'zap' ? `${name}: Tap any column to ZAP its top disc!` : null);
+      } else if (power === 'double') {
+        b.double = false;
+        c4.extraDrops = 1;
+        c4.armed = null;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Armed 2× Double Drop!`);
+        renderConnect4(`${name}: 2× Drop active — place 2 discs!`);
+      }
     }
 
     function getTurnClockSec() {
@@ -5596,10 +7132,27 @@ button { font-family: inherit; color: inherit; }
 
     function dropC4(col) {
       if (!c4 || c4.locked || matchOver) return;
+      const slot = c4.turn;
+
+      // Handle ZAP TOP power-up: destroy topmost disc in column without spending turn!
+      if (c4.armed === 'zap') {
+        let topRow = -1;
+        for (let r = 0; r < c4.rows; r++) {
+          if (c4.grid[r][col] !== -1) { topRow = r; break; }
+        }
+        if (topRow < 0) return;
+        c4.grid[topRow][col] = -1;
+        c4.boosts[slot].zap = false;
+        c4.armed = null;
+        global.WhyntAudio.powerUpDebuff();
+        if (hooks.onDrama) hooks.onDrama(`${roster[slot].name} Zapped Col ${col + 1}!`);
+        renderConnect4(`${roster[slot].name} zapped a disc! Now drop yours.`);
+        return;
+      }
+
       const row = getDropRow(c4.grid, c4.rows, col);
       if (row < 0) return;
 
-      const slot = c4.turn;
       c4.grid[row][col] = slot;
       c4.moves++;
       global.WhyntAudio.discDrop();
@@ -5608,6 +7161,7 @@ button { font-family: inherit; color: inherit; }
       if (win) {
         c4.winCells = win;
         c4.locked = true;
+        c4.extraDrops = 0;
         pauseShotClock('WIN');
         renderConnect4();
         later(() => {
@@ -5619,9 +7173,17 @@ button { font-family: inherit; color: inherit; }
 
       if (c4.grid[0].every((v) => v !== -1)) {
         c4.locked = true;
+        c4.extraDrops = 0;
         pauseShotClock('DRAW');
         renderConnect4('Board full • Resetting round...');
         later(() => initConnect4(), 1100);
+        return;
+      }
+
+      if (c4.extraDrops > 0) {
+        c4.extraDrops--;
+        renderConnect4(`${roster[slot].name}: Bonus 2nd Drop!`);
+        armC4Clock();
         return;
       }
 
@@ -5643,6 +7205,7 @@ button { font-family: inherit; color: inherit; }
     function renderConnect4(customBanner = null) {
       const cur = roster[c4.turn];
       const winSet = new Set(c4.winCells.map(([r, c]) => `${r}_${c}`));
+      const isZap = c4.armed === 'zap';
       let colsHtml = '';
       for (let c = 0; c < c4.cols; c++) {
         let cellsHtml = '';
@@ -5651,9 +7214,11 @@ button { font-family: inherit; color: inherit; }
           const isWin = winSet.has(`${r}_${c}`);
           cellsHtml += `<div class="c4-cell">${val >= 0 ? `<div class="c4-disc slot-${val}${isWin ? ' win-cell' : ''}"></div>` : ''}</div>`;
         }
-        colsHtml += `<div class="c4-col" data-col="${c}" role="button" aria-label="Drop in column ${c + 1}">${cellsHtml}</div>`;
+        colsHtml += `<div class="c4-col${isZap ? ' zap-ready' : ''}" data-col="${c}" role="button" aria-label="Drop in column ${c + 1}">${cellsHtml}</div>`;
       }
 
+      const canAct = !c4.locked && !(aiEnabled && c4.turn === 1) && (netMode === 'local' || c4.turn === localSlot);
+      const b = c4.boosts[c4.turn] || {};
       const sec = getTurnClockSec();
       container.innerHTML = `
         <div class="board-shell">
@@ -5662,20 +7227,51 @@ button { font-family: inherit; color: inherit; }
             <span>${customBanner || `${cur.name}'s turn • ${sec}s shot clock`}</span>
           </div>
           <div class="c4-board" style="grid-template-columns:repeat(${c4.cols}, 1fr);">${colsHtml}</div>
-          <div class="board-helper-text">Tap a column (or keys 1–${c4.cols}) before the ${sec}s clock hits zero. First to ${targetScore} rounds wins.</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-c4power="widen" style="--chip-accent:#34D399" ${(!canAct || !b.widen || c4.cols >= 10) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>WIDE +1 COL</span>
+            </button>
+            <button class="power-chip${isZap ? ' armed' : ''}" data-c4power="zap" style="--chip-accent:#FB7185" ${(!canAct || !b.zap || c4.moves === 0) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>${isZap ? 'TAP COL TO ZAP' : 'ZAP TOP DISC'}</span>
+            </button>
+            <button class="power-chip${c4.extraDrops > 0 ? ' armed' : ''}" data-c4power="double" style="--chip-accent:#FBBF24" ${(!canAct || !b.double || c4.extraDrops > 0) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>2× DROP</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Tap a column (keys 1–${c4.cols}) or trigger a 1-use Mid-Game Upgrade to widen the board, zap a disc, or double drop.</div>
         </div>
       `;
 
       container.querySelectorAll('.c4-col').forEach((el) => {
         el.addEventListener('click', () => {
           if (aiEnabled && c4.turn === 1) return;
-          dropC4(Number(el.dataset.col));
+          if (netMode !== 'local' && c4.turn !== localSlot) return;
+          const col = Number(el.dataset.col);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'connect4', idx: col });
+            return;
+          }
+          dropC4(col);
         });
       });
+
+      container.querySelectorAll('[data-c4power]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.c4power;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'c4Boost', power });
+            return;
+          }
+          useC4Boost(c4.turn, power);
+        });
+      });
+
+      emitBoardState({ banner: customBanner });
     }
 
     /* =================================================================
-     * 2. INFINITY XO (3x3 2P / 4x4 3P–4P + Tactical 2-Ply AI)
+     * 2. INFINITY XO (3x3 2P / 4x4 3P–4P + Mid-Game Cap Upgrades)
      * ================================================================= */
     let ttt = null;
 
@@ -5685,11 +7281,39 @@ button { font-family: inherit; color: inherit; }
         size,
         board: Array(size * size).fill(-1),
         queues: roster.map(() => []),
+        caps: roster.map(() => 3),
+        boosts: roster.map(() => ({ expand: true, shrink: true })),
         turn: 0, locked: false, winCells: [], moves: 0
       };
       notifyTurn(0);
       renderTTT();
       armTTTClock();
+    }
+
+    function useTTTBoost(slot, power) {
+      if (!ttt || ttt.locked || matchOver || ttt.turn !== slot) return;
+      const b = ttt.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+
+      if (power === 'expand') {
+        b.expand = false;
+        ttt.caps[slot] = Math.min(4, (ttt.caps[slot] || 3) + 1);
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Upgraded • Hold ${ttt.caps[slot]} Marks!`);
+        renderTTT();
+      } else if (power === 'shrink') {
+        b.shrink = false;
+        const foe = (slot + 1) % roster.length;
+        ttt.caps[foe] = Math.max(2, (ttt.caps[foe] || 3) - 1);
+        while (ttt.queues[foe].length > ttt.caps[foe]) {
+          const oldCell = ttt.queues[foe].shift();
+          ttt.board[oldCell] = -1;
+        }
+        global.WhyntAudio.powerUpDebuff();
+        if (hooks.onDrama) hooks.onDrama(`${name} Shrank ${roster[foe].name} to ${ttt.caps[foe]} Marks!`);
+        renderTTT();
+      }
     }
 
     function armTTTClock() {
@@ -5725,14 +7349,15 @@ button { font-family: inherit; color: inherit; }
     }
 
     function chooseTTTAiCell() {
-      const { size, board, queues } = ttt;
+      const { size, board, queues, caps } = ttt;
       const empties = [];
       for (let i = 0; i < board.length; i++) if (board[i] === -1) empties.push(i);
       if (!empties.length) return -1;
 
       const applyMove = (bIn, qIn, cell, slot) => {
         const b = [...bIn], q = qIn.map((arr) => [...arr]);
-        if (q[slot].length >= 3) b[q[slot].shift()] = -1;
+        const cap = caps[slot] || 3;
+        while (q[slot].length >= cap) b[q[slot].shift()] = -1;
         q[slot].push(cell);
         b[cell] = slot;
         return { b, q };
@@ -5771,7 +7396,8 @@ button { font-family: inherit; color: inherit; }
       if (!ttt || ttt.locked || matchOver || ttt.board[idx] !== -1) return;
       const slot = ttt.turn;
       const q = ttt.queues[slot];
-      if (q.length >= 3) ttt.board[q.shift()] = -1;
+      const cap = ttt.caps[slot] || 3;
+      while (q.length >= cap) ttt.board[q.shift()] = -1;
       q.push(idx);
       ttt.board[idx] = slot;
       ttt.moves++;
@@ -5807,7 +7433,8 @@ button { font-family: inherit; color: inherit; }
 
     function renderTTT() {
       const cur = roster[ttt.turn];
-      const expiringIdx = ttt.queues[ttt.turn].length >= 3 ? ttt.queues[ttt.turn][0] : -1;
+      const curCap = ttt.caps[ttt.turn] || 3;
+      const expiringIdx = ttt.queues[ttt.turn].length >= curCap ? ttt.queues[ttt.turn][0] : -1;
       const winSet = new Set(ttt.winCells);
 
       let cellsHtml = '';
@@ -5823,23 +7450,53 @@ button { font-family: inherit; color: inherit; }
         `;
       }
 
+      const canAct = !ttt.locked && !(aiEnabled && ttt.turn === 1) && (netMode === 'local' || ttt.turn === localSlot);
+      const b = ttt.boosts[ttt.turn] || {};
       container.innerHTML = `
         <div class="board-shell">
           <div class="board-status-banner">
             ${crestHtml(cur.avatar, SLOT_COLORS[ttt.turn], 16)}
-            <span>${cur.name}'s turn (${cur.mark}) • Max 3 pieces</span>
+            <span>${cur.name}'s turn (${cur.mark}) • Max ${curCap} pieces</span>
           </div>
           <div class="ttt-board" style="grid-template-columns:repeat(${ttt.size}, 1fr);">${cellsHtml}</div>
-          <div class="board-helper-text">Infinity Twist: hold max 3 marks—your pulsing mark vanishes on move 4. 15s turn shot clock keeps pace sharp.</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-tttpower="expand" style="--chip-accent:#34D399" ${(!canAct || !b.expand || curCap >= 4) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>EXPAND CAP +1</span>
+            </button>
+            <button class="power-chip" data-tttpower="shrink" style="--chip-accent:#FB7185" ${(!canAct || !b.shrink || ttt.moves < 2) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>SHRINK FOE -1</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Infinity Twist: pulsing mark vanishes on your next move. Upgrade your cap to 4 marks or shrink your rival's cap to 2!</div>
         </div>
       `;
 
       container.querySelectorAll('.ttt-cell').forEach((el) => {
         el.addEventListener('click', () => {
           if (aiEnabled && ttt.turn === 1) return;
-          playTTTCell(Number(el.dataset.idx));
+          if (netMode !== 'local' && ttt.turn !== localSlot) return;
+          const idx = Number(el.dataset.idx);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'ttt', idx });
+            return;
+          }
+          playTTTCell(idx);
         });
       });
+
+      container.querySelectorAll('[data-tttpower]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.tttpower;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'tttBoost', power });
+            return;
+          }
+          useTTTBoost(ttt.turn, power);
+        });
+      });
+
+      emitBoardState();
     }
 
     /* =================================================================
@@ -5857,12 +7514,33 @@ button { font-family: inherit; color: inherit; }
         bestLevel: 1,
         litPad: -1,
         wrongPad: -1,
-        soloMode: aiEnabled
+        soloMode: aiEnabled,
+        boosts: roster.map(() => ({ replay: true, slow: true })),
+        slowNext: false
       };
       notifyTurn(0, mem.eliminated);
       pauseShotClock('WATCH');
       renderMemory('Watch the harmonic pattern...');
       later(() => playMemorySequence(), 650);
+    }
+
+    function useMemoryBoost(slot, power) {
+      if (!mem || mem.playingSeq || matchOver || mem.turn !== slot) return;
+      const b = mem.boosts[slot];
+      if (!b || !b[power]) return;
+      const name = roster[slot]?.name || `P${slot + 1}`;
+      if (power === 'replay') {
+        b.replay = false;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Triggered Sequence Replay!`);
+        playMemorySequence();
+      } else if (power === 'slow') {
+        b.slow = false;
+        mem.slowNext = true;
+        global.WhyntAudio.powerUpGood();
+        if (hooks.onDrama) hooks.onDrama(`${name} Armed Slow-Mo Playback!`);
+        playMemorySequence();
+      }
     }
 
     function playMemorySequence() {
@@ -5871,19 +7549,22 @@ button { font-family: inherit; color: inherit; }
       mem.inputPos = 0;
       pauseShotClock('WATCH');
       const cur = roster[mem.turn];
-      renderMemory(`Watch • Level ${mem.sequence.length} (${cur.name})`);
+      const slowMult = mem.slowNext ? 1.42 : 1.0;
+      const slowLabel = mem.slowNext ? ' • SLOW-MO' : '';
+      mem.slowNext = false;
+      renderMemory(`Watch • Level ${mem.sequence.length} (${cur.name})${slowLabel}`);
 
-      const stepMs = Math.max(290, 560 - mem.sequence.length * 22);
+      const stepMs = Math.round(Math.max(290, 560 - mem.sequence.length * 22) * slowMult);
       mem.sequence.forEach((pad, idx) => {
         later(() => {
           mem.litPad = pad;
           global.WhyntAudio.memoryTone(pad);
-          renderMemory(`Watch • Level ${mem.sequence.length}`);
+          renderMemory(`Watch • Level ${mem.sequence.length}${slowLabel}`);
         }, idx * stepMs);
 
         later(() => {
           mem.litPad = -1;
-          renderMemory(`Watch • Level ${mem.sequence.length}`);
+          renderMemory(`Watch • Level ${mem.sequence.length}${slowLabel}`);
         }, idx * stepMs + Math.round(stepMs * 0.62));
       });
 
@@ -6005,6 +7686,8 @@ button { font-family: inherit; color: inherit; }
         padsHtml += `<button class="${cls.join(' ')}" data-pad="${i}" style="--pad-color:${PAD_COLORS[i]}" type="button">${i + 1}</button>`;
       }
 
+      const canAct = !mem.playingSeq && !matchOver && (netMode === 'local' || mem.turn === localSlot);
+      const b = (mem.boosts && mem.boosts[mem.turn]) || {};
       container.innerHTML = `
         <div class="board-shell">
           <div class="board-status-banner">
@@ -6012,13 +7695,84 @@ button { font-family: inherit; color: inherit; }
             <span>${bannerText}</span>
           </div>
           <div class="mem-board">${padsHtml}</div>
-          <div class="board-helper-text">${mem.soloMode ? 'Memorize and repeat the harmonic sequence before time runs out.' : 'Pass & Play Elimination: repeat the growing sequence on your turn before the clock hits zero.'}</div>
+          <div class="board-power-bar">
+            <button class="power-chip" data-mempower="replay" style="--chip-accent:#38BDF8" ${(!canAct || !b.replay) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>REPLAY SEQ</span>
+            </button>
+            <button class="power-chip" data-mempower="slow" style="--chip-accent:#34D399" ${(!canAct || !b.slow) ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>SLOW-MO REPLAY</span>
+            </button>
+          </div>
+          <div class="board-helper-text">${mem.soloMode ? 'Memorize and repeat the harmonic sequence before time runs out.' : 'Pass & Play Elimination: repeat the growing sequence on your turn or spend a Mid-Game Upgrade.'}</div>
         </div>
       `;
 
       container.querySelectorAll('.mem-pad').forEach((el) => {
-        el.addEventListener('click', () => handleMemoryPad(Number(el.dataset.pad)));
+        el.addEventListener('click', () => {
+          if (netMode !== 'local' && mem.turn !== localSlot) return;
+          const pad = Number(el.dataset.pad);
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memory', idx: pad });
+            return;
+          }
+          handleMemoryPad(pad);
+        });
       });
+
+      container.querySelectorAll('[data-mempower]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!canAct) return;
+          const power = btn.dataset.mempower;
+          if (netMode === 'guest') {
+            if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memBoost', power });
+            return;
+          }
+          useMemoryBoost(mem.turn, power);
+        });
+      });
+
+      emitBoardState({ banner: bannerText });
+    }
+
+    function applyRemoteBoardInput(slot, msg) {
+      if (!active || matchOver || !msg) return;
+      if (msg.kind === 'connect4' && gameId === 'connect4' && c4 && c4.turn === slot) {
+        dropC4(msg.idx);
+      } else if (msg.kind === 'c4Boost' && gameId === 'connect4' && c4 && c4.turn === slot) {
+        useC4Boost(slot, msg.power);
+      } else if (msg.kind === 'ttt' && gameId === 'ttt' && ttt && ttt.turn === slot) {
+        playTTTCell(msg.idx);
+      } else if (msg.kind === 'tttBoost' && gameId === 'ttt' && ttt && ttt.turn === slot) {
+        useTTTBoost(slot, msg.power);
+      } else if (msg.kind === 'memory' && gameId === 'memory' && mem && mem.turn === slot && !mem.playingSeq) {
+        handleMemoryPad(msg.idx);
+      } else if (msg.kind === 'memBoost' && gameId === 'memory' && mem && mem.turn === slot && !mem.playingSeq) {
+        useMemoryBoost(slot, msg.power);
+      }
+    }
+
+    function applyNetBoardState(snap) {
+      if (!active || !snap || snap.gameId !== gameId) return;
+      roundNum = snap.roundNum || roundNum;
+      if (gameId === 'connect4' && snap.c4) {
+        const prevMoves = c4 ? c4.moves : -1;
+        c4 = snap.c4;
+        if (c4.moves > prevMoves && prevMoves >= 0) global.WhyntAudio.discDrop();
+        notifyTurn(c4.turn);
+        renderConnect4(snap.banner || null);
+      } else if (gameId === 'ttt' && snap.ttt) {
+        const prevMoves = ttt ? ttt.moves : -1;
+        ttt = snap.ttt;
+        if (ttt.moves > prevMoves && prevMoves >= 0) global.WhyntAudio.glassClink(1.25);
+        notifyTurn(ttt.turn);
+        renderTTT();
+      } else if (gameId === 'memory' && snap.mem) {
+        const prevLit = mem ? mem.litPad : -1;
+        mem = { ...snap.mem, eliminated: new Set(snap.mem.eliminated || []) };
+        if (mem.litPad >= 0 && mem.litPad !== prevLit) global.WhyntAudio.memoryTone(mem.litPad);
+        notifyTurn(mem.turn, mem.eliminated);
+        renderMemory(snap.banner || 'Watch...');
+      }
     }
 
     window.addEventListener('keydown', (e) => {
@@ -6026,12 +7780,19 @@ button { font-family: inherit; color: inherit; }
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= 9) {
-        if (gameId === 'connect4' && c4 && num <= c4.cols && !(aiEnabled && c4.turn === 1)) dropC4(num - 1);
-        else if (gameId === 'memory' && mem && !mem.playingSeq) handleMemoryPad(num - 1);
+        if (gameId === 'connect4' && c4 && num <= c4.cols && !(aiEnabled && c4.turn === 1)) {
+          if (netMode !== 'local' && c4.turn !== localSlot) return;
+          if (netMode === 'guest') { if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'connect4', idx: num - 1 }); return; }
+          dropC4(num - 1);
+        } else if (gameId === 'memory' && mem && !mem.playingSeq) {
+          if (netMode !== 'local' && mem.turn !== localSlot) return;
+          if (netMode === 'guest') { if (hooks.onNetBoardInput) hooks.onNetBoardInput({ kind: 'memory', idx: num - 1 }); return; }
+          handleMemoryPad(num - 1);
+        }
       }
     });
 
-    return { start, stop };
+    return { start, stop, applyRemoteBoardInput, applyNetBoardState };
   }
 
   global.createWhyntBoardEngine = createBoardEngine;
@@ -6250,6 +8011,39 @@ button { font-family: inherit; color: inherit; }
     btnNextRandom: document.getElementById('btnNextRandom'),
     btnAllGames: document.getElementById('btnAllGames'),
 
+    btnOpenOnline: document.getElementById('btnOpenOnline'),
+    btnHeroOnline: document.getElementById('btnHeroOnline'),
+    onlineDot: document.getElementById('onlineDot'),
+    lblOnlineStatus: document.getElementById('lblOnlineStatus'),
+    onlineModal: document.getElementById('onlineModal'),
+    btnCloseOnline: document.getElementById('btnCloseOnline'),
+    onlineEntryView: document.getElementById('onlineEntryView'),
+    onlineStatusBox: document.getElementById('onlineStatusBox'),
+    onlineLobbyView: document.getElementById('onlineLobbyView'),
+    btnCreateRoom: document.getElementById('btnCreateRoom'),
+    inputRoomCode: document.getElementById('inputRoomCode'),
+    btnJoinRoom: document.getElementById('btnJoinRoom'),
+    lblRoomCode: document.getElementById('lblRoomCode'),
+    btnCopyRoomCode: document.getElementById('btnCopyRoomCode'),
+    btnCopyInviteLink: document.getElementById('btnCopyInviteLink'),
+    lblRoomCount: document.getElementById('lblRoomCount'),
+    lblRoomPing: document.getElementById('lblRoomPing'),
+    onlineRosterList: document.getElementById('onlineRosterList'),
+    lblRoomHint: document.getElementById('lblRoomHint'),
+    btnLeaveRoom: document.getElementById('btnLeaveRoom'),
+    btnRoomPickGame: document.getElementById('btnRoomPickGame'),
+
+    chatDock: document.getElementById('chatDock'),
+    chatPanel: document.getElementById('chatPanel'),
+    chatRoomLabel: document.getElementById('chatRoomLabel'),
+    btnCloseChat: document.getElementById('btnCloseChat'),
+    chatMessages: document.getElementById('chatMessages'),
+    chatQuickBar: document.getElementById('chatQuickBar'),
+    chatForm: document.getElementById('chatForm'),
+    chatInput: document.getElementById('chatInput'),
+    btnChatToggle: document.getElementById('btnChatToggle'),
+    chatUnreadBadge: document.getElementById('chatUnreadBadge'),
+
     toastRack: document.getElementById('toastRack')
   };
 
@@ -6274,7 +8068,13 @@ button { font-family: inherit; color: inherit; }
     cupDraftLen: 3,
     cupDraftCount: Store.getPlayerCount(),
     cupDraftLineup: [],
-    cup: null
+    cup: null,
+
+    pendingRoomCode: '',
+    chatOpen: false,
+    chatUnread: 0,
+    chatLog: [],
+    lastNetSyncTs: 0
   };
 
   /* =====================================================================
@@ -6345,8 +8145,189 @@ button { font-family: inherit; color: inherit; }
   }
 
   /* =====================================================================
-   * 4. ENGINES (LIVE MOTION REEL + CANVAS + BOARD)
+   * 4. ENGINES (ONLINE P2P + MOTION REEL + CANVAS + BOARD)
    * ===================================================================== */
+  const online = window.createWhyntOnline({
+    onToast: showToast,
+    onStateChange: renderOnlineUI,
+    onHostDisconnected: () => {
+      app.chatLog = [];
+      renderChatMessages();
+      if (!app.hubOpen) openHomeHub();
+      syncHubUI();
+    },
+    onPeerLeft: () => {
+      syncHubUI();
+    },
+    onMessage: handleNetMessage
+  });
+
+  function getLocalOnlineProfile() {
+    const slots = Store.getSlotConfig();
+    return { name: slots[0].name, avatar: slots[0].avatar };
+  }
+
+  function appendChatMessage({ slot, name, avatar, color, text }) {
+    app.chatLog.push({ slot, name, avatar, color, text });
+    if (app.chatLog.length > 60) app.chatLog.shift();
+    renderChatMessages();
+    if (!app.chatOpen) {
+      app.chatUnread++;
+      el.chatUnreadBadge.textContent = String(app.chatUnread);
+      el.chatUnreadBadge.classList.remove('hidden');
+      showToast(`${name}: ${text}`);
+      Audio.glassClink(1.45);
+    } else {
+      Audio.glassClink(1.25);
+    }
+  }
+
+  function renderChatMessages() {
+    if (!app.chatLog.length) {
+      el.chatMessages.innerHTML = '<div class="chat-empty">Room chat is live. Tap a quick reaction or say hi!</div>';
+      return;
+    }
+    el.chatMessages.innerHTML = '';
+    app.chatLog.forEach((m) => {
+      const row = document.createElement('div');
+      row.className = 'chat-msg';
+      row.style.setProperty('--slot-color', m.color || '#FF5C1A');
+      const head = document.createElement('div');
+      head.className = 'chat-msg-head';
+      head.innerHTML = `${crestHtml(m.avatar, m.color || '#FF5C1A', 13)} <span></span>`;
+      head.querySelector('span').textContent = m.name;
+      const body = document.createElement('div');
+      body.className = 'chat-msg-text';
+      body.textContent = m.text;
+      row.appendChild(head);
+      row.appendChild(body);
+      el.chatMessages.appendChild(row);
+    });
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  }
+
+  function sendRoomChat(rawText) {
+    const text = String(rawText || '').trim().slice(0, 120);
+    if (!text || !online.isOnline()) return;
+    if (online.isHost()) {
+      const info = online.getInfo();
+      const me = info.roster[0] || { slot: 0, name: getLocalOnlineProfile().name, avatar: getLocalOnlineProfile().avatar, color: '#FF5C1A' };
+      const msg = { t: 'chat', slot: 0, name: me.name, avatar: me.avatar, color: me.color, text };
+      online.broadcast(msg);
+      appendChatMessage(msg);
+    } else {
+      online.sendToHost({ t: 'chatReq', text });
+    }
+  }
+
+  function handleNetMessage(msg, fromSlot) {
+    if (!msg || !msg.t) return;
+
+    // Room chat (Host relays guest messages authoritatively)
+    if (msg.t === 'chatReq' && online.isHost()) {
+      const info = online.getInfo();
+      const sender = info.roster.find((p) => p.slot === fromSlot) || { slot: fromSlot, name: `P${fromSlot + 1}`, avatar: 'fox', color: Store.PLAYER_SLOTS[fromSlot % 4].color };
+      const out = { t: 'chat', slot: sender.slot, name: sender.name, avatar: sender.avatar, color: sender.color, text: String(msg.text || '').trim().slice(0, 120) };
+      if (!out.text) return;
+      online.broadcast(out);
+      appendChatMessage(out);
+      return;
+    }
+    if (msg.t === 'chat') {
+      appendChatMessage(msg);
+      return;
+    }
+
+    // Host receives Guest gameplay inputs
+    if (online.isHost()) {
+      if (msg.t === 'in') canvasEngine.applyRemoteInput(fromSlot, msg.p);
+      else if (msg.t === 'boardIn') boardEngine.applyRemoteBoardInput(fromSlot, msg.p);
+      return;
+    }
+
+    // Guest receives authoritative Host game events
+    if (online.isGuest()) {
+      if (msg.t === 'startGame') {
+        startGuestOnlineMatch(msg);
+      } else if (msg.t === 'snap') {
+        canvasEngine.applyNetSnapshot(msg.s);
+      } else if (msg.t === 'boardSnap') {
+        boardEngine.applyNetBoardState(msg.s);
+      } else if (msg.t === 'score') {
+        handleScoreUpdate(msg.p);
+      } else if (msg.t === 'timer') {
+        handleTimerUpdate(msg.p);
+      } else if (msg.t === 'drama') {
+        showDramaBanner(msg.text);
+      } else if (msg.t === 'matchEnd') {
+        handleMatchEnd(msg.p, true);
+      } else if (msg.t === 'hub') {
+        openHomeHub(true);
+      }
+    }
+  }
+
+  function renderOnlineUI(info) {
+    const isConn = info.online;
+    el.onlineDot.classList.toggle('live', isConn);
+    el.btnOpenOnline.classList.toggle('connected', isConn);
+    el.lblOnlineStatus.textContent = isConn
+      ? `Room ${info.roomCode} (${info.roster.length}P)`
+      : (info.status === 'connecting' ? 'Connecting...' : 'Online');
+
+    el.chatDock.classList.toggle('hidden', !isConn);
+    if (isConn) {
+      el.chatRoomLabel.textContent = `Room ${info.roomCode} Chat`;
+    } else {
+      app.chatOpen = false;
+      app.chatUnread = 0;
+      el.chatPanel.classList.add('hidden');
+      el.chatUnreadBadge.classList.add('hidden');
+    }
+
+    // Update Online Modal views
+    el.onlineEntryView.classList.toggle('hidden', isConn);
+    el.onlineLobbyView.classList.toggle('hidden', !isConn);
+
+    if (info.status === 'connecting') {
+      el.onlineStatusBox.classList.remove('hidden', 'is-error');
+      el.onlineStatusBox.textContent = info.role === 'host'
+        ? `Opening room ${info.roomCode}...`
+        : `Connecting to room ${info.roomCode}...`;
+    } else if (info.status === 'error' && info.errorMsg) {
+      el.onlineStatusBox.classList.remove('hidden');
+      el.onlineStatusBox.classList.add('is-error');
+      el.onlineStatusBox.textContent = info.errorMsg;
+    } else {
+      el.onlineStatusBox.classList.add('hidden');
+    }
+
+    if (isConn) {
+      el.lblRoomCode.textContent = info.roomCode;
+      el.lblRoomCount.textContent = `Connected Squad (${info.roster.length}/4)`;
+      el.lblRoomPing.textContent = info.role === 'host' ? 'HOST' : `${info.pingMs || '--'} ms`;
+      el.onlineRosterList.innerHTML = info.roster.map((p) => `
+        <div class="online-roster-row" style="--slot-color:${p.color}">
+          <div class="online-roster-left">
+            ${crestHtml(p.avatar, p.color, 18)}
+            <span>${p.name}</span>
+          </div>
+          <span class="room-host-tag">${p.isHost ? 'HOST' : (p.slot === info.localSlot ? 'YOU' : `P${p.slot + 1}`)}</span>
+        </div>
+      `).join('');
+
+      el.btnRoomPickGame.classList.toggle('hidden', info.role !== 'host');
+      el.lblRoomHint.textContent = info.role === 'host'
+        ? (info.roster.length < 2
+          ? 'Copy the Invite Link and send it to your friend. As soon as they open it, they appear here!'
+          : `${info.roster.length} players ready! Click "Choose a Game" and tap any cartridge to start together.`)
+        : 'Connected! Waiting for the Host to pick a game—use Room Chat while you wait.';
+      renderChatMessages();
+    }
+
+    if (app.hubOpen) syncHubUI();
+  }
+
   const motionReel = window.createWhyntMotionReel(el.reelCanvas, (reel, idx) => {
     el.heroKicker.textContent = reel.kicker;
     el.heroHeadline.textContent = reel.headline;
@@ -6373,18 +8354,42 @@ button { font-family: inherit; color: inherit; }
   }
 
   const canvasEngine = window.createWhyntCanvasEngine(el.canvas, {
-    onScoreUpdate: handleScoreUpdate,
+    onScoreUpdate: (payload) => {
+      handleScoreUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'score', p: payload });
+    },
     onTimerUpdate: handleTimerUpdate,
-    onDrama: showDramaBanner,
-    onMatchEnd: handleMatchEnd
+    onDrama: (text) => {
+      showDramaBanner(text);
+      if (online.isHost()) online.broadcast({ t: 'drama', text });
+    },
+    onNetInput: (p) => { if (online.isGuest()) online.sendToHost({ t: 'in', p }); },
+    onMatchEnd: (payload) => {
+      if (online.isHost()) online.broadcast({ t: 'matchEnd', p: payload });
+      handleMatchEnd(payload);
+    }
   });
 
   const boardEngine = window.createWhyntBoardEngine(el.boardArena, {
-    onScoreUpdate: handleScoreUpdate,
-    onTimerUpdate: handleTimerUpdate,
-    onDrama: showDramaBanner,
+    onScoreUpdate: (payload) => {
+      handleScoreUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'score', p: payload });
+    },
+    onTimerUpdate: (payload) => {
+      handleTimerUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'timer', p: payload });
+    },
+    onDrama: (text) => {
+      showDramaBanner(text);
+      if (online.isHost()) online.broadcast({ t: 'drama', text });
+    },
+    onBoardSync: (s) => { if (online.isHost()) online.broadcast({ t: 'boardSnap', s }); },
+    onNetBoardInput: (p) => { if (online.isGuest()) online.sendToHost({ t: 'boardIn', p }); },
     onTurnChange: handleBoardTurnChange,
-    onMatchEnd: handleMatchEnd
+    onMatchEnd: (payload) => {
+      if (online.isHost()) online.broadcast({ t: 'matchEnd', p: payload });
+      handleMatchEnd(payload);
+    }
   });
 
   Audio.bindIntensity(() => ({
@@ -6416,14 +8421,19 @@ button { font-family: inherit; color: inherit; }
       el.hudBracketBadge.classList.add('hidden');
     }
 
-    const keys = ['Q / W', 'P / ↑', 'Z / I', 'M / 8'];
+    const isNet = online.isOnline();
+    const mySlot = online.getLocalSlot();
+    const isSliderGame = ['pong', 'hockey', 'prism', 'laser', 'portal'].includes(game.id);
+    const keys = isSliderGame ? ['A / D', '← / →', 'I / K', '8 / 5'] : ['Q / W', 'P / ↑', 'Z / I', 'M / 8'];
     const slotNames = ['Orange', 'Sky', 'Mint', 'Gold'];
     el.hudPlayersStrip.innerHTML = roster.map((p, idx) => {
-      const subText = p.isAi
-        ? 'Whynt AI'
-        : (game.engine === 'board'
-          ? (game.id === 'ttt' ? `Mark ${p.mark}` : slotNames[idx])
-          : keys[idx]);
+      const subText = isNet
+        ? (p.slot === mySlot || (p.origIdx === undefined && idx === mySlot) ? 'YOU • ONLINE' : 'ONLINE')
+        : (p.isAi
+          ? 'Whynt AI'
+          : (game.engine === 'board'
+            ? (game.id === 'ttt' ? `Mark ${p.mark}` : slotNames[idx])
+            : keys[idx]));
       return `
         <div class="hud-player" id="hudSlot_${idx}" style="--slot-color:${p.color}">
           <span class="hud-avatar crest-svg">${Art.getEmblemSvg(p.avatar)}</span>
@@ -6477,18 +8487,80 @@ button { font-family: inherit; color: inherit; }
   }
 
   /* =====================================================================
-   * 6. MATCH LAUNCHER, KINETIC COUNTDOWN & MINI-BRACKETS
+   * 6. MATCH LAUNCHER, KINETIC COUNTDOWN, ONLINE SYNC & MINI-BRACKETS
    * ===================================================================== */
   function getGame(id) { return GAMES.find((g) => g.id === id) || GAMES[0]; }
 
+  function startGuestOnlineMatch(msg) {
+    Audio.wake();
+    const game = getGame(msg.gameId);
+    app.selectedGameId = game.id;
+    app.diffMode = msg.diffMode || 'adaptive';
+    app.activeRoster = msg.roster || [];
+    app.activeScores = app.activeRoster.map(() => 0);
+
+    el.onlineModal.classList.add('hidden');
+    app.hubOpen = false;
+    motionReel.setRunning(false);
+    el.homeHub.classList.add('hub-hidden');
+    el.victoryBackdrop.classList.add('hidden');
+    el.dramaBanner.classList.add('hidden');
+    el.arenaHud.classList.remove('hidden');
+    el.bezelRail.classList.remove('hidden');
+
+    canvasEngine.stop();
+    boardEngine.stop();
+    buildArenaHud(game, app.activeRoster);
+
+    const myOnlineSlot = online.getLocalSlot();
+    const matchLocalIdx = app.activeRoster.findIndex((p) => (p.origIdx !== undefined ? p.origIdx : p.slot) === myOnlineSlot);
+    const effectiveSlot = matchLocalIdx >= 0 ? matchLocalIdx : myOnlineSlot;
+
+    const launchGuest = () => {
+      if (game.engine === 'canvas') {
+        el.boardArena.classList.add('hidden');
+        canvasEngine.initMatch({
+          gameId: game.id, roster: app.activeRoster, aiEnabled: false,
+          diffMode: app.diffMode, targetScore: msg.targetScore || 3,
+          netMode: 'guest', localSlot: effectiveSlot
+        });
+      } else {
+        canvasEngine.render();
+        boardEngine.start({
+          gameId: game.id, roster: app.activeRoster, aiEnabled: false,
+          diffMode: app.diffMode, netMode: 'guest', localSlot: effectiveSlot
+        });
+      }
+    };
+
+    runKineticIntro(game, app.activeRoster, launchGuest);
+  }
+
   function startSelectedGame(gameId, { fromCup = false, keepBracket = false } = {}) {
     Audio.wake();
+    if (online.isGuest()) {
+      showToast('Waiting for Host to pick the next game (use Chat!).');
+      return;
+    }
+
+    const isHostOnline = online.isHost();
+    if (isHostOnline) {
+      const info = online.getInfo();
+      if (info.roster.length < 2) {
+        showToast(`Invite a friend to room ${info.roomCode} first!`);
+        el.onlineModal.classList.remove('hidden');
+        return;
+      }
+    }
+
     const game = getGame(gameId);
     app.selectedGameId = game.id;
     if (!fromCup) app.cup = null;
     if (!keepBracket) app.bracket = null;
 
-    const fullRoster = app.cup ? app.cup.fullRoster : Store.getMatchRoster(app.playerCount);
+    const fullRoster = isHostOnline
+      ? online.getInfo().roster
+      : (app.cup ? app.cup.fullRoster : Store.getMatchRoster(app.playerCount));
 
     if (!keepBracket && fullRoster.length >= 3 && game.mpMode === 'bracket') {
       const pairs = [];
@@ -6500,7 +8572,7 @@ button { font-family: inherit; color: inherit; }
     }
 
     let matchRoster = fullRoster;
-    let aiEnabled = (app.cup ? app.cup.playerCount : app.playerCount) === 1;
+    let aiEnabled = !isHostOnline && (app.cup ? app.cup.playerCount : app.playerCount) === 1;
 
     if (app.bracket) {
       const [idxA, idxB] = app.bracket.pairs[app.bracket.matchIdx];
@@ -6514,6 +8586,7 @@ button { font-family: inherit; color: inherit; }
     app.activeRoster = matchRoster;
     app.activeScores = matchRoster.map(() => 0);
 
+    el.onlineModal.classList.add('hidden');
     app.hubOpen = false;
     motionReel.setRunning(false);
     el.homeHub.classList.add('hub-hidden');
@@ -6526,16 +8599,24 @@ button { font-family: inherit; color: inherit; }
     boardEngine.stop();
     buildArenaHud(game, matchRoster);
 
+    const targetScore = app.bracket ? 2 : 3;
+    if (isHostOnline) {
+      online.broadcast({ t: 'startGame', gameId: game.id, roster: matchRoster, diffMode: app.diffMode, targetScore });
+    }
+
     const launchActual = () => {
       if (game.engine === 'canvas') {
         el.boardArena.classList.add('hidden');
         canvasEngine.initMatch({
           gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode,
-          targetScore: app.bracket ? 2 : 3
+          targetScore, netMode: isHostOnline ? 'host' : 'local', localSlot: 0
         });
       } else {
         canvasEngine.render();
-        boardEngine.start({ gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode });
+        boardEngine.start({
+          gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode,
+          netMode: isHostOnline ? 'host' : 'local', localSlot: 0
+        });
       }
     };
 
@@ -6551,11 +8632,13 @@ button { font-family: inherit; color: inherit; }
       onDone();
     };
 
-    const modeLabel = app.bracket
-      ? `Mini-Bracket • Duel ${app.bracket.matchIdx + 1} of ${app.bracket.pairs.length}`
-      : (app.cup
-        ? `Party Cup • Game ${app.cup.idx + 1} of ${app.cup.lineup.length}`
-        : `${roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Offline`}`);
+    const modeLabel = online.isOnline()
+      ? `Online Room ${online.getInfo().roomCode} • ${roster.length}P Live`
+      : (app.bracket
+        ? `Mini-Bracket • Duel ${app.bracket.matchIdx + 1} of ${app.bracket.pairs.length}`
+        : (app.cup
+          ? `Party Cup • Game ${app.cup.idx + 1} of ${app.cup.lineup.length}`
+          : `${roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Offline`}`));
 
     const keys = ['Q', 'P', 'Z', 'M'];
     el.introKicker.textContent = modeLabel;
@@ -6563,7 +8646,7 @@ button { font-family: inherit; color: inherit; }
       <span class="intro-player-pill" style="--slot-color:${p.color}">
         ${crestHtml(p.avatar, p.color, 16, 'intro-crest')}
         <span>${p.name}</span>
-        ${!p.isAi && game.engine === 'canvas' ? `<span class="intro-key-tag">${keys[idx]}</span>` : ''}
+        ${!p.isAi && !online.isOnline() && game.engine === 'canvas' ? `<span class="intro-key-tag">${keys[idx]}</span>` : ''}
       </span>
     `).join('');
     el.introGameName.textContent = game.name;
@@ -6600,7 +8683,7 @@ button { font-family: inherit; color: inherit; }
     requestAnimationFrame(frame);
   }
 
-  function handleMatchEnd({ winnerIndex, scores, stageName, statText, recordCandidate }) {
+  function handleMatchEnd({ winnerIndex, scores, stageName, statText, recordCandidate }, fromRemote = false) {
     const game = getGame(app.selectedGameId);
     const roster = app.activeRoster;
     const winner = roster[winnerIndex] || roster[0];
@@ -6610,7 +8693,7 @@ button { font-family: inherit; color: inherit; }
     });
 
     let bracketNext = false, bracketChamp = null;
-    if (app.bracket) {
+    if (app.bracket && !fromRemote) {
       app.bracket.wins[winner.origIdx]++;
       app.bracket.matchIdx++;
       if (app.bracket.matchIdx < app.bracket.pairs.length) bracketNext = true;
@@ -6621,7 +8704,7 @@ button { font-family: inherit; color: inherit; }
     }
 
     let cupNext = false, cupDone = false;
-    if (app.cup && !bracketNext) {
+    if (app.cup && !bracketNext && !fromRemote) {
       const cupWinnerIdx = bracketChamp ? bracketChamp.idx : winnerIndex;
       app.cup.points[cupWinnerIdx] = (app.cup.points[cupWinnerIdx] || 0) + 1;
       app.cup.idx++;
@@ -6692,7 +8775,10 @@ button { font-family: inherit; color: inherit; }
       el.victoryCupStrip.classList.add('hidden');
     }
 
-    if (bracketNext) {
+    if (online.isGuest()) {
+      el.btnRematch.textContent = 'Waiting for Host...';
+      el.btnNextRandom.classList.add('hidden');
+    } else if (bracketNext) {
       const [na, nb] = app.bracket.pairs[app.bracket.matchIdx];
       el.btnRematch.textContent = `Next: ${app.bracket.fullRoster[na].name} vs ${app.bracket.fullRoster[nb].name}`;
       el.btnNextRandom.classList.add('hidden');
@@ -6714,8 +8800,11 @@ button { font-family: inherit; color: inherit; }
   /* =====================================================================
    * 8. HUB RENDERING (BESPOKE CARTRIDGES & CONSOLE DOCK)
    * ===================================================================== */
-  function openHomeHub() {
+  function openHomeHub(fromRemote = false) {
     if (app.introTimer) { clearTimeout(app.introTimer); app.introTimer = null; app.introFinishFn = null; }
+    if (!fromRemote && online.isHost() && !app.hubOpen) {
+      online.broadcast({ t: 'hub' });
+    }
     app.hubOpen = true;
     app.cup = null;
     app.bracket = null;
@@ -6736,18 +8825,26 @@ button { font-family: inherit; color: inherit; }
   }
 
   function renderSquadChips() {
-    const roster = Store.getMatchRoster(app.playerCount);
+    const isNet = online.isOnline();
+    const netInfo = online.getInfo();
+    const roster = isNet ? netInfo.roster : Store.getMatchRoster(app.playerCount);
+
     el.activeSquadChips.innerHTML = roster.map((p) => `
-      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="Edit player names & crests">
+      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="${isNet ? 'Online room lobby' : 'Edit player names & crests'}">
         ${crestHtml(p.avatar, p.color, 15, 'squad-crest')}
         <span>${p.name}</span>
       </button>
     `).join('');
     el.activeSquadChips.querySelectorAll('.squad-chip').forEach((btn) => {
-      btn.addEventListener('click', () => openWelcomeModal(true));
+      btn.addEventListener('click', () => {
+        if (isNet) el.onlineModal.classList.remove('hidden');
+        else openWelcomeModal(true);
+      });
     });
 
-    if (roster.length === 2) {
+    if (isNet) {
+      el.rivalrySummary.textContent = `Online Room ${netInfo.roomCode} • ${roster.length}/4 Connected`;
+    } else if (roster.length === 2) {
       const riv = Store.getRivalry(roster[0].name, roster[1].name);
       el.rivalrySummary.textContent = (riv.p1Wins + riv.p2Wins > 0)
         ? `Rivalry: ${roster[0].name} ${riv.p1Wins} – ${riv.p2Wins} ${roster[1].name}`
@@ -7103,6 +9200,89 @@ button { font-family: inherit; color: inherit; }
     syncHubUI();
     const roster = Store.getMatchRoster(app.playerCount);
     showToast(`Ready: ${roster.map((p) => p.name).join(' · ')}`);
+    if (app.pendingRoomCode) {
+      const code = app.pendingRoomCode;
+      app.pendingRoomCode = '';
+      el.inputRoomCode.value = code;
+      el.onlineModal.classList.remove('hidden');
+      online.joinRoom(code, getLocalOnlineProfile());
+    }
+  });
+
+  // Online Room Modal & Copy Invite Link
+  function openOnlineModal() {
+    Audio.glassClink(1.2);
+    renderOnlineUI(online.getInfo());
+    el.onlineModal.classList.remove('hidden');
+  }
+  el.btnOpenOnline.addEventListener('click', openOnlineModal);
+  el.btnHeroOnline.addEventListener('click', openOnlineModal);
+  el.btnCloseOnline.addEventListener('click', () => el.onlineModal.classList.add('hidden'));
+  el.btnRoomPickGame.addEventListener('click', () => {
+    Audio.glassClink(1.2);
+    el.onlineModal.classList.add('hidden');
+  });
+  el.btnCreateRoom.addEventListener('click', () => {
+    Audio.wake();
+    Audio.stageEscalate();
+    online.hostRoom(getLocalOnlineProfile());
+  });
+  el.btnJoinRoom.addEventListener('click', () => {
+    Audio.wake();
+    Audio.glassClink(1.25);
+    online.joinRoom(el.inputRoomCode.value, getLocalOnlineProfile());
+  });
+  el.inputRoomCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      online.joinRoom(el.inputRoomCode.value, getLocalOnlineProfile());
+    }
+  });
+  el.btnCopyRoomCode.addEventListener('click', () => {
+    const code = online.getInfo().roomCode;
+    if (!code) return;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    Audio.glassClink(1.3);
+    showToast(`Copied Room Code: ${code}`);
+  });
+  el.btnCopyInviteLink.addEventListener('click', () => {
+    const url = online.getInfo().inviteUrl;
+    if (!url) return;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    Audio.stageEscalate();
+    showToast('Invite link copied — send to your friend!');
+  });
+  el.btnLeaveRoom.addEventListener('click', () => {
+    Audio.glassClink(1.1);
+    online.leaveRoom();
+    app.chatLog = [];
+    renderChatMessages();
+    el.onlineModal.classList.add('hidden');
+    showToast('Left online room.');
+  });
+
+  // Floating Live Room Chat + 1-Tap Quick Banter
+  function setChatOpen(open) {
+    app.chatOpen = !!open;
+    el.chatPanel.classList.toggle('hidden', !app.chatOpen);
+    if (app.chatOpen) {
+      app.chatUnread = 0;
+      el.chatUnreadBadge.classList.add('hidden');
+      renderChatMessages();
+      setTimeout(() => el.chatInput.focus(), 40);
+    }
+  }
+  el.btnChatToggle.addEventListener('click', () => { Audio.glassClink(1.2); setChatOpen(!app.chatOpen); });
+  el.btnCloseChat.addEventListener('click', () => setChatOpen(false));
+  el.chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = el.chatInput.value;
+    if (!val.trim()) return;
+    el.chatInput.value = '';
+    sendRoomChat(val);
+  });
+  el.chatQuickBar.querySelectorAll('.quick-chip').forEach((btn) => {
+    btn.addEventListener('click', () => sendRoomChat(btn.dataset.msg));
   });
 
   el.btnOpenLeaderboard.addEventListener('click', () => {
@@ -7123,8 +9303,9 @@ button { font-family: inherit; color: inherit; }
   });
 
   el.btnOpenCup.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Only the Host can start a Party Cup.'); return; }
     Audio.glassClink(1.2);
-    app.cupDraftCount = app.playerCount;
+    app.cupDraftCount = online.isHost() ? Math.max(2, online.getInfo().roster.length) : app.playerCount;
     shuffleCupLineup();
     el.cupModal.classList.remove('hidden');
   });
@@ -7138,17 +9319,19 @@ button { font-family: inherit; color: inherit; }
   el.btnShuffleCup.addEventListener('click', () => { Audio.glassClink(1.25); shuffleCupLineup(); });
   el.btnLaunchCup.addEventListener('click', () => {
     Audio.stageEscalate();
-    app.playerCount = Store.setPlayerCount(app.cupDraftCount);
-    const fullRoster = Store.getMatchRoster(app.cupDraftCount);
+    const isHostOnline = online.isHost();
+    if (!isHostOnline) app.playerCount = Store.setPlayerCount(app.cupDraftCount);
+    const fullRoster = isHostOnline ? online.getInfo().roster : Store.getMatchRoster(app.cupDraftCount);
     app.cup = {
       lineup: [...app.cupDraftLineup], idx: 0, fullRoster,
-      points: fullRoster.map(() => 0), playerCount: app.cupDraftCount
+      points: fullRoster.map(() => 0), playerCount: fullRoster.length
     };
     el.cupModal.classList.add('hidden');
     startSelectedGame(app.cup.lineup[0], { fromCup: true });
   });
 
   el.btnRematch.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Ask the Host for a rematch in Chat!'); return; }
     Audio.glassClink(1.3);
     if (app.bracket && app.bracket.matchIdx < app.bracket.pairs.length) {
       startSelectedGame(app.bracket.gameId, { fromCup: !!app.cup, keepBracket: true });
@@ -7164,6 +9347,7 @@ button { font-family: inherit; color: inherit; }
   });
 
   el.btnNextRandom.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Only the Host can pick the next game.'); return; }
     Audio.glassClink(1.3);
     const others = GAMES.filter((g) => g.id !== app.selectedGameId);
     startSelectedGame(others[Math.floor(Math.random() * others.length)].id);
@@ -7176,12 +9360,13 @@ button { font-family: inherit; color: inherit; }
     if (e.key === ' ' && app.introFinishFn) { e.preventDefault(); app.introFinishFn(); return; }
     if (e.key === 'Escape') {
       if (!el.helpModal.classList.contains('hidden')) { el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false); }
+      else if (!el.onlineModal.classList.contains('hidden')) el.onlineModal.classList.add('hidden');
       else if (!el.leaderboardModal.classList.contains('hidden')) el.leaderboardModal.classList.add('hidden');
       else if (!el.cupModal.classList.contains('hidden')) el.cupModal.classList.add('hidden');
       else if (!app.hubOpen) openHomeHub();
     } else if (!app.hubOpen && e.key.toLowerCase() === 'r' && el.victoryBackdrop.classList.contains('hidden')) {
       startSelectedGame(app.selectedGameId, { fromCup: !!app.cup, keepBracket: !!app.bracket });
-    } else if (e.key.toLowerCase() === 'm') {
+    } else if (app.hubOpen && e.key.toLowerCase() === 'm') {
       toggleMusic();
     }
   });
@@ -7194,7 +9379,17 @@ button { font-family: inherit; color: inherit; }
     syncHubUI();
     openHomeHub();
 
-    if (!Store.isOnboarded()) openWelcomeModal(false);
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+    if (!Store.isOnboarded()) {
+      if (urlRoom.length >= 4) app.pendingRoomCode = urlRoom;
+      openWelcomeModal(false);
+    } else if (urlRoom.length >= 4) {
+      el.inputRoomCode.value = urlRoom;
+      el.onlineModal.classList.remove('hidden');
+      setTimeout(() => online.joinRoom(urlRoom, getLocalOnlineProfile()), 250);
+    }
 
     const onResize = () => { canvasEngine.resize(true); motionReel.resize(); };
     if (typeof ResizeObserver !== 'undefined') {
@@ -7218,6 +9413,11 @@ button { font-family: inherit; color: inherit; }
       } else {
         canvasEngine.step(dt);
         canvasEngine.render();
+        // Host streams ~30Hz live canvas state snapshots over WebRTC
+        if (online.isHost() && canvasEngine.state.active && (now - app.lastNetSyncTs) >= 33) {
+          app.lastNetSyncTs = now;
+          online.broadcast({ t: 'snap', s: canvasEngine.getNetSnapshot() });
+        }
       }
       requestAnimationFrame(loop);
     }

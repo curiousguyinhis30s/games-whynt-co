@@ -209,6 +209,39 @@
     btnNextRandom: document.getElementById('btnNextRandom'),
     btnAllGames: document.getElementById('btnAllGames'),
 
+    btnOpenOnline: document.getElementById('btnOpenOnline'),
+    btnHeroOnline: document.getElementById('btnHeroOnline'),
+    onlineDot: document.getElementById('onlineDot'),
+    lblOnlineStatus: document.getElementById('lblOnlineStatus'),
+    onlineModal: document.getElementById('onlineModal'),
+    btnCloseOnline: document.getElementById('btnCloseOnline'),
+    onlineEntryView: document.getElementById('onlineEntryView'),
+    onlineStatusBox: document.getElementById('onlineStatusBox'),
+    onlineLobbyView: document.getElementById('onlineLobbyView'),
+    btnCreateRoom: document.getElementById('btnCreateRoom'),
+    inputRoomCode: document.getElementById('inputRoomCode'),
+    btnJoinRoom: document.getElementById('btnJoinRoom'),
+    lblRoomCode: document.getElementById('lblRoomCode'),
+    btnCopyRoomCode: document.getElementById('btnCopyRoomCode'),
+    btnCopyInviteLink: document.getElementById('btnCopyInviteLink'),
+    lblRoomCount: document.getElementById('lblRoomCount'),
+    lblRoomPing: document.getElementById('lblRoomPing'),
+    onlineRosterList: document.getElementById('onlineRosterList'),
+    lblRoomHint: document.getElementById('lblRoomHint'),
+    btnLeaveRoom: document.getElementById('btnLeaveRoom'),
+    btnRoomPickGame: document.getElementById('btnRoomPickGame'),
+
+    chatDock: document.getElementById('chatDock'),
+    chatPanel: document.getElementById('chatPanel'),
+    chatRoomLabel: document.getElementById('chatRoomLabel'),
+    btnCloseChat: document.getElementById('btnCloseChat'),
+    chatMessages: document.getElementById('chatMessages'),
+    chatQuickBar: document.getElementById('chatQuickBar'),
+    chatForm: document.getElementById('chatForm'),
+    chatInput: document.getElementById('chatInput'),
+    btnChatToggle: document.getElementById('btnChatToggle'),
+    chatUnreadBadge: document.getElementById('chatUnreadBadge'),
+
     toastRack: document.getElementById('toastRack')
   };
 
@@ -233,7 +266,13 @@
     cupDraftLen: 3,
     cupDraftCount: Store.getPlayerCount(),
     cupDraftLineup: [],
-    cup: null
+    cup: null,
+
+    pendingRoomCode: '',
+    chatOpen: false,
+    chatUnread: 0,
+    chatLog: [],
+    lastNetSyncTs: 0
   };
 
   /* =====================================================================
@@ -304,8 +343,189 @@
   }
 
   /* =====================================================================
-   * 4. ENGINES (LIVE MOTION REEL + CANVAS + BOARD)
+   * 4. ENGINES (ONLINE P2P + MOTION REEL + CANVAS + BOARD)
    * ===================================================================== */
+  const online = window.createWhyntOnline({
+    onToast: showToast,
+    onStateChange: renderOnlineUI,
+    onHostDisconnected: () => {
+      app.chatLog = [];
+      renderChatMessages();
+      if (!app.hubOpen) openHomeHub();
+      syncHubUI();
+    },
+    onPeerLeft: () => {
+      syncHubUI();
+    },
+    onMessage: handleNetMessage
+  });
+
+  function getLocalOnlineProfile() {
+    const slots = Store.getSlotConfig();
+    return { name: slots[0].name, avatar: slots[0].avatar };
+  }
+
+  function appendChatMessage({ slot, name, avatar, color, text }) {
+    app.chatLog.push({ slot, name, avatar, color, text });
+    if (app.chatLog.length > 60) app.chatLog.shift();
+    renderChatMessages();
+    if (!app.chatOpen) {
+      app.chatUnread++;
+      el.chatUnreadBadge.textContent = String(app.chatUnread);
+      el.chatUnreadBadge.classList.remove('hidden');
+      showToast(`${name}: ${text}`);
+      Audio.glassClink(1.45);
+    } else {
+      Audio.glassClink(1.25);
+    }
+  }
+
+  function renderChatMessages() {
+    if (!app.chatLog.length) {
+      el.chatMessages.innerHTML = '<div class="chat-empty">Room chat is live. Tap a quick reaction or say hi!</div>';
+      return;
+    }
+    el.chatMessages.innerHTML = '';
+    app.chatLog.forEach((m) => {
+      const row = document.createElement('div');
+      row.className = 'chat-msg';
+      row.style.setProperty('--slot-color', m.color || '#FF5C1A');
+      const head = document.createElement('div');
+      head.className = 'chat-msg-head';
+      head.innerHTML = `${crestHtml(m.avatar, m.color || '#FF5C1A', 13)} <span></span>`;
+      head.querySelector('span').textContent = m.name;
+      const body = document.createElement('div');
+      body.className = 'chat-msg-text';
+      body.textContent = m.text;
+      row.appendChild(head);
+      row.appendChild(body);
+      el.chatMessages.appendChild(row);
+    });
+    el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+  }
+
+  function sendRoomChat(rawText) {
+    const text = String(rawText || '').trim().slice(0, 120);
+    if (!text || !online.isOnline()) return;
+    if (online.isHost()) {
+      const info = online.getInfo();
+      const me = info.roster[0] || { slot: 0, name: getLocalOnlineProfile().name, avatar: getLocalOnlineProfile().avatar, color: '#FF5C1A' };
+      const msg = { t: 'chat', slot: 0, name: me.name, avatar: me.avatar, color: me.color, text };
+      online.broadcast(msg);
+      appendChatMessage(msg);
+    } else {
+      online.sendToHost({ t: 'chatReq', text });
+    }
+  }
+
+  function handleNetMessage(msg, fromSlot) {
+    if (!msg || !msg.t) return;
+
+    // Room chat (Host relays guest messages authoritatively)
+    if (msg.t === 'chatReq' && online.isHost()) {
+      const info = online.getInfo();
+      const sender = info.roster.find((p) => p.slot === fromSlot) || { slot: fromSlot, name: `P${fromSlot + 1}`, avatar: 'fox', color: Store.PLAYER_SLOTS[fromSlot % 4].color };
+      const out = { t: 'chat', slot: sender.slot, name: sender.name, avatar: sender.avatar, color: sender.color, text: String(msg.text || '').trim().slice(0, 120) };
+      if (!out.text) return;
+      online.broadcast(out);
+      appendChatMessage(out);
+      return;
+    }
+    if (msg.t === 'chat') {
+      appendChatMessage(msg);
+      return;
+    }
+
+    // Host receives Guest gameplay inputs
+    if (online.isHost()) {
+      if (msg.t === 'in') canvasEngine.applyRemoteInput(fromSlot, msg.p);
+      else if (msg.t === 'boardIn') boardEngine.applyRemoteBoardInput(fromSlot, msg.p);
+      return;
+    }
+
+    // Guest receives authoritative Host game events
+    if (online.isGuest()) {
+      if (msg.t === 'startGame') {
+        startGuestOnlineMatch(msg);
+      } else if (msg.t === 'snap') {
+        canvasEngine.applyNetSnapshot(msg.s);
+      } else if (msg.t === 'boardSnap') {
+        boardEngine.applyNetBoardState(msg.s);
+      } else if (msg.t === 'score') {
+        handleScoreUpdate(msg.p);
+      } else if (msg.t === 'timer') {
+        handleTimerUpdate(msg.p);
+      } else if (msg.t === 'drama') {
+        showDramaBanner(msg.text);
+      } else if (msg.t === 'matchEnd') {
+        handleMatchEnd(msg.p, true);
+      } else if (msg.t === 'hub') {
+        openHomeHub(true);
+      }
+    }
+  }
+
+  function renderOnlineUI(info) {
+    const isConn = info.online;
+    el.onlineDot.classList.toggle('live', isConn);
+    el.btnOpenOnline.classList.toggle('connected', isConn);
+    el.lblOnlineStatus.textContent = isConn
+      ? `Room ${info.roomCode} (${info.roster.length}P)`
+      : (info.status === 'connecting' ? 'Connecting...' : 'Online');
+
+    el.chatDock.classList.toggle('hidden', !isConn);
+    if (isConn) {
+      el.chatRoomLabel.textContent = `Room ${info.roomCode} Chat`;
+    } else {
+      app.chatOpen = false;
+      app.chatUnread = 0;
+      el.chatPanel.classList.add('hidden');
+      el.chatUnreadBadge.classList.add('hidden');
+    }
+
+    // Update Online Modal views
+    el.onlineEntryView.classList.toggle('hidden', isConn);
+    el.onlineLobbyView.classList.toggle('hidden', !isConn);
+
+    if (info.status === 'connecting') {
+      el.onlineStatusBox.classList.remove('hidden', 'is-error');
+      el.onlineStatusBox.textContent = info.role === 'host'
+        ? `Opening room ${info.roomCode}...`
+        : `Connecting to room ${info.roomCode}...`;
+    } else if (info.status === 'error' && info.errorMsg) {
+      el.onlineStatusBox.classList.remove('hidden');
+      el.onlineStatusBox.classList.add('is-error');
+      el.onlineStatusBox.textContent = info.errorMsg;
+    } else {
+      el.onlineStatusBox.classList.add('hidden');
+    }
+
+    if (isConn) {
+      el.lblRoomCode.textContent = info.roomCode;
+      el.lblRoomCount.textContent = `Connected Squad (${info.roster.length}/4)`;
+      el.lblRoomPing.textContent = info.role === 'host' ? 'HOST' : `${info.pingMs || '--'} ms`;
+      el.onlineRosterList.innerHTML = info.roster.map((p) => `
+        <div class="online-roster-row" style="--slot-color:${p.color}">
+          <div class="online-roster-left">
+            ${crestHtml(p.avatar, p.color, 18)}
+            <span>${p.name}</span>
+          </div>
+          <span class="room-host-tag">${p.isHost ? 'HOST' : (p.slot === info.localSlot ? 'YOU' : `P${p.slot + 1}`)}</span>
+        </div>
+      `).join('');
+
+      el.btnRoomPickGame.classList.toggle('hidden', info.role !== 'host');
+      el.lblRoomHint.textContent = info.role === 'host'
+        ? (info.roster.length < 2
+          ? 'Copy the Invite Link and send it to your friend. As soon as they open it, they appear here!'
+          : `${info.roster.length} players ready! Click "Choose a Game" and tap any cartridge to start together.`)
+        : 'Connected! Waiting for the Host to pick a game—use Room Chat while you wait.';
+      renderChatMessages();
+    }
+
+    if (app.hubOpen) syncHubUI();
+  }
+
   const motionReel = window.createWhyntMotionReel(el.reelCanvas, (reel, idx) => {
     el.heroKicker.textContent = reel.kicker;
     el.heroHeadline.textContent = reel.headline;
@@ -332,18 +552,42 @@
   }
 
   const canvasEngine = window.createWhyntCanvasEngine(el.canvas, {
-    onScoreUpdate: handleScoreUpdate,
+    onScoreUpdate: (payload) => {
+      handleScoreUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'score', p: payload });
+    },
     onTimerUpdate: handleTimerUpdate,
-    onDrama: showDramaBanner,
-    onMatchEnd: handleMatchEnd
+    onDrama: (text) => {
+      showDramaBanner(text);
+      if (online.isHost()) online.broadcast({ t: 'drama', text });
+    },
+    onNetInput: (p) => { if (online.isGuest()) online.sendToHost({ t: 'in', p }); },
+    onMatchEnd: (payload) => {
+      if (online.isHost()) online.broadcast({ t: 'matchEnd', p: payload });
+      handleMatchEnd(payload);
+    }
   });
 
   const boardEngine = window.createWhyntBoardEngine(el.boardArena, {
-    onScoreUpdate: handleScoreUpdate,
-    onTimerUpdate: handleTimerUpdate,
-    onDrama: showDramaBanner,
+    onScoreUpdate: (payload) => {
+      handleScoreUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'score', p: payload });
+    },
+    onTimerUpdate: (payload) => {
+      handleTimerUpdate(payload);
+      if (online.isHost()) online.broadcast({ t: 'timer', p: payload });
+    },
+    onDrama: (text) => {
+      showDramaBanner(text);
+      if (online.isHost()) online.broadcast({ t: 'drama', text });
+    },
+    onBoardSync: (s) => { if (online.isHost()) online.broadcast({ t: 'boardSnap', s }); },
+    onNetBoardInput: (p) => { if (online.isGuest()) online.sendToHost({ t: 'boardIn', p }); },
     onTurnChange: handleBoardTurnChange,
-    onMatchEnd: handleMatchEnd
+    onMatchEnd: (payload) => {
+      if (online.isHost()) online.broadcast({ t: 'matchEnd', p: payload });
+      handleMatchEnd(payload);
+    }
   });
 
   Audio.bindIntensity(() => ({
@@ -375,14 +619,19 @@
       el.hudBracketBadge.classList.add('hidden');
     }
 
-    const keys = ['Q / W', 'P / ↑', 'Z / I', 'M / 8'];
+    const isNet = online.isOnline();
+    const mySlot = online.getLocalSlot();
+    const isSliderGame = ['pong', 'hockey', 'prism', 'laser', 'portal'].includes(game.id);
+    const keys = isSliderGame ? ['A / D', '← / →', 'I / K', '8 / 5'] : ['Q / W', 'P / ↑', 'Z / I', 'M / 8'];
     const slotNames = ['Orange', 'Sky', 'Mint', 'Gold'];
     el.hudPlayersStrip.innerHTML = roster.map((p, idx) => {
-      const subText = p.isAi
-        ? 'Whynt AI'
-        : (game.engine === 'board'
-          ? (game.id === 'ttt' ? `Mark ${p.mark}` : slotNames[idx])
-          : keys[idx]);
+      const subText = isNet
+        ? (p.slot === mySlot || (p.origIdx === undefined && idx === mySlot) ? 'YOU • ONLINE' : 'ONLINE')
+        : (p.isAi
+          ? 'Whynt AI'
+          : (game.engine === 'board'
+            ? (game.id === 'ttt' ? `Mark ${p.mark}` : slotNames[idx])
+            : keys[idx]));
       return `
         <div class="hud-player" id="hudSlot_${idx}" style="--slot-color:${p.color}">
           <span class="hud-avatar crest-svg">${Art.getEmblemSvg(p.avatar)}</span>
@@ -436,18 +685,80 @@
   }
 
   /* =====================================================================
-   * 6. MATCH LAUNCHER, KINETIC COUNTDOWN & MINI-BRACKETS
+   * 6. MATCH LAUNCHER, KINETIC COUNTDOWN, ONLINE SYNC & MINI-BRACKETS
    * ===================================================================== */
   function getGame(id) { return GAMES.find((g) => g.id === id) || GAMES[0]; }
 
+  function startGuestOnlineMatch(msg) {
+    Audio.wake();
+    const game = getGame(msg.gameId);
+    app.selectedGameId = game.id;
+    app.diffMode = msg.diffMode || 'adaptive';
+    app.activeRoster = msg.roster || [];
+    app.activeScores = app.activeRoster.map(() => 0);
+
+    el.onlineModal.classList.add('hidden');
+    app.hubOpen = false;
+    motionReel.setRunning(false);
+    el.homeHub.classList.add('hub-hidden');
+    el.victoryBackdrop.classList.add('hidden');
+    el.dramaBanner.classList.add('hidden');
+    el.arenaHud.classList.remove('hidden');
+    el.bezelRail.classList.remove('hidden');
+
+    canvasEngine.stop();
+    boardEngine.stop();
+    buildArenaHud(game, app.activeRoster);
+
+    const myOnlineSlot = online.getLocalSlot();
+    const matchLocalIdx = app.activeRoster.findIndex((p) => (p.origIdx !== undefined ? p.origIdx : p.slot) === myOnlineSlot);
+    const effectiveSlot = matchLocalIdx >= 0 ? matchLocalIdx : myOnlineSlot;
+
+    const launchGuest = () => {
+      if (game.engine === 'canvas') {
+        el.boardArena.classList.add('hidden');
+        canvasEngine.initMatch({
+          gameId: game.id, roster: app.activeRoster, aiEnabled: false,
+          diffMode: app.diffMode, targetScore: msg.targetScore || 3,
+          netMode: 'guest', localSlot: effectiveSlot
+        });
+      } else {
+        canvasEngine.render();
+        boardEngine.start({
+          gameId: game.id, roster: app.activeRoster, aiEnabled: false,
+          diffMode: app.diffMode, netMode: 'guest', localSlot: effectiveSlot
+        });
+      }
+    };
+
+    runKineticIntro(game, app.activeRoster, launchGuest);
+  }
+
   function startSelectedGame(gameId, { fromCup = false, keepBracket = false } = {}) {
     Audio.wake();
+    if (online.isGuest()) {
+      showToast('Waiting for Host to pick the next game (use Chat!).');
+      return;
+    }
+
+    const isHostOnline = online.isHost();
+    if (isHostOnline) {
+      const info = online.getInfo();
+      if (info.roster.length < 2) {
+        showToast(`Invite a friend to room ${info.roomCode} first!`);
+        el.onlineModal.classList.remove('hidden');
+        return;
+      }
+    }
+
     const game = getGame(gameId);
     app.selectedGameId = game.id;
     if (!fromCup) app.cup = null;
     if (!keepBracket) app.bracket = null;
 
-    const fullRoster = app.cup ? app.cup.fullRoster : Store.getMatchRoster(app.playerCount);
+    const fullRoster = isHostOnline
+      ? online.getInfo().roster
+      : (app.cup ? app.cup.fullRoster : Store.getMatchRoster(app.playerCount));
 
     if (!keepBracket && fullRoster.length >= 3 && game.mpMode === 'bracket') {
       const pairs = [];
@@ -459,7 +770,7 @@
     }
 
     let matchRoster = fullRoster;
-    let aiEnabled = (app.cup ? app.cup.playerCount : app.playerCount) === 1;
+    let aiEnabled = !isHostOnline && (app.cup ? app.cup.playerCount : app.playerCount) === 1;
 
     if (app.bracket) {
       const [idxA, idxB] = app.bracket.pairs[app.bracket.matchIdx];
@@ -473,6 +784,7 @@
     app.activeRoster = matchRoster;
     app.activeScores = matchRoster.map(() => 0);
 
+    el.onlineModal.classList.add('hidden');
     app.hubOpen = false;
     motionReel.setRunning(false);
     el.homeHub.classList.add('hub-hidden');
@@ -485,16 +797,24 @@
     boardEngine.stop();
     buildArenaHud(game, matchRoster);
 
+    const targetScore = app.bracket ? 2 : 3;
+    if (isHostOnline) {
+      online.broadcast({ t: 'startGame', gameId: game.id, roster: matchRoster, diffMode: app.diffMode, targetScore });
+    }
+
     const launchActual = () => {
       if (game.engine === 'canvas') {
         el.boardArena.classList.add('hidden');
         canvasEngine.initMatch({
           gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode,
-          targetScore: app.bracket ? 2 : 3
+          targetScore, netMode: isHostOnline ? 'host' : 'local', localSlot: 0
         });
       } else {
         canvasEngine.render();
-        boardEngine.start({ gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode });
+        boardEngine.start({
+          gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode,
+          netMode: isHostOnline ? 'host' : 'local', localSlot: 0
+        });
       }
     };
 
@@ -510,11 +830,13 @@
       onDone();
     };
 
-    const modeLabel = app.bracket
-      ? `Mini-Bracket • Duel ${app.bracket.matchIdx + 1} of ${app.bracket.pairs.length}`
-      : (app.cup
-        ? `Party Cup • Game ${app.cup.idx + 1} of ${app.cup.lineup.length}`
-        : `${roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Offline`}`);
+    const modeLabel = online.isOnline()
+      ? `Online Room ${online.getInfo().roomCode} • ${roster.length}P Live`
+      : (app.bracket
+        ? `Mini-Bracket • Duel ${app.bracket.matchIdx + 1} of ${app.bracket.pairs.length}`
+        : (app.cup
+          ? `Party Cup • Game ${app.cup.idx + 1} of ${app.cup.lineup.length}`
+          : `${roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Offline`}`));
 
     const keys = ['Q', 'P', 'Z', 'M'];
     el.introKicker.textContent = modeLabel;
@@ -522,7 +844,7 @@
       <span class="intro-player-pill" style="--slot-color:${p.color}">
         ${crestHtml(p.avatar, p.color, 16, 'intro-crest')}
         <span>${p.name}</span>
-        ${!p.isAi && game.engine === 'canvas' ? `<span class="intro-key-tag">${keys[idx]}</span>` : ''}
+        ${!p.isAi && !online.isOnline() && game.engine === 'canvas' ? `<span class="intro-key-tag">${keys[idx]}</span>` : ''}
       </span>
     `).join('');
     el.introGameName.textContent = game.name;
@@ -559,7 +881,7 @@
     requestAnimationFrame(frame);
   }
 
-  function handleMatchEnd({ winnerIndex, scores, stageName, statText, recordCandidate }) {
+  function handleMatchEnd({ winnerIndex, scores, stageName, statText, recordCandidate }, fromRemote = false) {
     const game = getGame(app.selectedGameId);
     const roster = app.activeRoster;
     const winner = roster[winnerIndex] || roster[0];
@@ -569,7 +891,7 @@
     });
 
     let bracketNext = false, bracketChamp = null;
-    if (app.bracket) {
+    if (app.bracket && !fromRemote) {
       app.bracket.wins[winner.origIdx]++;
       app.bracket.matchIdx++;
       if (app.bracket.matchIdx < app.bracket.pairs.length) bracketNext = true;
@@ -580,7 +902,7 @@
     }
 
     let cupNext = false, cupDone = false;
-    if (app.cup && !bracketNext) {
+    if (app.cup && !bracketNext && !fromRemote) {
       const cupWinnerIdx = bracketChamp ? bracketChamp.idx : winnerIndex;
       app.cup.points[cupWinnerIdx] = (app.cup.points[cupWinnerIdx] || 0) + 1;
       app.cup.idx++;
@@ -651,7 +973,10 @@
       el.victoryCupStrip.classList.add('hidden');
     }
 
-    if (bracketNext) {
+    if (online.isGuest()) {
+      el.btnRematch.textContent = 'Waiting for Host...';
+      el.btnNextRandom.classList.add('hidden');
+    } else if (bracketNext) {
       const [na, nb] = app.bracket.pairs[app.bracket.matchIdx];
       el.btnRematch.textContent = `Next: ${app.bracket.fullRoster[na].name} vs ${app.bracket.fullRoster[nb].name}`;
       el.btnNextRandom.classList.add('hidden');
@@ -673,8 +998,11 @@
   /* =====================================================================
    * 8. HUB RENDERING (BESPOKE CARTRIDGES & CONSOLE DOCK)
    * ===================================================================== */
-  function openHomeHub() {
+  function openHomeHub(fromRemote = false) {
     if (app.introTimer) { clearTimeout(app.introTimer); app.introTimer = null; app.introFinishFn = null; }
+    if (!fromRemote && online.isHost() && !app.hubOpen) {
+      online.broadcast({ t: 'hub' });
+    }
     app.hubOpen = true;
     app.cup = null;
     app.bracket = null;
@@ -695,18 +1023,26 @@
   }
 
   function renderSquadChips() {
-    const roster = Store.getMatchRoster(app.playerCount);
+    const isNet = online.isOnline();
+    const netInfo = online.getInfo();
+    const roster = isNet ? netInfo.roster : Store.getMatchRoster(app.playerCount);
+
     el.activeSquadChips.innerHTML = roster.map((p) => `
-      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="Edit player names & crests">
+      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="${isNet ? 'Online room lobby' : 'Edit player names & crests'}">
         ${crestHtml(p.avatar, p.color, 15, 'squad-crest')}
         <span>${p.name}</span>
       </button>
     `).join('');
     el.activeSquadChips.querySelectorAll('.squad-chip').forEach((btn) => {
-      btn.addEventListener('click', () => openWelcomeModal(true));
+      btn.addEventListener('click', () => {
+        if (isNet) el.onlineModal.classList.remove('hidden');
+        else openWelcomeModal(true);
+      });
     });
 
-    if (roster.length === 2) {
+    if (isNet) {
+      el.rivalrySummary.textContent = `Online Room ${netInfo.roomCode} • ${roster.length}/4 Connected`;
+    } else if (roster.length === 2) {
       const riv = Store.getRivalry(roster[0].name, roster[1].name);
       el.rivalrySummary.textContent = (riv.p1Wins + riv.p2Wins > 0)
         ? `Rivalry: ${roster[0].name} ${riv.p1Wins} – ${riv.p2Wins} ${roster[1].name}`
@@ -1062,6 +1398,89 @@
     syncHubUI();
     const roster = Store.getMatchRoster(app.playerCount);
     showToast(`Ready: ${roster.map((p) => p.name).join(' · ')}`);
+    if (app.pendingRoomCode) {
+      const code = app.pendingRoomCode;
+      app.pendingRoomCode = '';
+      el.inputRoomCode.value = code;
+      el.onlineModal.classList.remove('hidden');
+      online.joinRoom(code, getLocalOnlineProfile());
+    }
+  });
+
+  // Online Room Modal & Copy Invite Link
+  function openOnlineModal() {
+    Audio.glassClink(1.2);
+    renderOnlineUI(online.getInfo());
+    el.onlineModal.classList.remove('hidden');
+  }
+  el.btnOpenOnline.addEventListener('click', openOnlineModal);
+  el.btnHeroOnline.addEventListener('click', openOnlineModal);
+  el.btnCloseOnline.addEventListener('click', () => el.onlineModal.classList.add('hidden'));
+  el.btnRoomPickGame.addEventListener('click', () => {
+    Audio.glassClink(1.2);
+    el.onlineModal.classList.add('hidden');
+  });
+  el.btnCreateRoom.addEventListener('click', () => {
+    Audio.wake();
+    Audio.stageEscalate();
+    online.hostRoom(getLocalOnlineProfile());
+  });
+  el.btnJoinRoom.addEventListener('click', () => {
+    Audio.wake();
+    Audio.glassClink(1.25);
+    online.joinRoom(el.inputRoomCode.value, getLocalOnlineProfile());
+  });
+  el.inputRoomCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      online.joinRoom(el.inputRoomCode.value, getLocalOnlineProfile());
+    }
+  });
+  el.btnCopyRoomCode.addEventListener('click', () => {
+    const code = online.getInfo().roomCode;
+    if (!code) return;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    Audio.glassClink(1.3);
+    showToast(`Copied Room Code: ${code}`);
+  });
+  el.btnCopyInviteLink.addEventListener('click', () => {
+    const url = online.getInfo().inviteUrl;
+    if (!url) return;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    Audio.stageEscalate();
+    showToast('Invite link copied — send to your friend!');
+  });
+  el.btnLeaveRoom.addEventListener('click', () => {
+    Audio.glassClink(1.1);
+    online.leaveRoom();
+    app.chatLog = [];
+    renderChatMessages();
+    el.onlineModal.classList.add('hidden');
+    showToast('Left online room.');
+  });
+
+  // Floating Live Room Chat + 1-Tap Quick Banter
+  function setChatOpen(open) {
+    app.chatOpen = !!open;
+    el.chatPanel.classList.toggle('hidden', !app.chatOpen);
+    if (app.chatOpen) {
+      app.chatUnread = 0;
+      el.chatUnreadBadge.classList.add('hidden');
+      renderChatMessages();
+      setTimeout(() => el.chatInput.focus(), 40);
+    }
+  }
+  el.btnChatToggle.addEventListener('click', () => { Audio.glassClink(1.2); setChatOpen(!app.chatOpen); });
+  el.btnCloseChat.addEventListener('click', () => setChatOpen(false));
+  el.chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const val = el.chatInput.value;
+    if (!val.trim()) return;
+    el.chatInput.value = '';
+    sendRoomChat(val);
+  });
+  el.chatQuickBar.querySelectorAll('.quick-chip').forEach((btn) => {
+    btn.addEventListener('click', () => sendRoomChat(btn.dataset.msg));
   });
 
   el.btnOpenLeaderboard.addEventListener('click', () => {
@@ -1082,8 +1501,9 @@
   });
 
   el.btnOpenCup.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Only the Host can start a Party Cup.'); return; }
     Audio.glassClink(1.2);
-    app.cupDraftCount = app.playerCount;
+    app.cupDraftCount = online.isHost() ? Math.max(2, online.getInfo().roster.length) : app.playerCount;
     shuffleCupLineup();
     el.cupModal.classList.remove('hidden');
   });
@@ -1097,17 +1517,19 @@
   el.btnShuffleCup.addEventListener('click', () => { Audio.glassClink(1.25); shuffleCupLineup(); });
   el.btnLaunchCup.addEventListener('click', () => {
     Audio.stageEscalate();
-    app.playerCount = Store.setPlayerCount(app.cupDraftCount);
-    const fullRoster = Store.getMatchRoster(app.cupDraftCount);
+    const isHostOnline = online.isHost();
+    if (!isHostOnline) app.playerCount = Store.setPlayerCount(app.cupDraftCount);
+    const fullRoster = isHostOnline ? online.getInfo().roster : Store.getMatchRoster(app.cupDraftCount);
     app.cup = {
       lineup: [...app.cupDraftLineup], idx: 0, fullRoster,
-      points: fullRoster.map(() => 0), playerCount: app.cupDraftCount
+      points: fullRoster.map(() => 0), playerCount: fullRoster.length
     };
     el.cupModal.classList.add('hidden');
     startSelectedGame(app.cup.lineup[0], { fromCup: true });
   });
 
   el.btnRematch.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Ask the Host for a rematch in Chat!'); return; }
     Audio.glassClink(1.3);
     if (app.bracket && app.bracket.matchIdx < app.bracket.pairs.length) {
       startSelectedGame(app.bracket.gameId, { fromCup: !!app.cup, keepBracket: true });
@@ -1123,6 +1545,7 @@
   });
 
   el.btnNextRandom.addEventListener('click', () => {
+    if (online.isGuest()) { showToast('Only the Host can pick the next game.'); return; }
     Audio.glassClink(1.3);
     const others = GAMES.filter((g) => g.id !== app.selectedGameId);
     startSelectedGame(others[Math.floor(Math.random() * others.length)].id);
@@ -1135,12 +1558,13 @@
     if (e.key === ' ' && app.introFinishFn) { e.preventDefault(); app.introFinishFn(); return; }
     if (e.key === 'Escape') {
       if (!el.helpModal.classList.contains('hidden')) { el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false); }
+      else if (!el.onlineModal.classList.contains('hidden')) el.onlineModal.classList.add('hidden');
       else if (!el.leaderboardModal.classList.contains('hidden')) el.leaderboardModal.classList.add('hidden');
       else if (!el.cupModal.classList.contains('hidden')) el.cupModal.classList.add('hidden');
       else if (!app.hubOpen) openHomeHub();
     } else if (!app.hubOpen && e.key.toLowerCase() === 'r' && el.victoryBackdrop.classList.contains('hidden')) {
       startSelectedGame(app.selectedGameId, { fromCup: !!app.cup, keepBracket: !!app.bracket });
-    } else if (e.key.toLowerCase() === 'm') {
+    } else if (app.hubOpen && e.key.toLowerCase() === 'm') {
       toggleMusic();
     }
   });
@@ -1153,7 +1577,17 @@
     syncHubUI();
     openHomeHub();
 
-    if (!Store.isOnboarded()) openWelcomeModal(false);
+    const params = new URLSearchParams(window.location.search);
+    const urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+
+    if (!Store.isOnboarded()) {
+      if (urlRoom.length >= 4) app.pendingRoomCode = urlRoom;
+      openWelcomeModal(false);
+    } else if (urlRoom.length >= 4) {
+      el.inputRoomCode.value = urlRoom;
+      el.onlineModal.classList.remove('hidden');
+      setTimeout(() => online.joinRoom(urlRoom, getLocalOnlineProfile()), 250);
+    }
 
     const onResize = () => { canvasEngine.resize(true); motionReel.resize(); };
     if (typeof ResizeObserver !== 'undefined') {
@@ -1177,6 +1611,11 @@
       } else {
         canvasEngine.step(dt);
         canvasEngine.render();
+        // Host streams ~30Hz live canvas state snapshots over WebRTC
+        if (online.isHost() && canvasEngine.state.active && (now - app.lastNetSyncTs) >= 33) {
+          app.lastNetSyncTs = now;
+          online.broadcast({ t: 'snap', s: canvasEngine.getNetSnapshot() });
+        }
       }
       requestAnimationFrame(loop);
     }
