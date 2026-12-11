@@ -1,19 +1,21 @@
 /* =====================================================================
  * WHYNT GAMES — ZERO-LOGIN 1P–4P LOCAL PROFILES, STATS & HALL OF FAME
+ * Uses bespoke geometric emblem IDs (bolt, fox, crown, prism, nova, wing, hex, visor)
  * ===================================================================== */
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'whynt_games_v2';
+  const STORAGE_KEY = 'whynt_games_v3';
+
+  const VALID_EMBLEMS = ['bolt', 'fox', 'crown', 'prism', 'nova', 'wing', 'hex', 'visor'];
 
   const PLAYER_SLOTS = [
-    { id: 0, label: 'PLAYER 1', color: '#FF6A2B', colorName: 'ORANGE', mark: 'X', keyHint: 'Q / W / A-D', defaultAvatar: '⚡' },
-    { id: 1, label: 'PLAYER 2', color: '#38BDF8', colorName: 'SKY',    mark: 'O', keyHint: 'P / ↑ / ←-→', defaultAvatar: '🔥' },
-    { id: 2, label: 'PLAYER 3', color: '#34D399', colorName: 'MINT',   mark: '▲', keyHint: 'Z / I / J-L', defaultAvatar: '🦊' },
-    { id: 3, label: 'PLAYER 4', color: '#FBBF24', colorName: 'GOLD',   mark: '◆', keyHint: 'M / 8 / 4-6', defaultAvatar: '🚀' }
+    { id: 0, label: 'Player 1', color: '#FF5C1A', colorName: 'Orange', mark: 'X', keyHint: 'Q / W / A-D', defaultAvatar: 'bolt' },
+    { id: 1, label: 'Player 2', color: '#38BDF8', colorName: 'Sky',    mark: 'O', keyHint: 'P / ↑ / ←-→', defaultAvatar: 'fox' },
+    { id: 2, label: 'Player 3', color: '#34D399', colorName: 'Mint',   mark: '▲', keyHint: 'Z / I / J-L', defaultAvatar: 'prism' },
+    { id: 3, label: 'Player 4', color: '#FBBF24', colorName: 'Gold',   mark: '◆', keyHint: 'M / 8 / 4-6', defaultAvatar: 'crown' }
   ];
 
-  const AVATARS = ['⚡', '🔥', '🦊', '🚀', '💎', '🐉', '🎯', '👑', '🌊', '⭐', '🕹️', '👾'];
   const RANDOM_NAMES = [
     'NOVA', 'BLAZE', 'KAI', 'MIRA', 'ZED', 'LYRA', 'APEX', 'ECHO',
     'REX', 'SORA', 'VOLT', 'NYX', 'FINN', 'JADE', 'ORION', 'PIXEL',
@@ -21,24 +23,30 @@
   ];
 
   const RANKS = [
-    { minXp: 0, title: 'ROOKIE' },
-    { minXp: 150, title: 'CHALLENGER' },
-    { minXp: 400, title: 'STRIKER' },
-    { minXp: 800, title: 'PRISM ACE' },
-    { minXp: 1400, title: 'ARCADE MASTER' },
-    { minXp: 2400, title: 'WHYNT LEGEND' }
+    { minXp: 0, title: 'Rookie' },
+    { minXp: 150, title: 'Challenger' },
+    { minXp: 400, title: 'Striker' },
+    { minXp: 800, title: 'Prism Ace' },
+    { minXp: 1400, title: 'Master' },
+    { minXp: 2400, title: 'Whynt Legend' }
   ];
+
+  function normalizeEmblem(val, slotIdx = 0) {
+    if (val === 'ai') return 'ai';
+    if (VALID_EMBLEMS.includes(val)) return val;
+    return PLAYER_SLOTS[slotIdx % 4].defaultAvatar;
+  }
 
   function defaultData() {
     return {
       onboarded: false,
-      playerCount: 2, // 1 (1P vs AI), 2, 3, or 4
+      playerCount: 2,
       activeSlots: ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
       players: {
-        'PLAYER 1': { name: 'PLAYER 1', avatar: '⚡', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
-        'PLAYER 2': { name: 'PLAYER 2', avatar: '🔥', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
-        'PLAYER 3': { name: 'PLAYER 3', avatar: '🦊', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
-        'PLAYER 4': { name: 'PLAYER 4', avatar: '🚀', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 }
+        'PLAYER 1': { name: 'PLAYER 1', avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
+        'PLAYER 2': { name: 'PLAYER 2', avatar: 'fox',   wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
+        'PLAYER 3': { name: 'PLAYER 3', avatar: 'prism', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
+        'PLAYER 4': { name: 'PLAYER 4', avatar: 'crown', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 }
       },
       records: {},
       rivalries: {},
@@ -53,13 +61,18 @@
 
   function load() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('whynt_games_v2');
       if (!raw) return defaultData();
       const parsed = JSON.parse(raw);
       const merged = Object.assign(defaultData(), parsed);
       if (!Array.isArray(merged.activeSlots) || merged.activeSlots.length < 4) {
         merged.activeSlots = ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'];
       }
+      // Migrate any legacy emoji avatars to custom vector emblems
+      let i = 0;
+      Object.values(merged.players || {}).forEach((p) => {
+        p.avatar = normalizeEmblem(p.avatar, i++);
+      });
       return merged;
     } catch (e) {
       return defaultData();
@@ -79,25 +92,20 @@
     if (!db.players[key]) {
       db.players[key] = {
         name: key,
-        avatar: avatar || PLAYER_SLOTS[slotIndex % 4].defaultAvatar,
-        wins: 0,
-        losses: 0,
-        gamesPlayed: 0,
-        streak: 0,
-        bestStreak: 0,
-        xp: 0
+        avatar: normalizeEmblem(avatar, slotIndex),
+        wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0
       };
     } else if (avatar) {
-      db.players[key].avatar = avatar;
+      db.players[key].avatar = normalizeEmblem(avatar, slotIndex);
+    } else {
+      db.players[key].avatar = normalizeEmblem(db.players[key].avatar, slotIndex);
     }
     return db.players[key];
   }
 
   function getRank(xp) {
     let current = RANKS[0].title;
-    for (const r of RANKS) {
-      if (xp >= r.minXp) current = r.title;
-    }
+    for (const r of RANKS) if (xp >= r.minXp) current = r.title;
     return current;
   }
 
@@ -107,16 +115,12 @@
 
   const WhyntStore = {
     PLAYER_SLOTS,
-    AVATARS,
+    AVATARS: VALID_EMBLEMS,
     RANDOM_NAMES,
 
-    isOnboarded() {
-      return !!db.onboarded;
-    },
+    isOnboarded() { return !!db.onboarded; },
 
-    getPlayerCount() {
-      return Math.max(1, Math.min(4, Number(db.playerCount) || 2));
-    },
+    getPlayerCount() { return Math.max(1, Math.min(4, Number(db.playerCount) || 2)); },
 
     setPlayerCount(count) {
       db.playerCount = Math.max(1, Math.min(4, Number(count) || 2));
@@ -130,14 +134,13 @@
       return pool[Math.floor(Math.random() * pool.length)] || 'NOVA';
     },
 
-    // Returns array of active player objects (length 2 when 1P vs AI, else 2, 3, or 4)
     getMatchRoster(playerCountOverride = null) {
       const count = playerCountOverride !== null ? playerCountOverride : this.getPlayerCount();
       if (count === 1) {
         const p1 = ensurePlayer(db.activeSlots[0], null, 0);
         return [
           { ...p1, slot: 0, color: PLAYER_SLOTS[0].color, mark: PLAYER_SLOTS[0].mark, isAi: false },
-          { name: 'WHYNT AI', avatar: '🤖', slot: 1, color: PLAYER_SLOTS[1].color, mark: PLAYER_SLOTS[1].mark, isAi: true, wins: 0, streak: 0, xp: 0 }
+          { name: 'WHYNT AI', avatar: 'ai', slot: 1, color: PLAYER_SLOTS[1].color, mark: PLAYER_SLOTS[1].mark, isAi: true, wins: 0, streak: 0, xp: 0 }
         ];
       }
       const roster = [];
@@ -168,9 +171,7 @@
         const entry = slotEntries[i];
         if (!entry) continue;
         let clean = sanitizeName(entry.name, `PLAYER ${i + 1}`);
-        if (used.has(clean)) {
-          clean = (clean.slice(0, 11) + ' ' + (i + 1)).trim();
-        }
+        if (used.has(clean)) clean = (clean.slice(0, 11) + ' ' + (i + 1)).trim();
         used.add(clean);
         ensurePlayer(clean, entry.avatar || PLAYER_SLOTS[i].defaultAvatar, i);
         db.activeSlots[i] = clean;
@@ -190,26 +191,21 @@
     getRivalry(nameA, nameB) {
       const key = rivalryKey(nameA, nameB);
       const rec = db.rivalries[key] || { a: 0, b: 0 };
-      if (nameA < nameB) return { p1Wins: rec.a, p2Wins: rec.b };
-      return { p1Wins: rec.b, p2Wins: rec.a };
+      return nameA < nameB ? { p1Wins: rec.a, p2Wins: rec.b } : { p1Wins: rec.b, p2Wins: rec.a };
     },
 
     recordMatch({ gameId, gameName, roster, winnerIndex, scores, statText, recordCandidate }) {
       const winner = roster[winnerIndex] || roster[0];
-
       roster.forEach((p, idx) => {
         if (p.isAi) return;
         const rec = ensurePlayer(p.name, p.avatar, idx);
         rec.gamesPlayed++;
         if (idx === winnerIndex) {
-          rec.wins++;
-          rec.streak++;
+          rec.wins++; rec.streak++;
           rec.bestStreak = Math.max(rec.bestStreak, rec.streak);
           rec.xp += 60 + Math.min(40, rec.streak * 10);
         } else {
-          rec.losses++;
-          rec.streak = 0;
-          rec.xp += 20;
+          rec.losses++; rec.streak = 0; rec.xp += 20;
         }
       });
 
@@ -218,26 +214,18 @@
         const rk = rivalryKey(roster[0].name, roster[1].name);
         if (!db.rivalries[rk]) db.rivalries[rk] = { a: 0, b: 0 };
         const firstIsP1 = roster[0].name < roster[1].name;
-        if (winnerIndex === 0) {
-          if (firstIsP1) db.rivalries[rk].a++;
-          else db.rivalries[rk].b++;
-        } else {
-          if (firstIsP1) db.rivalries[rk].b++;
-          else db.rivalries[rk].a++;
-        }
+        if (winnerIndex === 0) { if (firstIsP1) db.rivalries[rk].a++; else db.rivalries[rk].b++; }
+        else { if (firstIsP1) db.rivalries[rk].b++; else db.rivalries[rk].a++; }
         rivalry = this.getRivalry(roster[0].name, roster[1].name);
       }
 
       let isNewRecord = false;
       if (recordCandidate && typeof recordCandidate.raw === 'number') {
         const prev = db.records[gameId];
-        const better = !prev || (recordCandidate.lowerIsBetter
-          ? recordCandidate.raw < prev.raw
-          : recordCandidate.raw > prev.raw);
+        const better = !prev || (recordCandidate.lowerIsBetter ? recordCandidate.raw < prev.raw : recordCandidate.raw > prev.raw);
         if (better) {
           db.records[gameId] = {
-            gameId,
-            gameName,
+            gameId, gameName,
             label: recordCandidate.label,
             holder: recordCandidate.holder || winner.name,
             raw: recordCandidate.raw,
@@ -248,43 +236,30 @@
       }
 
       db.history.unshift({
-        ts: Date.now(),
-        gameId,
-        gameName,
+        ts: Date.now(), gameId, gameName,
         players: roster.map((p, i) => ({ name: p.name, score: scores[i] || 0 })),
-        winnerName: winner.name,
-        statText
+        winnerName: winner.name, statText
       });
       if (db.history.length > 35) db.history.length = 35;
-
       save(db);
+
       const winnerRec = winner.isAi ? { xp: 0 } : ensurePlayer(winner.name, winner.avatar, winnerIndex);
       return {
         winnerName: winner.name,
-        winnerRank: winner.isAi ? 'WHYNT BOT' : getRank(winnerRec.xp),
-        rivalry,
-        isNewRecord
+        winnerRank: winner.isAi ? 'Whynt AI' : getRank(winnerRec.xp),
+        rivalry, isNewRecord
       };
     },
 
-    getRecord(gameId) {
-      return db.records[gameId] || null;
-    },
-
-    getAllRecords() {
-      return Object.values(db.records);
-    },
-
-    getHistory() {
-      return db.history;
-    },
-
+    getRecord(gameId) { return db.records[gameId] || null; },
+    getAllRecords() { return Object.values(db.records); },
+    getHistory() { return db.history; },
     getRank,
 
     clearAllStats() {
       const keepSlots = [...db.activeSlots];
       const keepCount = db.playerCount;
-      const avatars = keepSlots.map((n, i) => db.players[n]?.avatar || PLAYER_SLOTS[i].defaultAvatar);
+      const avatars = keepSlots.map((n, i) => normalizeEmblem(db.players[n]?.avatar, i));
       db = defaultData();
       db.onboarded = true;
       db.playerCount = keepCount;

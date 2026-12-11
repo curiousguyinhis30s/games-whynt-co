@@ -1,172 +1,120 @@
 /* =====================================================================
- * WHYNT GAMES (www.games.whynt.co) — MASTER APPLICATION COORDINATOR
- * Zero-Login 1P–4P Profiles, Animated HUD, Mini-Brackets, Party Cup & Confetti
+ * WHYNT GAMES (games.whynt.co) — STUDIO ARCADE COORDINATOR
+ * Live Motion Reel, Custom Vector Crests, 1P–4P Modes, Round Timers & Party Cup
  * ===================================================================== */
 (function () {
   'use strict';
 
   const Store = window.WhyntStore;
   const Audio = window.WhyntAudio;
+  const Art = window.WhyntArt;
+
+  const DIFF_ORDER = ['adaptive', 'chill', 'rival', 'pro'];
+  const DIFF_LABELS = { adaptive: 'Adaptive', chill: 'Chill', rival: 'Rival', pro: 'Pro' };
+
+  function crestHtml(avatarId, color, size = 16, extraClass = '') {
+    return `<span class="crest-svg ${extraClass}" style="--slot-color:${color};width:${size}px;height:${size}px;">${Art.getEmblemSvg(avatarId)}</span>`;
+  }
 
   /* =====================================================================
-   * 1. CURATED 12-GAME ROSTER (1P–4P)
+   * 1. CURATED 12-GAME CARTRIDGE ROSTER (1P–4P)
    * ===================================================================== */
   const GAMES = [
     {
-      id: 'pong',
-      name: 'GLASS PONG',
-      tag: 'Slide & curve with spin • Quad-Wall in 3P/4P',
-      cat: 'kinetic',
-      engine: 'canvas',
-      mpMode: 'simul', // true 2P, 3P, 4P simultaneous!
-      mpLabel: '1–4P SIMUL',
-      controls2P: 'P1: A/D or Drag Top • P2: ←/→ or Drag Bottom',
-      controls4P: 'Top: A/D • Bot: ←/→ • Left: I/K • Right: 8/5 • Or Touch Walls',
-      guide: 'Deflect the luminous orb past rivals. Thrust forward to trigger a fiery Power Smash! In 3P/4P, the arena transforms into a 4-wall survival court—last striker scores when someone misses.',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="6" y1="4" x2="18" y2="4"/><line x1="6" y1="20" x2="18" y2="20"/><circle cx="12" cy="12" r="2.7"/></svg>'
+      id: 'pong', name: 'Glass Pong',
+      tag: 'Spin-curve rallies • 30s clock & Quad-Wall in 3P/4P',
+      cat: 'kinetic', engine: 'canvas', mpMode: 'simul', mpLabel: '1–4P LIVE',
+      controls2P: 'P1: A/D or Drag Top • P2: Arrows or Drag Bottom',
+      controls4P: 'Top: A/D • Bot: ←/→ • Left: I/K • Right: 8/5 • Touch Walls',
+      guide: 'Deflect the luminous orb past rivals and thrust forward for a Power Smash. At 00:00, Sudden Death Overdrive accelerates play by 1.35×. In 3P/4P, all walls open into a survival arena.'
     },
     {
-      id: 'quickdraw',
-      name: 'QUICK DRAW',
-      tag: 'Wait for STRIKE! • Millisecond reflex standoff',
-      cat: 'reflex',
-      engine: 'canvas',
-      mpMode: 'simul',
-      mpLabel: '1–4P SIMUL',
-      controls2P: 'P1: Tap Top / Q • P2: Tap Bottom / P',
-      controls4P: 'Tap Your Corner or Keys: P1 [Q] • P2 [P] • P3 [Z] • P4 [M]',
-      guide: 'Hold your nerve while the crystal charges—ignore red fakeouts! The instant it flashes green STRIKE!, tap your zone or press your key first. Tapping early locks you out for the round!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
-    },
-    {
-      id: 'tug',
-      name: 'CORE TUG',
-      tag: 'Rapid energy pull • 4-way corner chaos in 3P/4P',
-      cat: 'reflex',
-      engine: 'canvas',
-      mpMode: 'simul',
-      mpLabel: '1–4P SIMUL',
-      controls2P: 'P1: Mash Top / Q • P2: Mash Bottom / P',
-      controls4P: 'Mash Corner or Keys: P1 [Q] • P2 [P] • P3 [Z] • P4 [M]',
-      guide: 'Mash your zone or key to yank the plasma core into your anchor goal! Watch for the flashing Golden Ring—hitting it unleashes a 3× Golden Surge!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"/><line x1="4" y1="4" x2="9.5" y2="9.5"/><line x1="20" y1="4" x2="14.5" y2="9.5"/><line x1="4" y1="20" x2="9.5" y2="14.5"/><line x1="20" y1="20" x2="14.5" y2="14.5"/></svg>'
-    },
-    {
-      id: 'orbit',
-      name: 'ORBIT CHASE',
-      tag: 'Jump rings & boost to shatter rival pearls',
-      cat: 'kinetic',
-      engine: 'canvas',
-      mpMode: 'simul',
-      mpLabel: '1–4P SIMUL',
-      controls2P: 'P1: Tap Top / Q • P2: Tap Bottom / P (Hold to Boost)',
+      id: 'quickdraw', name: 'Quick Draw',
+      tag: 'Hold through fakeouts • Millisecond reflex standoff',
+      cat: 'reflex', engine: 'canvas', mpMode: 'simul', mpLabel: '1–4P LIVE',
+      controls2P: 'P1: Tap Top or Q • P2: Tap Bottom or P',
       controls4P: 'Tap Corner or Keys: P1 [Q] • P2 [P] • P3 [Z] • P4 [M]',
-      guide: 'Tap to switch between inner (fast) and outer (wide) orbital rings. Hold to engage thruster boost! Clip your opponents’ trailing energy pearls to eliminate them.',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="4" r="2" fill="currentColor"/></svg>'
+      guide: 'Wait while the crystal charges and ignore red fakeouts. The millisecond it flashes green STRIKE!, hit your zone or key first. Early taps lock you out for the round.'
     },
     {
-      id: 'bocce',
-      name: 'LIQUID BOCCE',
-      tag: 'Slingshot glass curling toward the golden jack',
-      cat: 'precision',
-      engine: 'canvas',
-      mpMode: 'simul',
-      mpLabel: '1–4P SIMUL',
+      id: 'tug', name: 'Core Tug',
+      tag: '15s timed energy pull • 4-corner tug chaos',
+      cat: 'reflex', engine: 'canvas', mpMode: 'simul', mpLabel: '1–4P LIVE',
+      controls2P: 'P1: Mash Top or Q • P2: Mash Bottom or P',
+      controls4P: 'Mash Corner or Keys: P1 [Q] • P2 [P] • P3 [Z] • P4 [M]',
+      guide: 'Yank the molten core into your corner anchor before the 15-second radial clock runs out! If the timer hits 00:00, whichever player is closest to the core wins the round. Hit Golden Surge rings for 3× pull.'
+    },
+    {
+      id: 'orbit', name: 'Orbit Chase',
+      tag: '25s orbital hunt • Switch tracks & shatter pearls',
+      cat: 'kinetic', engine: 'canvas', mpMode: 'simul', mpLabel: '1–4P LIVE',
+      controls2P: 'P1: Tap Top or Q • P2: Tap Bottom or P (Hold Boost)',
+      controls4P: 'Tap Corner or Keys: P1 [Q] • P2 [P] • P3 [Z] • P4 [M]',
+      guide: 'Tap to jump between inner (fast) and outer (wide) rings; hold to engage boost. Clip opponents’ trailing pearls to eliminate them before the 25s round timer expires.'
+    },
+    {
+      id: 'bocce', name: 'Liquid Bocce',
+      tag: '10s curling clock • Slingshot glass stones to jack',
+      cat: 'precision', engine: 'canvas', mpMode: 'simul', mpLabel: '1–4P LIVE',
       controls2P: 'Drag & Flick in Your Zone (or Q / P quick-throw)',
-      controls4P: 'Flick from Your Corner (or Keys Q / P / Z / M)',
-      guide: 'Drag and release to glide glass curling stones toward the drifting golden Jack ring. Knock rivals out of the ring—closest stone when the golden timer closes scores!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><circle cx="17" cy="7" r="2"/></svg>'
+      controls4P: 'Flick from Corner (or Keys Q / P / Z / M)',
+      guide: 'Slingshot glass curling stones toward the drifting golden jack and knock rivals out of the ring. Closest stone when the 10-second lock-in ring closes scores.'
     },
     {
-      id: 'connect4',
-      name: 'NEON CONNECT 4',
-      tag: 'Gravity disc strategy • 9×7 Party Grid in 3P/4P',
-      cat: 'strategy',
-      engine: 'board',
-      mpMode: 'turn',
-      mpLabel: '1–4P TURN',
-      controls2P: 'Click/Tap Column or Press Keys 1–7',
-      controls4P: 'Pass & Play 9×7 Grid • Tap Column or Keys 1–9',
-      guide: 'Drop glowing discs to connect 4 horizontally, vertically, or diagonally. In 3P & 4P, the board expands to 9×7 for wild multi-player blocks and traps!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="16" cy="15" r="1.5" fill="currentColor"/></svg>'
+      id: 'connect4', name: 'Neon Connect 4',
+      tag: '15s shot clock • 9×7 Party Grid in 3P/4P',
+      cat: 'strategy', engine: 'board', mpMode: 'turn', mpLabel: '1–4P TURN',
+      controls2P: 'Tap Column or Press Keys 1–7 (15s Turn Clock)',
+      controls4P: '9×7 Party Grid • Tap Column or Keys 1–9 (15s Clock)',
+      guide: 'Drop glowing discs to link 4 in a row before your 15-second shot clock expires. In 3P & 4P, the board expands to 9×7 for multi-player blocks and alliances.'
     },
     {
-      id: 'ttt',
-      name: 'INFINITY XO',
-      tag: 'Max 3 pieces each • Zero draws! 4×4 in 3P/4P',
-      cat: 'strategy',
-      engine: 'board',
-      mpMode: 'turn',
-      mpLabel: '1–4P TURN',
-      controls2P: 'Tap Any Open Cell • Oldest Piece Vanishes on Move 4',
-      controls4P: '4×4 Grid • Connect 3 in a Row (Max 3 Pieces Each)',
-      guide: 'Tic-Tac-Toe reinvented with zero draws! You can only keep 3 marks on the board—when you place a 4th, your oldest pulsing mark vanishes. Outthink your rivals!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg>'
+      id: 'ttt', name: 'Infinity XO',
+      tag: 'Max 3 marks each • Zero draws! 4×4 in 3P/4P',
+      cat: 'strategy', engine: 'board', mpMode: 'turn', mpLabel: '1–4P TURN',
+      controls2P: 'Tap Cell • Oldest Mark Vanishes on Move 4 (15s Clock)',
+      controls4P: '4×4 Grid • Connect 3 in a Row (Max 3 Marks Each)',
+      guide: 'No draws ever: you can only keep 3 marks on the board. Placing a 4th erases your pulsing oldest mark. Beat the 15-second turn clock.'
     },
     {
-      id: 'memory',
-      name: 'MEMORY PULSE',
-      tag: 'Harmonic pattern challenge • Hot-seat elimination',
-      cat: 'strategy',
-      engine: 'board',
-      mpMode: 'turn',
-      mpLabel: '1–4P ELIM',
-      controls2P: 'Watch the Musical Lights • Tap Pads or Keys 1–9',
-      controls4P: 'Pass & Play Elimination • Last Mind Standing Wins!',
-      guide: 'Watch and listen to the harmonic glass pads light up, then repeat the growing sequence. In 2P–4P, players take turns—one wrong tap eliminates you!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="5" height="5" rx="1.2"/><rect x="9.5" y="3" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="16" y="3" width="5" height="5" rx="1.2"/><rect x="3" y="9.5" width="5" height="5" rx="1.2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.2"/><rect x="16" y="9.5" width="5" height="5" rx="1.2" fill="currentColor"/><rect x="3" y="16" width="5" height="5" rx="1.2"/><rect x="9.5" y="16" width="5" height="5" rx="1.2"/><rect x="16" y="16" width="5" height="5" rx="1.2"/></svg>'
+      id: 'memory', name: 'Memory Pulse',
+      tag: 'Timed harmonic synth grid • Elimination hot-seat',
+      cat: 'strategy', engine: 'board', mpMode: 'turn', mpLabel: '1–4P ELIM',
+      controls2P: 'Watch & Listen • Repeat with Tap or Keys 1–9',
+      controls4P: 'Pass & Play Elimination • Last Mind Standing Wins',
+      guide: 'Watch and listen to the musical pads light up, then repeat the growing pattern before the input timer runs out. One mistake eliminates you.'
     },
     {
-      id: 'hockey',
-      name: 'AIR HOCKEY',
-      tag: 'Direct mallet strikes • Mini-Bracket in 3P/4P',
-      cat: 'kinetic',
-      engine: 'canvas',
-      mpMode: 'bracket',
-      mpLabel: '1–4P BRACKET',
+      id: 'hockey', name: 'Air Hockey',
+      tag: '30s clock • Direct mallet strikes & 3P/4P bracket',
+      cat: 'kinetic', engine: 'canvas', mpMode: 'bracket', mpLabel: '1–4P DUEL',
       controls2P: 'P1: WASD or Drag Top • P2: Arrows or Drag Bottom',
-      controls4P: 'Auto Mini-Bracket Rotation (WASD vs Arrows / Touch)',
-      guide: 'Slide your crystal mallet freely inside your half to smash the puck into the rival goal! With 3P or 4P selected, WHYNT automatically runs a fast tournament bracket.',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="4" y="2" width="16" height="20" rx="4"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="12" cy="12" r="2.7"/></svg>'
+      controls4P: 'Auto Mini-Bracket • WASD vs Arrows or Touch Halves',
+      guide: 'Slide your crystal mallet inside your half to smash the puck home. With 3P or 4P active, Whynt runs an instant tournament mini-bracket automatically.'
     },
     {
-      id: 'prism',
-      name: 'PRISM BREAKER',
-      tag: 'Shatter shared crystal wall & destroy 3 cores',
-      cat: 'kinetic',
-      engine: 'canvas',
-      mpMode: 'bracket',
-      mpLabel: '1–4P BRACKET',
-      controls2P: 'P1: A/D or Drag Top • P2: ←/→ or Drag Bottom',
-      controls4P: 'Auto Mini-Bracket Rotation (A/D vs ←/→ / Touch)',
-      guide: 'Smash through the central crystal wall to break all 3 of your opponent’s baseline cores. Catch falling droplets for Multi-Orb and Wide-Paddle boosts!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><rect x="4" y="10" width="5" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="15" y="10" width="5" height="4" rx="1"/><line x1="7" y1="4" x2="17" y2="4"/><line x1="7" y1="20" x2="17" y2="20"/></svg>'
+      id: 'prism', name: 'Prism Breaker',
+      tag: '35s clock • Shatter crystal wall & 3 baseline cores',
+      cat: 'kinetic', engine: 'canvas', mpMode: 'bracket', mpLabel: '1–4P DUEL',
+      controls2P: 'P1: A/D or Drag Top • P2: Arrows or Drag Bottom',
+      controls4P: 'Auto Mini-Bracket • A/D vs ←/→ or Touch',
+      guide: 'Break through the shared crystal wall to shatter all 3 opponent cores. Catch falling power droplets for Multi-Orb and Wide-Paddle boosts.'
     },
     {
-      id: 'laser',
-      name: 'LASER MIRROR',
-      tag: 'Tilt prism mirror to bounce live laser beam',
-      cat: 'precision',
-      engine: 'canvas',
-      mpMode: 'bracket',
-      mpLabel: '1–4P BRACKET',
-      controls2P: 'P1: A/D or Drag Top • P2: ←/→ or Drag Bottom',
-      controls4P: 'Auto Mini-Bracket Rotation (A/D vs ←/→ / Touch)',
-      guide: 'Slide and angle your prism mirror to deflect the continuous central laser around orbiting glass pillars and melt your rival’s 3 crystal nodes.',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><polyline points="4 6 14 12 6 19"/><line x1="12" y1="8" x2="17" y2="15"/></svg>'
+      id: 'laser', name: 'Laser Mirror',
+      tag: '35s clock • Deflect raycast beam around pillars',
+      cat: 'precision', engine: 'canvas', mpMode: 'bracket', mpLabel: '1–4P DUEL',
+      controls2P: 'P1: A/D or Drag Top • P2: Arrows or Drag Bottom',
+      controls4P: 'Auto Mini-Bracket • A/D vs ←/→ or Touch',
+      guide: 'Slide and tilt your prism mirror to bounce the continuous central laser around orbiting glass pillars and melt all 3 rival nodes.'
     },
     {
-      id: 'portal',
-      name: 'PORTAL RICOCHET',
-      tag: 'Draw glass deflector walls around warp portals',
-      cat: 'precision',
-      engine: 'canvas',
-      mpMode: 'bracket',
-      mpLabel: '1–4P BRACKET',
-      controls2P: 'Drag Inside Your Half to Draw Deflector Glass Walls',
-      controls4P: 'Auto Mini-Bracket Rotation • Draw Deflector Walls',
-      guide: 'Sketch glowing temporary glass barriers in your half to bounce the orb through linked warp portals and catch your rival off guard!',
-      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><ellipse cx="6.5" cy="12" rx="2.5" ry="5.5"/><ellipse cx="17.5" cy="12" rx="2.5" ry="5.5"/><line x1="9" y1="15" x2="15" y2="9"/></svg>'
+      id: 'portal', name: 'Portal Ricochet',
+      tag: '30s clock • Sketch deflector walls around warp gates',
+      cat: 'precision', engine: 'canvas', mpMode: 'bracket', mpLabel: '1–4P DUEL',
+      controls2P: 'Drag Inside Your Half to Draw Glass Deflector Walls',
+      controls4P: 'Auto Mini-Bracket • Draw Deflector Walls',
+      guide: 'Sketch temporary glass reflector barriers in your half to curve the orb through linked warp portals and score past your rival.'
     }
   ];
 
@@ -175,13 +123,17 @@
    * ===================================================================== */
   const el = {
     canvas: document.getElementById('gameCanvas'),
+    reelCanvas: document.getElementById('reelCanvas'),
     boardArena: document.getElementById('boardArena'),
     arenaHud: document.getElementById('arenaHud'),
     hudPlayersStrip: document.getElementById('hudPlayersStrip'),
     hudGameTitle: document.getElementById('hudGameTitle'),
+    hudRoundBadge: document.getElementById('hudRoundBadge'),
+    hudTimerBadge: document.getElementById('hudTimerBadge'),
     hudStageBadge: document.getElementById('hudStageBadge'),
     hudCupBadge: document.getElementById('hudCupBadge'),
     hudBracketBadge: document.getElementById('hudBracketBadge'),
+    dramaBanner: document.getElementById('dramaBanner'),
     bezelRail: document.getElementById('bezelRail'),
     btnBezelHome: document.getElementById('btnBezelHome'),
     btnBezelRestart: document.getElementById('btnBezelRestart'),
@@ -200,21 +152,24 @@
     hubGrid: document.getElementById('hubGrid'),
     activeSquadChips: document.getElementById('activeSquadChips'),
     btnPlayerChip: document.getElementById('btnPlayerChip'),
+    btnCycleDiff: document.getElementById('btnCycleDiff'),
+    lblDiffMode: document.getElementById('lblDiffMode'),
     btnOpenLeaderboard: document.getElementById('btnOpenLeaderboard'),
     btnHubMusic: document.getElementById('btnHubMusic'),
     btnHubSfx: document.getElementById('btnHubSfx'),
     rivalrySummary: document.getElementById('rivalrySummary'),
     btnOpenCup: document.getElementById('btnOpenCup'),
     btnSurpriseGame: document.getElementById('btnSurpriseGame'),
-    selectedMetaTitle: document.getElementById('selectedMetaTitle'),
-    selectedModePill: document.getElementById('selectedModePill'),
-    selectedMetaControls: document.getElementById('selectedMetaControls'),
-    lblLaunchMatch: document.getElementById('lblLaunchMatch'),
-    btnLaunchMatch: document.getElementById('btnLaunchMatch'),
+
+    heroKicker: document.getElementById('heroKicker'),
+    heroHeadline: document.getElementById('heroHeadline'),
+    heroSub: document.getElementById('heroSub'),
+    btnPlayFeatured: document.getElementById('btnPlayFeatured'),
+    lblPlayFeatured: document.getElementById('lblPlayFeatured'),
+    reelScrubber: document.getElementById('reelScrubber'),
 
     welcomeModal: document.getElementById('welcomeModal'),
     btnCloseWelcome: document.getElementById('btnCloseWelcome'),
-    modalCountPills: document.getElementById('modalCountPills'),
     playerSetupGrid: document.getElementById('playerSetupGrid'),
     savedRosterWrap: document.getElementById('savedRosterWrap'),
     savedRosterList: document.getElementById('savedRosterList'),
@@ -262,41 +217,50 @@
     selectedGameId: 'pong',
     category: 'all',
     diffMode: 'adaptive',
-    playerCount: Store.getPlayerCount(), // 1, 2, 3, or 4
-    activeRoster: [], // players in current live match
+    playerCount: Store.getPlayerCount(),
+    activeRoster: [],
     activeScores: [],
     lbTab: 'players',
     introTimer: null,
     introFinishFn: null,
+    dramaTimer: null,
 
-    // Modal draft state for 1P–4P player setup
     draftCount: Store.getPlayerCount(),
     draftSlots: Store.getSlotConfig(),
     focusedSlotIdx: 0,
 
-    // Mini-Bracket state (when playing a 1v1-only kinetic duel with 3P or 4P!)
-    bracket: null, // { gameId, fullRoster, pairs: [[i,j],...], matchIdx, wins: [0,0,0,0] }
-
-    // Party Cup Tournament state (1P–4P)
+    bracket: null,
     cupDraftLen: 3,
     cupDraftCount: Store.getPlayerCount(),
     cupDraftLineup: [],
-    cup: null // { lineup, idx, fullRoster, points: [0,0,0,0], playerCount }
+    cup: null
   };
 
   /* =====================================================================
-   * 3. TOAST & CONFETTI CELEBRATION ENGINE
+   * 3. TOASTS, DRAMA BANNER & CONFETTI
    * ===================================================================== */
   function showToast(msg) {
     const item = document.createElement('div');
     item.className = 'toast-item';
     item.textContent = msg;
     el.toastRack.appendChild(item);
-    setTimeout(() => item.remove(), 2600);
+    setTimeout(() => item.remove(), 2500);
+  }
+
+  function showDramaBanner(msg) {
+    if (app.dramaTimer) clearTimeout(app.dramaTimer);
+    el.dramaBanner.textContent = msg;
+    el.dramaBanner.classList.remove('hidden');
+    el.dramaBanner.style.animation = 'none';
+    void el.dramaBanner.offsetWidth;
+    el.dramaBanner.style.animation = '';
+    app.dramaTimer = setTimeout(() => {
+      el.dramaBanner.classList.add('hidden');
+    }, 1850);
   }
 
   let confettiAnim = null;
-  function launchConfetti(primaryColor = '#FF6A2B') {
+  function launchConfetti(primaryColor = '#FF5C1A') {
     const c = el.confettiCanvas;
     const cctx = c.getContext('2d');
     const w = window.innerWidth, h = window.innerHeight;
@@ -321,42 +285,63 @@
       cctx.clearRect(0, 0, w, h);
       let alive = 0;
       for (const p of pieces) {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 680 * dt;
-        p.vx *= 0.99;
-        p.rot += p.vrot * dt;
-        p.life -= dt * 0.42;
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 680 * dt; p.vx *= 0.99;
+        p.rot += p.vrot * dt; p.life -= dt * 0.42;
         if (p.life > 0 && p.y < h + 30) {
           alive++;
           cctx.save();
           cctx.globalAlpha = Math.min(1, p.life * 1.4);
-          cctx.translate(p.x, p.y);
-          cctx.rotate(p.rot);
+          cctx.translate(p.x, p.y); cctx.rotate(p.rot);
           cctx.fillStyle = p.color;
           cctx.fillRect(-p.size * 0.5, -p.size * 0.3, p.size, p.size * 0.6);
           cctx.restore();
         }
       }
-      if (alive > 0 && !el.victoryBackdrop.classList.contains('hidden')) {
-        confettiAnim = requestAnimationFrame(tick);
-      } else {
-        cctx.clearRect(0, 0, w, h);
-      }
+      if (alive > 0 && !el.victoryBackdrop.classList.contains('hidden')) confettiAnim = requestAnimationFrame(tick);
+      else cctx.clearRect(0, 0, w, h);
     }
     confettiAnim = requestAnimationFrame(tick);
   }
 
   /* =====================================================================
-   * 4. ENGINES SETUP (CANVAS + BOARD)
+   * 4. ENGINES (LIVE MOTION REEL + CANVAS + BOARD)
    * ===================================================================== */
+  const motionReel = window.createWhyntMotionReel(el.reelCanvas, (reel, idx) => {
+    el.heroKicker.textContent = reel.kicker;
+    el.heroHeadline.textContent = reel.headline;
+    el.heroSub.textContent = reel.sub;
+    el.lblPlayFeatured.textContent = `Play ${getGame(reel.gameId).name}`;
+    el.reelScrubber.querySelectorAll('.reel-tab').forEach((t, i) => {
+      t.classList.toggle('active', i === idx);
+    });
+  });
+
+  function buildReelScrubber() {
+    el.reelScrubber.innerHTML = motionReel.REELS.map((r, i) => `
+      <button class="reel-tab ${i === 0 ? 'active' : ''}" data-idx="${i}" type="button">
+        <span>${r.label}</span>
+        <span class="reel-progress" id="reelProg_${i}"></span>
+      </button>
+    `).join('');
+    el.reelScrubber.querySelectorAll('.reel-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        Audio.glassClink(1.2);
+        motionReel.setReel(Number(btn.dataset.idx));
+      });
+    });
+  }
+
   const canvasEngine = window.createWhyntCanvasEngine(el.canvas, {
     onScoreUpdate: handleScoreUpdate,
+    onTimerUpdate: handleTimerUpdate,
+    onDrama: showDramaBanner,
     onMatchEnd: handleMatchEnd
   });
 
   const boardEngine = window.createWhyntBoardEngine(el.boardArena, {
     onScoreUpdate: handleScoreUpdate,
+    onTimerUpdate: handleTimerUpdate,
+    onDrama: showDramaBanner,
     onTurnChange: handleBoardTurnChange,
     onMatchEnd: handleMatchEnd
   });
@@ -367,47 +352,57 @@
   }));
 
   /* =====================================================================
-   * 5. LIVE ADAPTIVE HUD (2P / 3P / 4P) WITH ODOMETER ANIMATION
+   * 5. LIVE ADAPTIVE HUD (2P–4P) + ODOMETER + TIMER PILL
    * ===================================================================== */
   function buildArenaHud(game, roster) {
     el.hudGameTitle.textContent = game.name;
-    el.hudStageBadge.textContent = app.diffMode.toUpperCase();
+    el.hudRoundBadge.textContent = 'R1';
+    el.hudTimerBadge.textContent = '--:--';
+    el.hudTimerBadge.className = 'hud-timer-badge';
+    el.hudStageBadge.textContent = DIFF_LABELS[app.diffMode] || 'Adaptive';
 
     if (app.cup) {
-      el.hudCupBadge.textContent = `CUP ${app.cup.idx + 1}/${app.cup.lineup.length}`;
+      el.hudCupBadge.textContent = `Cup ${app.cup.idx + 1}/${app.cup.lineup.length}`;
       el.hudCupBadge.classList.remove('hidden');
     } else {
       el.hudCupBadge.classList.add('hidden');
     }
 
     if (app.bracket) {
-      el.hudBracketBadge.textContent = `DUEL ${app.bracket.matchIdx + 1}/${app.bracket.pairs.length}`;
+      el.hudBracketBadge.textContent = `Duel ${app.bracket.matchIdx + 1}/${app.bracket.pairs.length}`;
       el.hudBracketBadge.classList.remove('hidden');
     } else {
       el.hudBracketBadge.classList.add('hidden');
     }
 
     const keys = ['Q / W', 'P / ↑', 'Z / I', 'M / 8'];
-    const slotNames = ['ORANGE', 'SKY', 'MINT', 'GOLD'];
+    const slotNames = ['Orange', 'Sky', 'Mint', 'Gold'];
     el.hudPlayersStrip.innerHTML = roster.map((p, idx) => {
       const subText = p.isAi
-        ? 'SMART AI'
+        ? 'Whynt AI'
         : (game.engine === 'board'
-          ? (game.id === 'ttt' ? `MARK ${p.mark}` : slotNames[idx])
+          ? (game.id === 'ttt' ? `Mark ${p.mark}` : slotNames[idx])
           : keys[idx]);
       return `
-      <div class="hud-player" id="hudSlot_${idx}" style="--slot-color:${p.color}">
-        <span class="hud-avatar">${p.avatar}</span>
-        <div class="hud-meta">
-          <div class="hud-name">${p.name}</div>
-          <div class="hud-sub">${subText}</div>
+        <div class="hud-player" id="hudSlot_${idx}" style="--slot-color:${p.color}">
+          <span class="hud-avatar crest-svg">${Art.getEmblemSvg(p.avatar)}</span>
+          <div class="hud-meta">
+            <div class="hud-name">${p.name}</div>
+            <div class="hud-sub">${subText}</div>
+          </div>
+          <div class="odometer-box">
+            <span class="odometer-digit" id="hudScore_${idx}">0</span>
+          </div>
         </div>
-        <div class="odometer-box">
-          <span class="odometer-digit" id="hudScore_${idx}">0</span>
-        </div>
-      </div>
-    `;
+      `;
     }).join('');
+  }
+
+  function handleTimerUpdate({ text, urgent, overdrive, round }) {
+    if (round) el.hudRoundBadge.textContent = round;
+    el.hudTimerBadge.textContent = text;
+    el.hudTimerBadge.classList.toggle('timer-urgent', !!urgent);
+    el.hudTimerBadge.classList.toggle('timer-overdrive', !!overdrive);
   }
 
   function handleScoreUpdate({ scores, scoredSlot, stageName }) {
@@ -443,9 +438,7 @@
   /* =====================================================================
    * 6. MATCH LAUNCHER, KINETIC COUNTDOWN & MINI-BRACKETS
    * ===================================================================== */
-  function getGame(id) {
-    return GAMES.find((g) => g.id === id) || GAMES[0];
-  }
+  function getGame(id) { return GAMES.find((g) => g.id === id) || GAMES[0]; }
 
   function startSelectedGame(gameId, { fromCup = false, keepBracket = false } = {}) {
     Audio.wake();
@@ -454,27 +447,15 @@
     if (!fromCup) app.cup = null;
     if (!keepBracket) app.bracket = null;
 
-    const fullRoster = app.cup
-      ? app.cup.fullRoster
-      : Store.getMatchRoster(app.playerCount);
+    const fullRoster = app.cup ? app.cup.fullRoster : Store.getMatchRoster(app.playerCount);
 
-    // If 3P or 4P is active and the game is a 1v1-only bracket duel, initialize a fast round-robin mini-bracket!
     if (!keepBracket && fullRoster.length >= 3 && game.mpMode === 'bracket') {
       const pairs = [];
       for (let i = 0; i < fullRoster.length; i++) {
-        for (let j = i + 1; j < fullRoster.length; j++) {
-          pairs.push([i, j]);
-        }
+        for (let j = i + 1; j < fullRoster.length; j++) pairs.push([i, j]);
       }
-      // Keep 4P snappy (4 matches max: 0v1, 2v3, 0v2, 1v3) or full 3-match round-robin for 3P
       const selectedPairs = fullRoster.length === 4 ? [[0, 1], [2, 3], [0, 2], [1, 3]] : pairs;
-      app.bracket = {
-        gameId: game.id,
-        fullRoster,
-        pairs: selectedPairs,
-        matchIdx: 0,
-        wins: fullRoster.map(() => 0)
-      };
+      app.bracket = { gameId: game.id, fullRoster, pairs: selectedPairs, matchIdx: 0, wins: fullRoster.map(() => 0) };
     }
 
     let matchRoster = fullRoster;
@@ -492,10 +473,11 @@
     app.activeRoster = matchRoster;
     app.activeScores = matchRoster.map(() => 0);
 
-    // Transition to arena
     app.hubOpen = false;
+    motionReel.setRunning(false);
     el.homeHub.classList.add('hub-hidden');
     el.victoryBackdrop.classList.add('hidden');
+    el.dramaBanner.classList.add('hidden');
     el.arenaHud.classList.remove('hidden');
     el.bezelRail.classList.remove('hidden');
 
@@ -507,20 +489,12 @@
       if (game.engine === 'canvas') {
         el.boardArena.classList.add('hidden');
         canvasEngine.initMatch({
-          gameId: game.id,
-          roster: matchRoster,
-          aiEnabled,
-          diffMode: app.diffMode,
+          gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode,
           targetScore: app.bracket ? 2 : 3
         });
       } else {
-        canvasEngine.render(); // keep ambient obsidian glass background
-        boardEngine.start({
-          gameId: game.id,
-          roster: matchRoster,
-          aiEnabled,
-          diffMode: app.diffMode
-        });
+        canvasEngine.render();
+        boardEngine.start({ gameId: game.id, roster: matchRoster, aiEnabled, diffMode: app.diffMode });
       }
     };
 
@@ -531,23 +505,23 @@
     if (app.introTimer) clearTimeout(app.introTimer);
     app.introFinishFn = () => {
       if (app.introTimer) clearTimeout(app.introTimer);
-      app.introTimer = null;
-      app.introFinishFn = null;
+      app.introTimer = null; app.introFinishFn = null;
       el.introOverlay.classList.add('hidden');
       onDone();
     };
 
     const modeLabel = app.bracket
-      ? `MINI-BRACKET • DUEL ${app.bracket.matchIdx + 1} OF ${app.bracket.pairs.length}`
+      ? `Mini-Bracket • Duel ${app.bracket.matchIdx + 1} of ${app.bracket.pairs.length}`
       : (app.cup
-        ? `PARTY CUP • GAME ${app.cup.idx + 1} OF ${app.cup.lineup.length}`
-        : `${roster.length === 2 && roster[1].isAi ? '1P VS SMART AI' : `${roster.length}P OFFLINE`}`);
+        ? `Party Cup • Game ${app.cup.idx + 1} of ${app.cup.lineup.length}`
+        : `${roster.length === 2 && roster[1].isAi ? '1P vs Whynt AI' : `${roster.length}P Offline`}`);
 
     const keys = ['Q', 'P', 'Z', 'M'];
     el.introKicker.textContent = modeLabel;
     el.introRoster.innerHTML = roster.map((p, idx) => `
       <span class="intro-player-pill" style="--slot-color:${p.color}">
-        <span>${p.avatar} ${p.name}</span>
+        ${crestHtml(p.avatar, p.color, 16, 'intro-crest')}
+        <span>${p.name}</span>
         ${!p.isAi && game.engine === 'canvas' ? `<span class="intro-key-tag">${keys[idx]}</span>` : ''}
       </span>
     `).join('');
@@ -555,7 +529,7 @@
     el.introTip.textContent = roster.length >= 3 ? game.controls4P : game.controls2P;
     el.introOverlay.classList.remove('hidden');
 
-    const seq = ['3', '2', '1', 'GO!'];
+    const seq = ['3', '2', '1', 'GO'];
     let step = 0;
     function nextTick() {
       if (!app.introFinishFn) return;
@@ -564,27 +538,21 @@
       el.introCountdown.style.animation = 'none';
       void el.introCountdown.offsetWidth;
       el.introCountdown.style.animation = '';
-      Audio.countdownTick(val === 'GO!');
+      Audio.countdownTick(val === 'GO');
       step++;
-      if (step < seq.length) {
-        app.introTimer = setTimeout(nextTick, 460);
-      } else {
-        app.introTimer = setTimeout(() => {
-          if (app.introFinishFn) app.introFinishFn();
-        }, 320);
-      }
+      if (step < seq.length) app.introTimer = setTimeout(nextTick, 440);
+      else app.introTimer = setTimeout(() => { if (app.introFinishFn) app.introFinishFn(); }, 300);
     }
     nextTick();
   }
 
   /* =====================================================================
-   * 7. MATCH END, MINI-BRACKET ADVANCEMENT & PARTY CUP PODIUM
+   * 7. MATCH END, MINI-BRACKETS & PARTY CUP PODIUM
    * ===================================================================== */
   function animateNumber(elNode, target) {
     const start = performance.now();
-    const dur = 420;
     function frame(now) {
-      const t = Math.min(1, (now - start) / dur);
+      const t = Math.min(1, (now - start) / 420);
       elNode.textContent = String(Math.round(target * t));
       if (t < 1) requestAnimationFrame(frame);
     }
@@ -596,37 +564,22 @@
     const roster = app.activeRoster;
     const winner = roster[winnerIndex] || roster[0];
 
-    // Record to local Hall of Fame
     const saved = Store.recordMatch({
-      gameId: game.id,
-      gameName: game.name,
-      roster,
-      winnerIndex,
-      scores,
-      statText,
-      recordCandidate
+      gameId: game.id, gameName: game.name, roster, winnerIndex, scores, statText, recordCandidate
     });
 
-    // Update Mini-Bracket if active
-    let bracketNext = false;
-    let bracketChamp = null;
+    let bracketNext = false, bracketChamp = null;
     if (app.bracket) {
-      const realWinIdx = winner.origIdx;
-      app.bracket.wins[realWinIdx]++;
+      app.bracket.wins[winner.origIdx]++;
       app.bracket.matchIdx++;
-      if (app.bracket.matchIdx < app.bracket.pairs.length) {
-        bracketNext = true;
-      } else {
-        // Bracket complete! Find overall winner
-        const maxW = Math.max(...app.bracket.wins);
-        const champIdx = app.bracket.wins.indexOf(maxW);
+      if (app.bracket.matchIdx < app.bracket.pairs.length) bracketNext = true;
+      else {
+        const champIdx = app.bracket.wins.indexOf(Math.max(...app.bracket.wins));
         bracketChamp = { idx: champIdx, player: app.bracket.fullRoster[champIdx] };
       }
     }
 
-    // Update Party Cup if active (only after single game OR completed bracket)
-    let cupNext = false;
-    let cupDone = false;
+    let cupNext = false, cupDone = false;
     if (app.cup && !bracketNext) {
       const cupWinnerIdx = bracketChamp ? bracketChamp.idx : winnerIndex;
       app.cup.points[cupWinnerIdx] = (app.cup.points[cupWinnerIdx] || 0) + 1;
@@ -635,37 +588,35 @@
       else cupDone = true;
     }
 
-    // Render Victory Overlay
     const displayWinner = cupDone
       ? app.cup.fullRoster[app.cup.points.indexOf(Math.max(...app.cup.points))]
       : (bracketChamp ? bracketChamp.player : winner);
 
-    el.victoryOrb.textContent = displayWinner.avatar;
-    el.victoryOrb.style.background = `radial-gradient(circle at 32% 32%, #FFFFFF, ${displayWinner.color} 55%, #0D1322)`;
-    el.victoryOrb.style.boxShadow = `0 0 32px ${displayWinner.color}`;
+    el.victoryOrb.innerHTML = crestHtml(displayWinner.avatar, '#FFFFFF', 34);
+    el.victoryOrb.style.background = `linear-gradient(145deg, ${displayWinner.color}, #0C101B)`;
+    el.victoryOrb.style.boxShadow = `0 0 36px ${displayWinner.color}88`;
 
     if (cupDone) {
-      el.victoryRankPill.textContent = '🏆 PARTY CUP CHAMPION';
-      el.victoryHeading.textContent = `${displayWinner.name} WINS THE CUP!`;
-      el.victorySub.textContent = `${app.cup.lineup.length}-GAME TOURNAMENT COMPLETE`;
+      el.victoryRankPill.textContent = 'Party Cup Champion';
+      el.victoryHeading.textContent = `${displayWinner.name} wins the Cup`;
+      el.victorySub.textContent = `${app.cup.lineup.length}-Game Tournament Complete`;
     } else if (bracketChamp) {
-      el.victoryRankPill.textContent = '🥇 MINI-BRACKET CHAMPION';
-      el.victoryHeading.textContent = `${displayWinner.name} WINS BRACKET!`;
-      el.victorySub.textContent = `${game.name} • ${app.bracket.fullRoster.length}P SERIES`;
+      el.victoryRankPill.textContent = 'Bracket Champion';
+      el.victoryHeading.textContent = `${displayWinner.name} wins Bracket`;
+      el.victorySub.textContent = `${game.name} • ${app.bracket.fullRoster.length}P Series`;
     } else if (saved.isNewRecord) {
-      el.victoryRankPill.textContent = '⭐ NEW DEVICE RECORD!';
-      el.victoryHeading.textContent = `${winner.name} WINS!`;
+      el.victoryRankPill.textContent = 'New Device Record';
+      el.victoryHeading.textContent = `${winner.name} wins`;
       el.victorySub.textContent = `${game.name} • ${stageName}`;
     } else {
       el.victoryRankPill.textContent = `${saved.winnerRank} • +XP`;
-      el.victoryHeading.textContent = `${winner.name} WINS!`;
+      el.victoryHeading.textContent = `${winner.name} wins`;
       el.victorySub.textContent = `${game.name} • ${stageName}`;
     }
 
-    // Populate animated score strip
     el.victoryScoreStrip.innerHTML = roster.map((p, idx) => `
       <div class="vs-col">
-        <span class="vs-name">${p.avatar} ${p.name}</span>
+        <span class="vs-name">${p.name}</span>
         <span class="vs-num" id="vicNum_${idx}" style="--slot-color:${p.color}">0</span>
       </div>
     `).join('');
@@ -676,43 +627,41 @@
 
     el.victoryStats.textContent = statText;
     if (saved.rivalry && roster.length === 2) {
-      el.victoryH2H.textContent = `ALL-TIME RIVALRY • ${roster[0].name} ${saved.rivalry.p1Wins} – ${saved.rivalry.p2Wins} ${roster[1].name}`;
+      el.victoryH2H.textContent = `Rivalry • ${roster[0].name} ${saved.rivalry.p1Wins} – ${saved.rivalry.p2Wins} ${roster[1].name}`;
       el.victoryH2H.classList.remove('hidden');
     } else {
       el.victoryH2H.classList.add('hidden');
     }
 
-    // Show Bracket or Party Cup standings strip
     if (app.bracket && (bracketNext || bracketChamp)) {
       el.victoryCupStrip.classList.remove('hidden');
       el.cupStripTitle.textContent = bracketNext
-        ? `MINI-BRACKET • NEXT DUEL (${app.bracket.matchIdx + 1}/${app.bracket.pairs.length})`
-        : 'FINAL MINI-BRACKET STANDINGS';
+        ? `Mini-Bracket • Next Duel (${app.bracket.matchIdx + 1}/${app.bracket.pairs.length})`
+        : 'Final Mini-Bracket Standings';
       el.cupStripScores.innerHTML = app.bracket.fullRoster.map((p, i) =>
-        `<span style="color:${p.color}">${p.avatar} ${p.name}: ${app.bracket.wins[i]}W</span>`
+        `<span style="color:${p.color}">${p.name}: ${app.bracket.wins[i]}W</span>`
       ).join('');
     } else if (app.cup) {
       el.victoryCupStrip.classList.remove('hidden');
-      el.cupStripTitle.textContent = cupDone ? 'FINAL PARTY CUP STANDINGS' : `PARTY CUP STANDINGS (${app.cup.idx}/${app.cup.lineup.length})`;
+      el.cupStripTitle.textContent = cupDone ? 'Final Party Cup Standings' : `Party Cup Standings (${app.cup.idx}/${app.cup.lineup.length})`;
       el.cupStripScores.innerHTML = app.cup.fullRoster.map((p, i) =>
-        `<span style="color:${p.color}">${p.avatar} ${p.name}: ${app.cup.points[i]}🏆</span>`
+        `<span style="color:${p.color}">${p.name}: ${app.cup.points[i]} pts</span>`
       ).join('');
     } else {
       el.victoryCupStrip.classList.add('hidden');
     }
 
-    // Configure primary & secondary CTAs
     if (bracketNext) {
       const [na, nb] = app.bracket.pairs[app.bracket.matchIdx];
-      el.btnRematch.textContent = `NEXT: ${app.bracket.fullRoster[na].name} VS ${app.bracket.fullRoster[nb].name}`;
+      el.btnRematch.textContent = `Next: ${app.bracket.fullRoster[na].name} vs ${app.bracket.fullRoster[nb].name}`;
       el.btnNextRandom.classList.add('hidden');
     } else if (cupNext) {
       const nextG = getGame(app.cup.lineup[app.cup.idx]);
-      el.btnRematch.textContent = `NEXT CUP: ${nextG.name}`;
+      el.btnRematch.textContent = `Next Cup: ${nextG.name}`;
       el.btnNextRandom.classList.add('hidden');
     } else {
-      el.btnRematch.textContent = cupDone ? 'NEW PARTY CUP' : 'REMATCH';
-      el.btnNextRandom.textContent = 'NEXT RANDOM';
+      el.btnRematch.textContent = cupDone ? 'New Party Cup' : 'Rematch';
+      el.btnNextRandom.textContent = 'Next Random';
       el.btnNextRandom.classList.remove('hidden');
     }
 
@@ -722,7 +671,7 @@
   }
 
   /* =====================================================================
-   * 8. HUB RENDERING & SYNCHRONIZATION
+   * 8. HUB RENDERING (BESPOKE CARTRIDGES & CONSOLE DOCK)
    * ===================================================================== */
   function openHomeHub() {
     if (app.introTimer) { clearTimeout(app.introTimer); app.introTimer = null; app.introFinishFn = null; }
@@ -732,8 +681,11 @@
     canvasEngine.stop();
     boardEngine.stop();
     canvasEngine.render();
+    motionReel.setRunning(true);
+    motionReel.resize();
 
     el.introOverlay.classList.add('hidden');
+    el.dramaBanner.classList.add('hidden');
     el.arenaHud.classList.add('hidden');
     el.bezelRail.classList.add('hidden');
     el.victoryBackdrop.classList.add('hidden');
@@ -745,9 +697,9 @@
   function renderSquadChips() {
     const roster = Store.getMatchRoster(app.playerCount);
     el.activeSquadChips.innerHTML = roster.map((p) => `
-      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="Edit player names">
-        <span class="squad-dot"></span>
-        <span>${p.avatar} ${p.name}</span>
+      <button class="squad-chip" type="button" style="--slot-color:${p.color}" title="Edit player names & crests">
+        ${crestHtml(p.avatar, p.color, 15, 'squad-crest')}
+        <span>${p.name}</span>
       </button>
     `).join('');
     el.activeSquadChips.querySelectorAll('.squad-chip').forEach((btn) => {
@@ -756,13 +708,11 @@
 
     if (roster.length === 2) {
       const riv = Store.getRivalry(roster[0].name, roster[1].name);
-      if (riv.p1Wins + riv.p2Wins > 0) {
-        el.rivalrySummary.textContent = `Active Rivalry: ${roster[0].name} ${riv.p1Wins} – ${riv.p2Wins} ${roster[1].name}. Settle it in a multi-game Cup!`;
-      } else {
-        el.rivalrySummary.textContent = `Play a 3, 5, or 7-game ${roster[0].name} vs ${roster[1].name} gauntlet with live standings.`;
-      }
+      el.rivalrySummary.textContent = (riv.p1Wins + riv.p2Wins > 0)
+        ? `Rivalry: ${roster[0].name} ${riv.p1Wins} – ${riv.p2Wins} ${roster[1].name}`
+        : `Zero login • ${roster[0].name} vs ${roster[1].name}`;
     } else {
-      el.rivalrySummary.textContent = `${roster.length}P Party Mode ready! Run a 3, 5, or 7-game tournament across your ${roster.length}-player squad.`;
+      el.rivalrySummary.textContent = `${roster.length}P Squad Ready • Offline Local`;
     }
   }
 
@@ -776,81 +726,53 @@
 
     filtered.forEach((g) => {
       const rec = Store.getRecord(g.id);
-      const card = document.createElement('div');
-      card.className = 'glass-game-card' + (g.id === app.selectedGameId ? ' selected' : '');
+      const card = document.createElement('article');
+      card.className = 'cartridge';
       card.dataset.id = g.id;
       card.setAttribute('role', 'button');
       card.setAttribute('tabindex', '0');
 
       const badgeText = app.playerCount >= 3
-        ? (g.mpMode === 'simul' ? `${app.playerCount}P SIMUL` : (g.mpMode === 'turn' ? `${app.playerCount}P PARTY` : `${app.playerCount}P BRACKET`))
+        ? (g.mpMode === 'simul' ? `${app.playerCount}P LIVE` : (g.mpMode === 'turn' ? `${app.playerCount}P PARTY` : `${app.playerCount}P BRACKET`))
         : g.mpLabel;
 
       card.innerHTML = `
-        <div class="card-top-row">
-          <div class="card-icon-lens">${g.icon}</div>
-          <div class="card-badges">
-            <span class="card-mp-badge ${g.mpMode}">${badgeText}</span>
+        <div class="cart-art-stage">
+          ${Art.GAME_COVERS[g.id] || ''}
+          <span class="cart-mode-chip ${g.mpMode}">${badgeText}</span>
+        </div>
+        <div class="cart-body">
+          <div class="cart-title-row">
+            <span class="cart-title">${g.name}</span>
+            <span class="cart-play-cue">PLAY →</span>
           </div>
-        </div>
-        <div class="card-copy">
-          <div class="card-title">${g.name}</div>
-          <div class="card-tag">${g.tag}</div>
-        </div>
-        <div class="card-foot">
-          <span class="card-record ${rec ? 'has-rec' : ''}">${rec ? `★ ${rec.label} (${rec.holder})` : g.cat.toUpperCase()}</span>
-          <button class="card-quick-play" type="button">PLAY</button>
+          <div class="cart-sub">${g.tag}</div>
+          ${rec ? `<div class="cart-record-line">RECORD • ${rec.label} (${rec.holder})</div>` : ''}
         </div>
       `;
 
-      card.addEventListener('click', (e) => {
-        if (e.target.closest('.card-quick-play')) {
-          Audio.glassClink(1.35);
-          startSelectedGame(g.id);
-          return;
-        }
-        if (app.selectedGameId === g.id) {
-          Audio.glassClink(1.35);
-          startSelectedGame(g.id);
-        } else {
-          Audio.glassClink(1.15);
-          app.selectedGameId = g.id;
-          syncHubUI();
-        }
+      card.addEventListener('click', () => {
+        Audio.glassClink(1.3);
+        startSelectedGame(g.id);
       });
-
       card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           startSelectedGame(g.id);
         }
       });
-
       el.hubGrid.appendChild(card);
     });
   }
 
   function syncHubUI() {
-    const activeGame = getGame(app.selectedGameId);
-    const isParty = app.playerCount >= 3;
-
-    el.selectedMetaTitle.textContent = activeGame.name;
-    el.selectedModePill.textContent = isParty
-      ? (activeGame.mpMode === 'simul' ? `${app.playerCount}P SIMULTANEOUS ARENA` : (activeGame.mpMode === 'turn' ? `${app.playerCount}P PARTY BOARD` : `${app.playerCount}P MINI-BRACKET`))
-      : (app.playerCount === 1 ? '1P VS SMART AI' : '2P LOCAL OFFLINE');
-    el.selectedMetaControls.textContent = isParty ? activeGame.controls4P : activeGame.controls2P;
-    el.lblLaunchMatch.textContent = `PLAY ${activeGame.name}`;
-
+    el.lblDiffMode.textContent = DIFF_LABELS[app.diffMode] || 'Adaptive';
     document.querySelectorAll('#hubCountBar .count-seg').forEach((btn) => {
       btn.classList.toggle('active', Number(btn.dataset.count) === app.playerCount);
-    });
-    document.querySelectorAll('#pacePills .pace-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.diff === app.diffMode);
     });
     document.querySelectorAll('#categoryFilters .filter-pill').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.cat === app.category);
     });
-
     el.btnHubMusic.classList.toggle('active', Audio.musicEnabled);
     el.btnBezelMusic.classList.toggle('music-active', Audio.musicEnabled);
     el.btnHubSfx.classList.toggle('active', Audio.sfxEnabled);
@@ -860,7 +782,7 @@
   }
 
   /* =====================================================================
-   * 9. ZERO-LOGIN 1P–4P PLAYER SETUP MODAL
+   * 9. ZERO-LOGIN 1P–4P PLAYER SETUP MODAL (BESPOKE CREST PICKER)
    * ===================================================================== */
   function openWelcomeModal(allowClose = true) {
     app.draftCount = app.playerCount;
@@ -888,13 +810,15 @@
       card.style.setProperty('--slot-color', slotMeta.color);
       card.innerHTML = `
         <div class="setup-role-row">
-          <span class="role-tag">PLAYER ${i + 1} • ${slotMeta.colorName}</span>
-          <button class="btn-tiny-ghost btn-rand-slot" data-slot="${i}" type="button">RANDOM</button>
+          <span class="role-tag">P${i + 1} • ${slotMeta.colorName.toUpperCase()}</span>
+          <button class="btn-tiny-ghost btn-rand-slot" data-slot="${i}" type="button">Random</button>
         </div>
         <input class="glass-input slot-name-input" data-slot="${i}" type="text" maxlength="14" value="${draft.name}" placeholder="Enter name..." autocomplete="off" />
         <div class="avatar-picker" data-slot="${i}">
-          ${Store.AVATARS.slice(0, 8).map((av) => `
-            <button type="button" class="avatar-opt ${draft.avatar === av ? 'selected' : ''}" data-slot="${i}" data-av="${av}">${av}</button>
+          ${Art.EMBLEMS.map((em) => `
+            <button type="button" class="avatar-opt ${draft.avatar === em.id ? 'selected' : ''}" data-slot="${i}" data-av="${em.id}" title="${em.name}" aria-label="${em.name}">
+              ${em.svg}
+            </button>
           `).join('')}
         </div>
       `;
@@ -903,38 +827,32 @@
 
     el.playerSetupGrid.querySelectorAll('.slot-name-input').forEach((inp) => {
       inp.addEventListener('focus', () => { app.focusedSlotIdx = Number(inp.dataset.slot); });
-      inp.addEventListener('input', () => {
-        app.draftSlots[Number(inp.dataset.slot)].name = inp.value;
-      });
+      inp.addEventListener('input', () => { app.draftSlots[Number(inp.dataset.slot)].name = inp.value; });
     });
-
     el.playerSetupGrid.querySelectorAll('.btn-rand-slot').forEach((btn) => {
       btn.addEventListener('click', () => {
         const s = Number(btn.dataset.slot);
-        const used = app.draftSlots.map((d) => d.name.toUpperCase());
-        app.draftSlots[s].name = Store.getRandomName(used);
+        app.draftSlots[s].name = Store.getRandomName(app.draftSlots.map((d) => d.name.toUpperCase()));
         Audio.glassClink(1.25);
         renderWelcomeModal();
       });
     });
-
     el.playerSetupGrid.querySelectorAll('.avatar-opt').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const s = Number(btn.dataset.slot);
-        app.draftSlots[s].avatar = btn.dataset.av;
+        app.draftSlots[Number(btn.dataset.slot)].avatar = btn.dataset.av;
         Audio.glassClink(1.2);
         renderWelcomeModal();
       });
     });
 
-    // Saved local roster pills
     const allPlayers = Store.getAllPlayers();
     if (allPlayers.length > 0) {
       el.savedRosterWrap.classList.remove('hidden');
       el.savedRosterList.innerHTML = allPlayers.slice(0, 10).map((p) => `
         <button type="button" class="roster-pill" data-name="${p.name}" data-av="${p.avatar}">
-          <span>${p.avatar} ${p.name}</span>
-          <span style="color:var(--tangerine-bright);font-size:9px;">${p.wins}W</span>
+          ${crestHtml(p.avatar, '#FF5C1A', 14)}
+          <span>${p.name}</span>
+          <span style="color:var(--accent-bright);font-family:var(--font-mono);font-size:10px;">${p.wins}W</span>
         </button>
       `).join('');
       el.savedRosterList.querySelectorAll('.roster-pill').forEach((btn) => {
@@ -963,7 +881,7 @@
     if (app.lbTab === 'players') {
       const players = Store.getAllPlayers();
       if (!players.length) {
-        el.lbContent.innerHTML = '<div class="lb-empty">Play your first match to climb the WHYNT Hall of Fame!</div>';
+        el.lbContent.innerHTML = '<div class="lb-empty">Play your first match to climb the Hall of Fame.</div>';
         return;
       }
       el.lbContent.innerHTML = players.map((p, idx) => `
@@ -971,26 +889,26 @@
           <div class="lb-row-left">
             <span class="lb-rank ${idx < 3 ? `top-${idx + 1}` : ''}">${idx + 1}</span>
             <div>
-              <div class="lb-name">${p.avatar} ${p.name}</div>
-              <div class="lb-meta">${Store.getRank(p.xp)} • ${p.gamesPlayed} Games • Best Streak ${p.bestStreak}🔥</div>
+              <div class="lb-name">${crestHtml(p.avatar, Store.PLAYER_SLOTS[idx % 4].color, 15)} <span>${p.name}</span></div>
+              <div class="lb-meta">${Store.getRank(p.xp)} • ${p.gamesPlayed} games • Best streak ${p.bestStreak}</div>
             </div>
           </div>
-          <span class="lb-stat-pill">${p.wins} WINS</span>
+          <span class="lb-stat-pill">${p.wins}W</span>
         </div>
       `).join('');
     } else if (app.lbTab === 'records') {
       const recs = Store.getAllRecords();
       if (!recs.length) {
-        el.lbContent.innerHTML = '<div class="lb-empty">No device records yet. Try Quick Draw (ms), Memory Pulse, or high rallies in Pong!</div>';
+        el.lbContent.innerHTML = '<div class="lb-empty">No device records yet. Set a record in Quick Draw, Memory Pulse, or Glass Pong.</div>';
         return;
       }
       el.lbContent.innerHTML = recs.map((r) => `
         <div class="lb-row">
           <div class="lb-row-left">
-            <span class="lb-rank top-1">★</span>
+            <span class="lb-rank top-1">01</span>
             <div>
               <div class="lb-name">${r.gameName}</div>
-              <div class="lb-meta">Record Holder: ${r.holder}</div>
+              <div class="lb-meta">Holder: ${r.holder}</div>
             </div>
           </div>
           <span class="lb-stat-pill">${r.label}</span>
@@ -999,7 +917,7 @@
     } else {
       const hist = Store.getHistory();
       if (!hist.length) {
-        el.lbContent.innerHTML = '<div class="lb-empty">Recent matches played on this browser will appear here.</div>';
+        el.lbContent.innerHTML = '<div class="lb-empty">Recent local matches will appear here.</div>';
         return;
       }
       el.lbContent.innerHTML = hist.slice(0, 12).map((h) => {
@@ -1008,11 +926,11 @@
           <div class="lb-row">
             <div class="lb-row-left">
               <div>
-                <div class="lb-name">${h.gameName} — ${h.winnerName} Won</div>
+                <div class="lb-name">${h.gameName} — ${h.winnerName} won</div>
                 <div class="lb-meta">${line}</div>
               </div>
             </div>
-            <span class="lb-stat-pill">DONE</span>
+            <span class="lb-stat-pill">FINAL</span>
           </div>
         `;
       }).join('');
@@ -1020,7 +938,6 @@
   }
 
   function shuffleCupLineup() {
-    // Prefer simultaneous & turn games when 3P/4P is selected for non-stop squad action
     const pool = [...GAMES];
     if (app.cupDraftCount >= 3) {
       pool.sort((a, b) => (a.mpMode === 'bracket' ? 1 : 0) - (b.mpMode === 'bracket' ? 1 : 0) + (Math.random() - 0.5) * 0.8);
@@ -1046,7 +963,7 @@
             <span class="cup-num">${i + 1}</span>
             <span>${g.name}</span>
           </div>
-          <span class="card-mp-badge ${g.mpMode}">${g.mpLabel}</span>
+          <span class="cart-mode-chip ${g.mpMode}" style="position:static;">${g.mpLabel}</span>
         </div>
       `;
     }).join('');
@@ -1058,7 +975,7 @@
     el.helpGameSub.textContent = g.name;
     el.helpBody.innerHTML = `
       <div>${g.guide}</div>
-      <div class="help-key-box"><strong>Controls:</strong><br/>${app.activeRoster.length >= 3 ? g.controls4P : g.controls2P}</div>
+      <div class="help-key-box"><strong>Controls</strong><br/>${app.activeRoster.length >= 3 ? g.controls4P : g.controls2P}</div>
       <div class="help-key-box"><strong>Shortcuts:</strong> <code>Esc</code> Hub • <code>R</code> Restart • <code>M</code> Music</div>
     `;
     el.helpModal.classList.remove('hidden');
@@ -1067,27 +984,24 @@
   /* =====================================================================
    * 11. EVENT WIRING & BOOTSTRAP
    * ===================================================================== */
-  // Hub Player Count Segmented Bar (1P, 2P, 3P, 4P)
   document.querySelectorAll('#hubCountBar .count-seg').forEach((btn) => {
     btn.addEventListener('click', () => {
       const count = Number(btn.dataset.count);
       app.playerCount = Store.setPlayerCount(count);
       Audio.glassClink(1.25);
       syncHubUI();
-      showToast(count === 1 ? '1P vs Smart AI Mode' : `${count}-Player Offline Mode Ready`);
+      showToast(count === 1 ? '1P vs Whynt AI' : `${count}-Player Offline Mode`);
     });
   });
 
-  // Intensity pills
-  document.querySelectorAll('#pacePills .pace-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      app.diffMode = btn.dataset.diff;
-      Audio.glassClink(1.2);
-      syncHubUI();
-    });
+  el.btnCycleDiff.addEventListener('click', () => {
+    const nextIdx = (DIFF_ORDER.indexOf(app.diffMode) + 1) % DIFF_ORDER.length;
+    app.diffMode = DIFF_ORDER[nextIdx];
+    Audio.glassClink(1.2);
+    syncHubUI();
+    showToast(`Intensity: ${DIFF_LABELS[app.diffMode]}`);
   });
 
-  // Category filters
   document.querySelectorAll('#categoryFilters .filter-pill').forEach((btn) => {
     btn.addEventListener('click', () => {
       app.category = btn.dataset.cat;
@@ -1096,15 +1010,17 @@
     });
   });
 
-  // Launch & Surprise buttons
-  el.btnLaunchMatch.addEventListener('click', () => startSelectedGame(app.selectedGameId));
+  el.btnPlayFeatured.addEventListener('click', () => {
+    Audio.glassClink(1.35);
+    startSelectedGame(motionReel.getActiveReel().gameId);
+  });
+
   el.btnSurpriseGame.addEventListener('click', () => {
     const pick = GAMES[Math.floor(Math.random() * GAMES.length)];
     Audio.stageEscalate();
     startSelectedGame(pick.id);
   });
 
-  // Audio toggles
   function toggleMusic() {
     Audio.toggleMusic();
     if (Audio.musicEnabled) Audio.glassClink(1.25);
@@ -1114,7 +1030,6 @@
   el.btnBezelMusic.addEventListener('click', toggleMusic);
   el.btnHubSfx.addEventListener('click', () => { Audio.toggleSfx(); syncHubUI(); });
 
-  // Bezel controls
   el.btnBezelHome.addEventListener('click', () => { Audio.glassClink(1.1); openHomeHub(); });
   el.btnBezelRestart.addEventListener('click', () => {
     Audio.glassClink(1.25);
@@ -1124,13 +1039,11 @@
   el.btnCloseHelp.addEventListener('click', () => { el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false); });
   el.btnHelpResume.addEventListener('click', () => { el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false); });
 
-  // Skip intro countdown
   el.btnSkipIntro.addEventListener('click', () => { if (app.introFinishFn) app.introFinishFn(); });
   el.introOverlay.addEventListener('click', (e) => {
     if (e.target === el.introOverlay && app.introFinishFn) app.introFinishFn();
   });
 
-  // Welcome / Player Names Modal
   el.btnPlayerChip.addEventListener('click', () => { Audio.glassClink(1.2); openWelcomeModal(true); });
   el.btnCloseWelcome.addEventListener('click', () => el.welcomeModal.classList.add('hidden'));
   document.querySelectorAll('#modalCountPills .mcount-btn').forEach((btn) => {
@@ -1148,10 +1061,9 @@
     el.welcomeModal.classList.add('hidden');
     syncHubUI();
     const roster = Store.getMatchRoster(app.playerCount);
-    showToast(`Welcome, ${roster.map((p) => p.name).join(' • ')}!`);
+    showToast(`Ready: ${roster.map((p) => p.name).join(' · ')}`);
   });
 
-  // Hall of Fame Modal
   el.btnOpenLeaderboard.addEventListener('click', () => {
     Audio.glassClink(1.2);
     renderLeaderboard();
@@ -1166,10 +1078,9 @@
     Store.clearAllStats();
     renderLeaderboard();
     syncHubUI();
-    showToast('Local stats & records cleared.');
+    showToast('Local stats cleared.');
   });
 
-  // Party Cup Modal
   el.btnOpenCup.addEventListener('click', () => {
     Audio.glassClink(1.2);
     app.cupDraftCount = app.playerCount;
@@ -1189,17 +1100,13 @@
     app.playerCount = Store.setPlayerCount(app.cupDraftCount);
     const fullRoster = Store.getMatchRoster(app.cupDraftCount);
     app.cup = {
-      lineup: [...app.cupDraftLineup],
-      idx: 0,
-      fullRoster,
-      points: fullRoster.map(() => 0),
-      playerCount: app.cupDraftCount
+      lineup: [...app.cupDraftLineup], idx: 0, fullRoster,
+      points: fullRoster.map(() => 0), playerCount: app.cupDraftCount
     };
     el.cupModal.classList.add('hidden');
     startSelectedGame(app.cup.lineup[0], { fromCup: true });
   });
 
-  // Victory Podium CTAs
   el.btnRematch.addEventListener('click', () => {
     Audio.glassClink(1.3);
     if (app.bracket && app.bracket.matchIdx < app.bracket.pairs.length) {
@@ -1218,33 +1125,19 @@
   el.btnNextRandom.addEventListener('click', () => {
     Audio.glassClink(1.3);
     const others = GAMES.filter((g) => g.id !== app.selectedGameId);
-    const pick = others[Math.floor(Math.random() * others.length)];
-    startSelectedGame(pick.id);
+    startSelectedGame(others[Math.floor(Math.random() * others.length)].id);
   });
 
-  el.btnAllGames.addEventListener('click', () => {
-    Audio.glassClink(1.15);
-    openHomeHub();
-  });
+  el.btnAllGames.addEventListener('click', () => { Audio.glassClink(1.15); openHomeHub(); });
 
-  // Global keyboard shortcuts
   window.addEventListener('keydown', (e) => {
     if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
-    if (e.key === ' ' && app.introFinishFn) {
-      e.preventDefault();
-      app.introFinishFn();
-      return;
-    }
+    if (e.key === ' ' && app.introFinishFn) { e.preventDefault(); app.introFinishFn(); return; }
     if (e.key === 'Escape') {
-      if (!el.helpModal.classList.contains('hidden')) {
-        el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false);
-      } else if (!el.leaderboardModal.classList.contains('hidden')) {
-        el.leaderboardModal.classList.add('hidden');
-      } else if (!el.cupModal.classList.contains('hidden')) {
-        el.cupModal.classList.add('hidden');
-      } else if (!app.hubOpen) {
-        openHomeHub();
-      }
+      if (!el.helpModal.classList.contains('hidden')) { el.helpModal.classList.add('hidden'); canvasEngine.setPaused(false); }
+      else if (!el.leaderboardModal.classList.contains('hidden')) el.leaderboardModal.classList.add('hidden');
+      else if (!el.cupModal.classList.contains('hidden')) el.cupModal.classList.add('hidden');
+      else if (!app.hubOpen) openHomeHub();
     } else if (!app.hubOpen && e.key.toLowerCase() === 'r' && el.victoryBackdrop.classList.contains('hidden')) {
       startSelectedGame(app.selectedGameId, { fromCup: !!app.cup, keepBracket: !!app.bracket });
     } else if (e.key.toLowerCase() === 'm') {
@@ -1252,37 +1145,44 @@
     }
   });
 
-  // Bootstrap frame loop
   function bootstrap() {
+    buildReelScrubber();
+    motionReel.resize();
+    motionReel.setReel(0);
     canvasEngine.resize(false);
     syncHubUI();
     openHomeHub();
 
-    if (!Store.isOnboarded()) {
-      openWelcomeModal(false);
-    }
+    if (!Store.isOnboarded()) openWelcomeModal(false);
 
+    const onResize = () => { canvasEngine.resize(true); motionReel.resize(); };
     if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(() => canvasEngine.resize(true));
+      const ro = new ResizeObserver(onResize);
       ro.observe(document.documentElement);
     }
-    window.addEventListener('resize', () => canvasEngine.resize(true));
-    window.addEventListener('orientationchange', () => setTimeout(() => canvasEngine.resize(true), 60));
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', () => setTimeout(onResize, 60));
 
     let prev = performance.now();
     function loop(now) {
       const dt = Math.min(0.05, Math.max(0.001, (now - prev) / 1000));
       prev = now;
-      canvasEngine.step(dt);
-      canvasEngine.render();
+      if (app.hubOpen) {
+        motionReel.stepAndDraw(dt);
+        const activeIdx = motionReel.REELS.indexOf(motionReel.getActiveReel());
+        motionReel.REELS.forEach((_, idx) => {
+          const bar = document.getElementById(`reelProg_${idx}`);
+          if (bar) bar.style.width = idx === activeIdx ? `${(motionReel.getProgress() * 100).toFixed(1)}%` : '0%';
+        });
+      } else {
+        canvasEngine.step(dt);
+        canvasEngine.render();
+      }
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootstrap);
-  } else {
-    bootstrap();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrap);
+  else bootstrap();
 })();

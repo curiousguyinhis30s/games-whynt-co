@@ -234,6 +234,21 @@
       });
     },
 
+    timerTick(urgent = false) {
+      if (urgent) {
+        this.partial(880, 740, 0.06, 'sine', 0.09);
+        this.partial(1320, 1280, 0.04, 'triangle', 0.04, 0.01);
+      } else {
+        this.partial(520, 480, 0.045, 'sine', 0.05);
+      }
+    },
+
+    suddenDeath() {
+      [440, 554.37, 659.25, 880].forEach((hz, i) => {
+        this.partial(hz, hz * 1.06, 0.18, 'sawtooth', 0.055, i * 0.05);
+      });
+    },
+
     victoryFanfare() {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
         this.partial(hz, hz * 1.02, 0.34, 'sine', 0.11, i * 0.075);

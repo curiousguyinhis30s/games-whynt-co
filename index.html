@@ -3,15 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>WHYNT GAMES — 1P–4P Offline Local Arcade | games.whynt.co</title>
-  <meta name="description" content="Play 12 instant dark liquid glass mini-games for 1, 2, 3, or 4 offline players on games.whynt.co. No login or signup—just enter names and play." />
+  <title>Whynt Games — 1P–4P Offline Local Arcade | games.whynt.co</title>
+  <meta name="description" content="Play 12 bespoke dark liquid glass mini-games for 1, 2, 3, or 4 offline players on games.whynt.co. Zero login—just enter names and play." />
   <link rel="canonical" href="https://games.whynt.co/" />
-  <meta property="og:title" content="WHYNT GAMES — Instant 1P–4P Local Arcade" />
-  <meta property="og:description" content="12 kinetic, reflex, strategy, and party mini-games for 1 to 4 local players. Party Cup tournaments, animated scores, zero login." />
+  <meta property="og:title" content="Whynt Games — Instant 1P–4P Local Arcade" />
+  <meta property="og:description" content="12 handcrafted kinetic, reflex, strategy, and party mini-games for 1 to 4 local players. Party Cup tournaments, animated scores, zero login." />
   <meta property="og:url" content="https://games.whynt.co/" />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#07090F" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23FF8A4C'/%3E%3Cstop offset='100%25' stop-color='%23D9480F'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='%2307090F'/%3E%3Crect x='4' y='4' width='56' height='56' rx='15' fill='url(%23g)'/%3E%3Cpath d='M16 20l8 24 8-16 8 16 8-24' fill='none' stroke='%23FFFFFF' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#090B10" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23090B10'/%3E%3Cpath d='M13 18l9 28h7l6-17 6 17h7l9-28h-8l-5 17-5-14h-6l-5 14-5-17h-8Z' fill='%23FF5C1A'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -19,65 +22,54 @@
     <!-- Full-Viewport Interactive Canvas Arena -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- Board Game Arena Layer (Connect 4, Infinity TTT, Memory Pulse) -->
+    <!-- Board Game Arena Layer (Connect 4, Infinity XO, Memory Pulse) -->
     <div id="boardArena" class="board-arena hidden" aria-live="polite"></div>
 
     <!-- Live Adaptive 2P / 3P / 4P Floating Scoreboard HUD -->
     <header id="arenaHud" class="arena-hud hidden">
       <div class="hud-players-strip" id="hudPlayersStrip"></div>
       <div class="hud-meta-strip">
-        <span class="hud-game-title" id="hudGameTitle">GLASS PONG</span>
-        <span class="hud-sep">•</span>
-        <span class="hud-stage-badge" id="hudStageBadge">STAGE 1</span>
-        <span class="hud-cup-badge hidden" id="hudCupBadge">CUP 1/3</span>
-        <span class="hud-bracket-badge hidden" id="hudBracketBadge">MATCH 1/3</span>
+        <span class="hud-game-title" id="hudGameTitle">Glass Pong</span>
+        <span class="hud-sep">/</span>
+        <span class="hud-round-badge" id="hudRoundBadge">R1</span>
+        <span class="hud-timer-badge" id="hudTimerBadge">00:30</span>
+        <span class="hud-stage-badge" id="hudStageBadge">Stage 1</span>
+        <span class="hud-cup-badge hidden" id="hudCupBadge">Cup 1/3</span>
+        <span class="hud-bracket-badge hidden" id="hudBracketBadge">Duel 1/3</span>
       </div>
     </header>
 
+    <!-- Dramatic Moment Flash Banner (Match Point / Overdrive / Final 5s) -->
+    <div id="dramaBanner" class="drama-banner hidden" aria-live="polite"></div>
+
     <!-- Flush Left-Edge Bezel Control Rail -->
     <div id="bezelRail" class="hidden">
-      <button id="btnBezelHome" class="bezel-tab" type="button" title="Back to Arcade Hub (Esc)" aria-label="Back to Arcade Hub">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-          <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-          <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-        </svg>
+      <button id="btnBezelHome" class="bezel-tab" type="button" title="Arcade Hub (Esc)" aria-label="Back to Arcade Hub">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor" fill-opacity=".45"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor" fill-opacity=".45"/></svg>
       </button>
 
       <button id="btnBezelRestart" class="bezel-tab" type="button" title="Restart Match (R)" aria-label="Restart Match">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="23 4 23 10 17 10"></polyline>
-          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-        </svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       </button>
 
       <button id="btnBezelMusic" class="bezel-tab music-active" type="button" title="Toggle Music (M)" aria-label="Toggle Soundtrack">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 18V5l12-2v13"></path>
-          <circle cx="6" cy="18" r="3"></circle>
-          <circle cx="18" cy="16" r="3"></circle>
-        </svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17V6l11-2v11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.6" fill="currentColor"/></svg>
       </button>
 
-      <button id="btnBezelHelp" class="bezel-tab" type="button" title="How to Play (?)" aria-label="How to Play">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-          <line x1="12" y1="17" x2="12.01" y2="17"></line>
-        </svg>
+      <button id="btnBezelHelp" class="bezel-tab" type="button" title="Controls & Rules" aria-label="How to Play">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 2.4"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>
 
     <!-- Pre-Match Kinetic Intro & Countdown Overlay -->
     <div id="matchIntroOverlay" class="intro-overlay hidden" aria-live="assertive">
       <div class="intro-card">
-        <div class="intro-kicker" id="introKicker">WHYNT ARENA • 2P LOCAL</div>
+        <div class="intro-kicker" id="introKicker">Whynt Arena • 2P Offline</div>
         <div class="intro-roster" id="introRoster"></div>
-        <div class="intro-game-name" id="introGameName">GLASS PONG</div>
+        <div class="intro-game-name" id="introGameName">Glass Pong</div>
         <div class="intro-tip" id="introTip">Slide paddles &amp; curve shots with spin.</div>
         <div class="intro-countdown" id="introCountdown">3</div>
-        <button id="btnSkipIntro" class="intro-skip" type="button">TAP OR PRESS SPACE TO START NOW</button>
+        <button id="btnSkipIntro" class="intro-skip" type="button">Tap or press Space to skip</button>
       </div>
     </div>
 
@@ -85,158 +77,108 @@
     <div id="toastRack" class="toast-rack" aria-live="polite"></div>
 
     <!-- =================================================================
-         MAIN ARCADE HUB (#homeHub) — www.games.whynt.co
+         CREATIVE CONSOLE ARCADE HUB (#homeHub) — games.whynt.co
          ================================================================= -->
-    <section id="homeHub" aria-label="WHYNT GAMES Arcade Hub">
+    <section id="homeHub" aria-label="Whynt Games Console Hub">
       <div class="hub-shell">
-        <!-- Top Brand & Utility Bar -->
-        <header class="hub-topbar">
+        <!-- 1. Slim Floating Console Top Bar -->
+        <header class="console-bar">
           <div class="brand-lockup">
-            <div class="brand-gem" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 6l4 12 4-8 4 8 4-12"></path>
+            <div class="brand-monogram" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+                <path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/>
               </svg>
             </div>
             <div class="brand-titles">
-              <h1 class="brand-title">WHYNT GAMES</h1>
-              <div class="brand-domain">games.whynt.co • 1P–4P OFFLINE ARCADE</div>
+              <h1 class="brand-title">Whynt Games</h1>
+              <span class="brand-domain">games.whynt.co</span>
             </div>
           </div>
 
-          <div class="topbar-actions">
-            <button id="btnOpenLeaderboard" class="mini-pill" type="button" aria-label="Hall of Fame">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
-                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
-                <path d="M4 22h16"></path>
-                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
-              </svg>
-              <span>HALL OF FAME</span>
+          <!-- Center Hardware-Style 1P–4P Mode Rail -->
+          <div class="console-player-dock">
+            <div class="count-switch" id="hubCountBar" role="group" aria-label="Player count">
+              <button class="count-seg" data-count="1" type="button">1P</button>
+              <button class="count-seg active" data-count="2" type="button">2P</button>
+              <button class="count-seg" data-count="3" type="button">3P</button>
+              <button class="count-seg" data-count="4" type="button">4P</button>
+            </div>
+            <div class="dock-divider"></div>
+            <div class="squad-chips" id="activeSquadChips"></div>
+            <button id="btnPlayerChip" class="dock-icon-btn" type="button" title="Edit player names & crests" aria-label="Edit player names">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </button>
+          </div>
 
-            <button id="btnHubMusic" class="mini-pill active" type="button" aria-label="Toggle Music">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 18V5l12-2v13"></path>
-                <circle cx="6" cy="18" r="3"></circle>
-                <circle cx="18" cy="16" r="3"></circle>
-              </svg>
-              <span class="hide-sm">MUSIC</span>
+          <!-- Right Utility Controls -->
+          <div class="console-utils">
+            <button id="btnCycleDiff" class="util-pill" type="button" title="Click to change AI & speed intensity">
+              <span class="util-dot"></span>
+              <span id="lblDiffMode">Adaptive</span>
             </button>
-
-            <button id="btnHubSfx" class="mini-pill active" type="button" aria-label="Toggle Sound Effects">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-              </svg>
-              <span class="hide-sm">SFX</span>
+            <button id="btnOpenLeaderboard" class="util-pill" type="button" title="Hall of Fame & Device Records">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="currentColor"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <span class="hide-sm">Ranks</span>
+            </button>
+            <button id="btnHubMusic" class="util-icon active" type="button" title="Toggle Soundtrack" aria-label="Toggle Music">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17V6l11-2v11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.6" fill="currentColor"/></svg>
+            </button>
+            <button id="btnHubSfx" class="util-icon active" type="button" title="Toggle Sound Effects" aria-label="Toggle SFX">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="currentColor"/><path d="M17.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
           </div>
         </header>
 
-        <!-- Unified Stage Control Deck: Player Count + Active Squad + Party Cup -->
-        <div class="hub-command-stage">
-          <div class="command-left">
-            <div class="stage-row-head">
-              <span class="stage-eyebrow">PLAYER MODE</span>
-              <div class="pace-pills" id="pacePills">
-                <button class="pace-btn active" data-diff="adaptive" type="button">ADAPTIVE</button>
-                <button class="pace-btn" data-diff="chill" type="button">CHILL</button>
-                <button class="pace-btn" data-diff="rival" type="button">RIVAL</button>
-                <button class="pace-btn" data-diff="pro" type="button">PRO</button>
-              </div>
-            </div>
+        <!-- 2. LIVE 60FPS VIDEO / MOTION SHOWCASE HERO -->
+        <section class="motion-hero" id="motionHero" aria-label="Live Arcade Motion Showcase">
+          <canvas id="reelCanvas" class="reel-canvas"></canvas>
 
-            <!-- 1P / 2P / 3P / 4P Segmented Switch -->
-            <div class="player-count-bar" id="hubCountBar">
-              <button class="count-seg" data-count="1" type="button">
-                <span class="count-num">1P</span>
-                <span class="count-sub">VS AI</span>
-              </button>
-              <button class="count-seg active" data-count="2" type="button">
-                <span class="count-num">2P</span>
-                <span class="count-sub">DUEL</span>
-              </button>
-              <button class="count-seg" data-count="3" type="button">
-                <span class="count-num">3P</span>
-                <span class="count-sub">TRIO</span>
-              </button>
-              <button class="count-seg" data-count="4" type="button">
-                <span class="count-num">4P</span>
-                <span class="count-sub">SQUAD</span>
-              </button>
+          <div class="hero-content">
+            <div class="hero-live-row">
+              <span class="live-rec-dot"></span>
+              <span class="hero-kicker" id="heroKicker">QUAD-WALL PHYSICS • 1–4P</span>
             </div>
+            <h2 class="hero-headline" id="heroHeadline">Curve shots. Smash glass.</h2>
+            <p class="hero-sub" id="heroSub">Live Magnus-spin physics with 4-wall survival when 3 or 4 players join.</p>
 
-            <!-- Live Active Player Chips (Click any to edit names!) -->
-            <div class="active-squad-row">
-              <div class="squad-chips" id="activeSquadChips"></div>
-              <button id="btnPlayerChip" class="btn-edit-names" type="button">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 20h9"></path>
-                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-                </svg>
-                <span>NAMES</span>
+            <div class="hero-cta-row">
+              <button id="btnPlayFeatured" class="btn-hero-primary" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7 5.2c0-1 1.1-1.6 1.9-1.1l10.6 6.8c.8.5.8 1.7 0 2.2L8.9 19.9c-.8.5-1.9-.1-1.9-1.1V5.2Z" fill="currentColor"/></svg>
+                <span id="lblPlayFeatured">Play Glass Pong</span>
               </button>
+
+              <button id="btnOpenCup" class="btn-hero-secondary" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 3h12v6a6 6 0 0 1-12 0V3Z" fill="currentColor"/><path d="M12 15v4M7.5 21h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <span>Party Cup</span>
+              </button>
+
+              <span class="hero-rivalry-note" id="rivalrySummary">Zero login • Saved locally</span>
             </div>
           </div>
 
-          <!-- Party Cup Feature Card -->
-          <div class="party-cup-banner" id="partyCupBanner">
-            <div class="cup-banner-info">
-              <div class="cup-kicker">TOURNAMENT MODE • 1P–4P</div>
-              <div class="cup-title">WHYNT PARTY CUP</div>
-              <div class="cup-desc" id="rivalrySummary">Run a 3, 5, or 7-game gauntlet with cumulative trophy standings.</div>
-            </div>
-            <button id="btnOpenCup" class="btn-cup-launch" type="button">
-              <span>START CUP</span>
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
+          <!-- Motion Reel Scrubber Bar -->
+          <div class="reel-scrubber" id="reelScrubber"></div>
+        </section>
 
-        <!-- Category Filters + Search / Randomizer -->
-        <div class="filter-strip">
+        <!-- 3. Editorial Category Strip + Instant Shuffle -->
+        <div class="shelf-header">
           <div class="filter-pills" id="categoryFilters">
-            <button class="filter-pill active" data-cat="all" type="button">ALL 12</button>
-            <button class="filter-pill" data-cat="simul4" type="button">3P/4P SIMULTANEOUS</button>
-            <button class="filter-pill" data-cat="kinetic" type="button">KINETIC</button>
-            <button class="filter-pill" data-cat="reflex" type="button">REFLEX</button>
-            <button class="filter-pill" data-cat="strategy" type="button">STRATEGY</button>
-            <button class="filter-pill" data-cat="precision" type="button">PRECISION</button>
+            <button class="filter-pill active" data-cat="all" type="button">All 12</button>
+            <button class="filter-pill" data-cat="simul4" type="button">3P–4P Live</button>
+            <button class="filter-pill" data-cat="kinetic" type="button">Kinetic</button>
+            <button class="filter-pill" data-cat="reflex" type="button">Reflex</button>
+            <button class="filter-pill" data-cat="strategy" type="button">Strategy</button>
+            <button class="filter-pill" data-cat="precision" type="button">Precision</button>
           </div>
 
           <button id="btnSurpriseGame" class="btn-surprise" type="button" title="Launch a random game">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="16 3 21 3 21 8"></polyline>
-              <line x1="4" y1="20" x2="21" y2="3"></line>
-              <polyline points="21 16 21 21 16 21"></polyline>
-              <line x1="15" y1="15" x2="21" y2="21"></line>
-              <line x1="4" y1="4" x2="9" y2="9"></line>
-            </svg>
-            <span>SURPRISE ME</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
+            <span>Shuffle &amp; Play</span>
           </button>
         </div>
 
-        <!-- Responsive Dark Liquid Glass 12-Game Grid -->
-        <div class="hub-grid" id="hubGrid"></div>
-
-        <!-- Sticky Bottom Launch Bar -->
-        <div class="launch-footer">
-          <div class="launch-selected-meta">
-            <div class="selected-label-row">
-              <span class="selected-label" id="selectedMetaTitle">GLASS PONG</span>
-              <span class="selected-mode-pill" id="selectedModePill">2P–4P QUAD ARENA</span>
-            </div>
-            <div class="selected-controls" id="selectedMetaControls">Top: A/D • Bottom: Arrows • Touch Zones</div>
-          </div>
-          <button id="btnLaunchMatch" class="btn-launch-match" type="button">
-            <span id="lblLaunchMatch">PLAY GLASS PONG</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-              <polygon points="5 3 19 12 5 21 5 3"></polygon>
-            </svg>
-          </button>
-        </div>
+        <!-- 4. Bespoke Visual Game Cartridge Gallery (One-Tap Launch!) -->
+        <div class="cartridge-grid" id="hubGrid"></div>
       </div>
     </section>
 
@@ -246,68 +188,63 @@
     <div id="welcomeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
       <div class="glass-modal welcome-modal">
         <div class="modal-head">
-          <div class="brand-gem brand-gem-sm" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 6l4 12 4-8 4 8 4-12"></path>
-            </svg>
+          <div class="brand-monogram brand-monogram-sm" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 64 64" fill="none"><path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/></svg>
           </div>
           <div>
-            <h2 id="welcomeTitle" class="modal-title">ENTER PLAYER NAMES</h2>
-            <p class="modal-sub">No login or account required. Choose 1–4 players and jump in.</p>
+            <h2 id="welcomeTitle" class="modal-title">Who's playing?</h2>
+            <p class="modal-sub">No signup or password. Pick 1–4 players, choose crests, and jump in.</p>
           </div>
           <button id="btnCloseWelcome" class="icon-close hidden" type="button" aria-label="Close">✕</button>
         </div>
 
-        <!-- Choose Player Count right inside Setup Modal -->
         <div class="modal-count-row">
-          <span class="cup-cfg-label">HOW MANY PLAYERS?</span>
+          <span class="cfg-label">Squad Size</span>
           <div class="modal-count-pills" id="modalCountPills">
-            <button class="mcount-btn" data-count="1" type="button">1P VS AI</button>
-            <button class="mcount-btn active" data-count="2" type="button">2 PLAYERS</button>
-            <button class="mcount-btn" data-count="3" type="button">3 PLAYERS</button>
-            <button class="mcount-btn" data-count="4" type="button">4 PLAYERS</button>
+            <button class="mcount-btn" data-count="1" type="button">1P vs AI</button>
+            <button class="mcount-btn active" data-count="2" type="button">2 Players</button>
+            <button class="mcount-btn" data-count="3" type="button">3 Players</button>
+            <button class="mcount-btn" data-count="4" type="button">4 Players</button>
           </div>
         </div>
 
-        <!-- Dynamic 1–4 Player Setup Cards -->
         <div id="playerSetupGrid" class="player-setup-grid"></div>
 
-        <!-- Quick Saved Roster Pills -->
         <div id="savedRosterWrap" class="saved-roster-wrap hidden">
-          <div class="roster-label">SAVED LOCAL PLAYERS (TAP TO FILL ACTIVE SLOT)</div>
+          <div class="cfg-label">Saved Players (tap to assign)</div>
           <div id="savedRosterList" class="roster-pills"></div>
         </div>
 
         <div class="modal-actions">
-          <button id="btnSavePlayers" class="pill-cta-primary" type="button">ENTER WHYNT GAMES</button>
+          <button id="btnSavePlayers" class="pill-cta-primary" type="button">Enter Arcade</button>
         </div>
       </div>
     </div>
 
     <!-- =================================================================
-         HALL OF FAME & STATS MODAL (#leaderboardModal)
+         HALL OF FAME MODAL (#leaderboardModal)
          ================================================================= -->
     <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
       <div class="glass-modal lb-modal">
         <div class="modal-head">
           <div>
-            <h2 id="lbTitle" class="modal-title">HALL OF FAME</h2>
-            <p class="modal-sub">Local browser leaderboard, records &amp; match feed</p>
+            <h2 id="lbTitle" class="modal-title">Hall of Fame</h2>
+            <p class="modal-sub">Local leaderboard, device records &amp; recent matches</p>
           </div>
           <button id="btnCloseLeaderboard" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
 
         <div class="lb-tabs">
-          <button class="lb-tab active" data-tab="players" type="button">PLAYERS</button>
-          <button class="lb-tab" data-tab="records" type="button">RECORDS</button>
-          <button class="lb-tab" data-tab="history" type="button">MATCHES</button>
+          <button class="lb-tab active" data-tab="players" type="button">Players</button>
+          <button class="lb-tab" data-tab="records" type="button">Records</button>
+          <button class="lb-tab" data-tab="history" type="button">Matches</button>
         </div>
 
         <div id="lbContent" class="lb-content"></div>
 
         <div class="modal-actions modal-actions-split">
-          <button id="btnResetStats" class="btn-danger-ghost" type="button">CLEAR STATS</button>
-          <button id="btnLbDone" class="pill-cta-secondary" type="button">CLOSE</button>
+          <button id="btnResetStats" class="btn-danger-ghost" type="button">Clear Local Stats</button>
+          <button id="btnLbDone" class="pill-cta-secondary" type="button">Done</button>
         </div>
       </div>
     </div>
@@ -319,25 +256,25 @@
       <div class="glass-modal cup-modal">
         <div class="modal-head">
           <div>
-            <h2 id="cupModalTitle" class="modal-title">WHYNT PARTY CUP</h2>
-            <p class="modal-sub">Multi-game offline tournament for 1P–4P with trophy standings</p>
+            <h2 id="cupModalTitle" class="modal-title">Whynt Party Cup</h2>
+            <p class="modal-sub">Multi-game offline gauntlet with live trophy standings</p>
           </div>
           <button id="btnCloseCup" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
 
         <div class="cup-config-row">
-          <span class="cup-cfg-label">SERIES LENGTH</span>
+          <span class="cfg-label">Series Length</span>
           <div class="pace-pills">
-            <button class="cup-len-btn active" data-len="3" type="button">3 GAMES</button>
-            <button class="cup-len-btn" data-len="5" type="button">5 GAMES</button>
-            <button class="cup-len-btn" data-len="7" type="button">7 GAMES</button>
+            <button class="cup-len-btn active" data-len="3" type="button">3 Games</button>
+            <button class="cup-len-btn" data-len="5" type="button">5 Games</button>
+            <button class="cup-len-btn" data-len="7" type="button">7 Games</button>
           </div>
         </div>
 
         <div class="cup-config-row">
-          <span class="cup-cfg-label">PLAYERS</span>
+          <span class="cfg-label">Players</span>
           <div class="pace-pills" id="cupCountPills">
-            <button class="cup-mode-btn" data-count="1" type="button">1P VS AI</button>
+            <button class="cup-mode-btn" data-count="1" type="button">1P vs AI</button>
             <button class="cup-mode-btn active" data-count="2" type="button">2P</button>
             <button class="cup-mode-btn" data-count="3" type="button">3P</button>
             <button class="cup-mode-btn" data-count="4" type="button">4P</button>
@@ -346,73 +283,73 @@
 
         <div class="cup-preview-box">
           <div class="cup-preview-head">
-            <span>LINEUP PREVIEW</span>
-            <button id="btnShuffleCup" class="btn-tiny-ghost" type="button">SHUFFLE</button>
+            <span>Lineup Preview</span>
+            <button id="btnShuffleCup" class="btn-tiny-ghost" type="button">Shuffle</button>
           </div>
           <div id="cupLineupList" class="cup-lineup-list"></div>
         </div>
 
         <div class="modal-actions">
-          <button id="btnLaunchCup" class="pill-cta-primary" type="button">LAUNCH PARTY CUP</button>
+          <button id="btnLaunchCup" class="pill-cta-primary" type="button">Launch Party Cup</button>
         </div>
       </div>
     </div>
 
     <!-- =================================================================
-         HOW TO PLAY QUICK GUIDE (#helpModal)
+         HOW TO PLAY GUIDE (#helpModal)
          ================================================================= -->
     <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
       <div class="glass-modal help-modal">
         <div class="modal-head">
           <div>
-            <h2 id="helpTitle" class="modal-title">HOW TO PLAY</h2>
-            <p class="modal-sub" id="helpGameSub">GAME GUIDE</p>
+            <h2 id="helpTitle" class="modal-title">Controls &amp; Rules</h2>
+            <p class="modal-sub" id="helpGameSub">Game Guide</p>
           </div>
           <button id="btnCloseHelp" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
         <div id="helpBody" class="help-body"></div>
         <div class="modal-actions">
-          <button id="btnHelpResume" class="pill-cta-primary" type="button">RESUME MATCH</button>
+          <button id="btnHelpResume" class="pill-cta-primary" type="button">Back to Game</button>
         </div>
       </div>
     </div>
 
     <!-- =================================================================
-         ANIMATED VICTORY, BRACKET & CUP PODIUM OVERLAY (#victoryBackdrop)
+         ANIMATED VICTORY & CUP PODIUM OVERLAY (#victoryBackdrop)
          ================================================================= -->
     <div id="victoryBackdrop" class="victory-backdrop hidden" role="dialog" aria-modal="true">
       <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
       <div class="victory-glass">
         <div class="victory-badge-row">
-          <span class="victory-rank-pill" id="victoryRankPill">MATCH COMPLETE</span>
+          <span class="victory-rank-pill" id="victoryRankPill">Match Complete</span>
         </div>
-        <div id="victoryOrb" class="victory-orb">⚡</div>
-        <div id="victoryHeading" class="victory-heading">ALEX WINS!</div>
-        <div id="victorySub" class="victory-sub">OVERDRIVE • 3 – 1</div>
+        <div id="victoryOrb" class="victory-orb"></div>
+        <div id="victoryHeading" class="victory-heading">ALEX WINS</div>
+        <div id="victorySub" class="victory-sub">Overdrive • 3 – 1</div>
 
-        <!-- Adaptive 2P / 3P / 4P Animated Score Strip -->
         <div id="victoryScoreStrip" class="victory-score-strip"></div>
 
-        <div id="victoryStats" class="victory-stats">PEAK RALLY • 8 EXCHANGES</div>
-        <div id="victoryH2H" class="victory-h2h">RIVALRY • ALEX 4 – 2 SAM</div>
+        <div id="victoryStats" class="victory-stats">Peak Rally • 8 Exchanges</div>
+        <div id="victoryH2H" class="victory-h2h">Rivalry • ALEX 4 – 2 SAM</div>
 
-        <!-- Party Cup / Mini-Bracket Standings Strip -->
         <div id="victoryCupStrip" class="victory-cup-strip hidden">
-          <div class="cup-strip-title" id="cupStripTitle">PARTY CUP STANDINGS</div>
+          <div class="cup-strip-title" id="cupStripTitle">Party Cup Standings</div>
           <div class="cup-strip-scores" id="cupStripScores"></div>
         </div>
 
         <div class="victory-pills">
-          <button id="btnRematch" class="pill-cta-primary" type="button">REMATCH</button>
-          <button id="btnNextRandom" class="pill-cta-secondary" type="button">NEXT GAME</button>
+          <button id="btnRematch" class="pill-cta-primary" type="button">Rematch</button>
+          <button id="btnNextRandom" class="pill-cta-secondary" type="button">Next Random</button>
         </div>
-        <button id="btnAllGames" class="btn-text-back" type="button">BACK TO ARCADE HUB</button>
+        <button id="btnAllGames" class="btn-text-back" type="button">Back to Arcade Hub</button>
       </div>
     </div>
   </div>
 
+  <script src="art.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>
+  <script src="motion-reel.js"></script>
   <script src="games-canvas.js"></script>
   <script src="games-board.js"></script>
   <script src="app.js"></script>

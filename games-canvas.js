@@ -57,6 +57,11 @@
       peakRally: 0,
       bestReflexMs: Infinity,
       bestReflexHolder: null,
+      roundNum: 1,
+      roundDuration: 30,
+      roundTimer: 30,
+      overdriveActive: false,
+      lastTickSec: -1,
       roundLock: false,
       matchOver: false,
       time: 0,
@@ -125,9 +130,9 @@
       return {
         level: baseLevel,
         stageName,
-        speedScale: 0.78 + baseLevel * 0.42,
-        paddleScale: 1.2 - baseLevel * 0.28,
-        aiReact: 2.5 + baseLevel * 5.6
+        speedScale: 0.86 + baseLevel * 0.52,
+        paddleScale: Math.max(0.74, 1.14 - baseLevel * 0.34),
+        aiReact: 3.4 + baseLevel * 7.2
       };
     }
 
@@ -231,6 +236,14 @@
         spawnPopup(0.5, 0.55, nextProg.stageName + '!', 3, 1.1);
       }
 
+      st.roundNum++;
+      st.overdriveActive = false;
+      st.roundTimer = st.roundDuration;
+      st.lastTickSec = Math.ceil(st.roundTimer);
+      if (st.scores[slotIndex] === st.targetScore - 1 && hooks.onDrama) {
+        hooks.onDrama(`Match Point • ${winner.name}`);
+      }
+
       if (hooks.onScoreUpdate) {
         hooks.onScoreUpdate({
           scores: st.scores.slice(0, getPlayerCount()),
@@ -243,7 +256,7 @@
         st.matchOver = true;
         global.WhyntAudio.victoryFanfare();
 
-        let statText = `PEAK RALLY • ${Math.max(1, st.peakRally)} EXCHANGES`;
+        let statText = `Peak Rally • ${Math.max(1, st.peakRally)} exchanges`;
         let recordCandidate = st.peakRally >= 4 ? {
           label: `${st.peakRally} RALLY`,
           raw: st.peakRally,
@@ -251,7 +264,7 @@
         } : null;
 
         if (st.gameId === 'quickdraw' && st.bestReflexMs < Infinity) {
-          statText = `FASTEST REFLEX • ${st.bestReflexMs} ms (${st.bestReflexHolder})`;
+          statText = `Fastest Reflex • ${st.bestReflexMs} ms (${st.bestReflexHolder})`;
           recordCandidate = {
             label: `${st.bestReflexMs} ms`,
             raw: st.bestReflexMs,
@@ -259,9 +272,9 @@
             lowerIsBetter: true
           };
         } else if (st.gameId === 'tug') {
-          statText = `TOTAL SURGES • ${st.rallyHits} TAPS`;
+          statText = `Total Surges • ${st.rallyHits} pulls`;
         } else if (st.gameId === 'bocce') {
-          statText = `PRECISION CURLING • ${nextProg.stageName}`;
+          statText = `Precision Curling • ${nextProg.stageName}`;
         }
 
         if (hooks.onMatchEnd) {
@@ -274,6 +287,25 @@
           });
         }
       }
+    }
+
+    const ROUND_DURATIONS = {
+      tug: 15,
+      bocce: 10,
+      orbit: 25,
+      pong: 30,
+      hockey: 30,
+      portal: 30,
+      prism: 35,
+      laser: 35,
+      quickdraw: 0
+    };
+
+    function syncTimerHud(customText = null, urgent = false, overdrive = false) {
+      if (!hooks.onTimerUpdate) return;
+      const secs = Math.max(0, Math.ceil(st.roundTimer));
+      const text = customText || `00:${String(secs).padStart(2, '0')}`;
+      hooks.onTimerUpdate({ text, urgent, overdrive, round: `R${st.roundNum}` });
     }
 
     /* =================================================================
@@ -292,6 +324,7 @@
       st.peakRally = 0;
       st.bestReflexMs = Infinity;
       st.bestReflexHolder = null;
+      st.roundNum = 1;
       st.roundLock = false;
       st.matchOver = false;
       st.particles = [];
@@ -307,6 +340,12 @@
 
     function resetCurrentRound(dirY = Math.random() < 0.5 ? -1 : 1) {
       st.roundLock = false;
+      st.overdriveActive = false;
+      st.roundDuration = ROUND_DURATIONS[st.gameId] ?? 30;
+      st.roundTimer = st.roundDuration;
+      st.lastTickSec = Math.ceil(st.roundTimer);
+      syncTimerHud(st.gameId === 'quickdraw' ? 'HOLD' : null, false, false);
+
       const g = st.gameId;
       if (g === 'pong') resetPong(dirY);
       else if (g === 'hockey') resetHockey(dirY);
@@ -616,7 +655,8 @@
       const dy = anc.y - tg.core.y;
       const dist = Math.hypot(dx, dy) || 1;
       const isGolden = tg.goldenActive > 0;
-      const power = isGolden ? 0.16 : 0.062;
+      const clutch = tg.clutchMult || 1.0;
+      const power = (isGolden ? 0.16 : 0.062) * clutch;
       tg.core.vx += (dx / dist) * power;
       tg.core.vy += (dy / dist) * power;
       tg.pulses[slot] = 1.0;
@@ -920,18 +960,125 @@
       if (st.hitstop > 0) { st.hitstop = Math.max(0, st.hitstop - dt); return; }
       if (!st.active || st.paused || st.matchOver) return;
 
+      stepRoundTimer(dt);
       applyKeyboardContinuous(dt);
 
       const g = st.gameId;
-      if (g === 'pong') stepPong(dt);
-      else if (g === 'hockey') stepHockey(dt);
-      else if (g === 'prism') stepPrism(dt);
-      else if (g === 'laser') stepLaser(dt);
+      const effDt = st.overdriveActive ? dt * 1.32 : dt;
+      if (g === 'pong') stepPong(effDt);
+      else if (g === 'hockey') stepHockey(effDt);
+      else if (g === 'prism') stepPrism(effDt);
+      else if (g === 'laser') stepLaser(effDt);
       else if (g === 'bocce') stepBocce(dt);
-      else if (g === 'portal') stepPortal(dt);
+      else if (g === 'portal') stepPortal(effDt);
       else if (g === 'orbit') stepOrbit(dt);
       else if (g === 'quickdraw') stepQuickDraw(dt);
       else if (g === 'tug') stepTug(dt);
+    }
+
+    function stepRoundTimer(dt) {
+      if (st.roundLock || st.matchOver) return;
+      const g = st.gameId;
+
+      if (g === 'quickdraw' && st.quickdraw) {
+        const qd = st.quickdraw;
+        if (qd.phase === 'wait') syncTimerHud('HOLD', false, false);
+        else if (qd.phase === 'go') {
+          const ms = Math.round(performance.now() - qd.goTimestamp);
+          syncTimerHud(`${ms} ms`, true, false);
+        }
+        return;
+      }
+
+      if (g === 'bocce' && st.bocce) {
+        st.roundTimer = st.bocce.lockTimer;
+        const sec = Math.ceil(st.roundTimer);
+        if (sec !== st.lastTickSec && sec > 0) {
+          st.lastTickSec = sec;
+          if (sec <= 3) global.WhyntAudio.timerTick(true);
+        }
+        syncTimerHud(null, st.roundTimer <= 3, false);
+        return;
+      }
+
+      if (st.overdriveActive) {
+        syncTimerHud('OVERDRIVE', false, true);
+        return;
+      }
+
+      if (st.roundDuration <= 0) return;
+      st.roundTimer = Math.max(0, st.roundTimer - dt);
+      const sec = Math.ceil(st.roundTimer);
+      if (sec !== st.lastTickSec && sec > 0) {
+        st.lastTickSec = sec;
+        if (sec <= 5) {
+          global.WhyntAudio.timerTick(true);
+          if (sec === 5 && hooks.onDrama) hooks.onDrama('Final 5 Seconds');
+        }
+      }
+      syncTimerHud(null, st.roundTimer <= 5 && st.roundTimer > 0, false);
+
+      if (st.roundTimer <= 0) {
+        handleRoundTimeout();
+      }
+    }
+
+    function handleRoundTimeout() {
+      const g = st.gameId;
+      if (g === 'tug' && st.tug) {
+        // Core Tug 15s lock-in: closest player anchor wins the round!
+        const tg = st.tug;
+        const aspect = view.w / view.h;
+        let bestSlot = 0, bestD = Infinity;
+        for (let i = 0; i < tg.count; i++) {
+          const anc = tg.anchors[i];
+          const d = Math.hypot((tg.core.x - anc.x) * aspect, tg.core.y - anc.y);
+          if (d < bestD) { bestD = d; bestSlot = i; }
+        }
+        triggerTactile(11, 0.045, 28);
+        emitGlassImpact(tg.core.x, tg.core.y, bestSlot, 24, true);
+        awardPoint(bestSlot, `TIME UP • ${st.roster[bestSlot].name} CLOSEST!`);
+        if (!st.matchOver) resetCurrentRound();
+      } else if (g === 'orbit' && st.orbit) {
+        // Orbit Chase 25s lock-in: most surviving pearls wins!
+        let bestSlot = 0, bestCount = -1;
+        st.orbit.sats.forEach((sat) => {
+          const cnt = sat.alive ? sat.pearls.filter(Boolean).length : 0;
+          if (cnt > bestCount) { bestCount = cnt; bestSlot = sat.slot; }
+        });
+        awardPoint(bestSlot, `TIME UP • ${st.roster[bestSlot].name} LEADS!`);
+        if (!st.matchOver) resetCurrentRound();
+      } else if (g === 'prism' && st.prism) {
+        const c1 = st.prism.p1Cores.filter(Boolean).length;
+        const c2 = st.prism.p2Cores.filter(Boolean).length;
+        if (c1 !== c2) {
+          awardPoint(c1 > c2 ? 0 : 1, 'TIME UP • MORE CORES!');
+          if (!st.matchOver) resetCurrentRound();
+        } else {
+          activateOverdrive();
+        }
+      } else if (g === 'laser' && st.laser) {
+        const h1 = st.laser.p1Nodes.reduce((a, b) => a + b, 0);
+        const h2 = st.laser.p2Nodes.reduce((a, b) => a + b, 0);
+        if (Math.abs(h1 - h2) > 0.05) {
+          awardPoint(h1 > h2 ? 0 : 1, 'TIME UP • MORE SHIELD!');
+          if (!st.matchOver) resetCurrentRound();
+        } else {
+          activateOverdrive();
+        }
+      } else {
+        // Pong / Hockey / Portal: Sudden Death Overdrive!
+        activateOverdrive();
+      }
+    }
+
+    function activateOverdrive() {
+      st.overdriveActive = true;
+      global.WhyntAudio.suddenDeath();
+      triggerTactile(9, 0.03, 24);
+      if (hooks.onDrama) hooks.onDrama('Sudden Death Overdrive • 1.35× Speed');
+      spawnPopup(0.5, 0.46, 'SUDDEN DEATH OVERDRIVE!', 0, 1.25);
+      syncTimerHud('OVERDRIVE', false, true);
     }
 
     function applyKeyboardContinuous(dt) {
@@ -1586,32 +1733,47 @@
           awardPoint(0); if (!st.matchOver) resetPortal(1); return;
         }
       }
+      // Drifting warp portals keep trajectories constantly evolving
+      pt.portals.forEach((p, idx) => {
+        p.y = (idx === 0 ? 0.43 : 0.57) + Math.sin(st.time * (1.2 + prog.level * 0.6) + idx * Math.PI) * 0.08;
+      });
     }
 
-    /* --- 7. ORBIT CHASE (2P, 3P, 4P Simultaneous!) --- */
+    /* --- 7. ORBIT CHASE (2P–4P Simultaneous + Gravity Reversal!) --- */
     function stepOrbit(dt) {
       const ob = st.orbit;
       const prog = getProgression();
       if (ob.hitCooldown > 0) ob.hitCooldown = Math.max(0, ob.hitCooldown - dt);
+      if (ob.dir === undefined) { ob.dir = 1; ob.flipTimer = 6.0; }
+
+      ob.flipTimer -= dt;
+      if (ob.flipTimer <= 0) {
+        ob.dir = -ob.dir;
+        ob.flipTimer = Math.max(4.0, 6.5 - prog.level * 1.5);
+        global.WhyntAudio.portalWarp();
+        emitGlassImpact(0.5, 0.53, 3, 18, false);
+        if (hooks.onDrama) hooks.onDrama('Gravity Flip • Orbit Reversed!');
+        spawnPopup(0.5, 0.53, 'GRAVITY FLIP!', 3, 1.15);
+      }
 
       if (st.aiEnabled && ob.sats[1] && ob.sats[1].alive) {
         ob.aiTimer -= dt;
         if (ob.aiTimer <= 0) {
           ob.sats[1].outer = !ob.sats[1].outer;
-          ob.sats[1].hold = Math.random() < 0.55;
+          ob.sats[1].hold = Math.random() < 0.65;
           global.WhyntAudio.orbitShift(ob.sats[1].outer);
-          ob.aiTimer = Math.max(0.32, 0.78 - prog.level * 0.35);
+          ob.aiTimer = Math.max(0.24, 0.7 - prog.level * 0.35);
         }
       }
 
-      const baseAngVel = 1.9 * prog.speedScale;
+      const baseAngVel = 2.05 * prog.speedScale * ob.dir;
       const rBase = Math.min(view.w, view.h) * 0.25;
       const centerY = view.h * 0.53;
 
       ob.sats.forEach((sat) => {
         if (!sat.alive) return;
         updateSpring(sat.spring, dt);
-        const mult = (sat.outer ? 0.84 : 1.15) * (sat.hold ? 1.32 : 1.0);
+        const mult = (sat.outer ? 0.84 : 1.16) * (sat.hold ? 1.36 : 1.0);
         sat.angle += baseAngVel * mult * dt;
         const rMult = sat.outer ? 1.32 : 0.76;
         const sx = 0.5 + (Math.cos(sat.angle) * rBase * rMult) / view.w;
@@ -1632,12 +1794,12 @@
             const tR = target.outer ? 1.32 : 0.76;
             for (let i = 0; i < 3; i++) {
               if (!target.pearls[i]) continue;
-              const tAng = target.angle - (i + 1) * 0.28;
+              const tAng = target.angle - ob.dir * (i + 1) * 0.28;
               const tx = view.w * 0.5 + Math.cos(tAng) * rBase * tR;
               const ty = centerY + Math.sin(tAng) * rBase * tR;
               if (Math.hypot(ax - tx, ay - ty) < 25) {
                 target.pearls[i] = false;
-                ob.hitCooldown = 0.55;
+                ob.hitCooldown = 0.5;
                 registerRallyHit();
                 global.WhyntAudio.crystalShatter();
                 triggerTactile(9, 0.04, 24);
@@ -1663,25 +1825,27 @@
       }
     }
 
-    /* --- 8. QUICK DRAW (2P, 3P, 4P Reflex Standoff) --- */
+    /* --- 8. QUICK DRAW (2P–4P Reflex Standoff + Double Fakeouts!) --- */
     function stepQuickDraw(dt) {
       const qd = st.quickdraw;
-      if (qd.fakeoutFlash > 0) qd.fakeoutFlash = Math.max(0, qd.fakeoutFlash - dt * 2.5);
+      if (qd.fakeoutFlash > 0) qd.fakeoutFlash = Math.max(0, qd.fakeoutFlash - dt * 2.6);
+      if (qd.fakeoutCount === undefined) qd.fakeoutCount = 0;
 
       if (qd.phase === 'wait') {
         qd.waitTimer -= dt;
-        // Occasional tense fakeout pulse
-        if (!qd.fakeoutDone && qd.waitTimer < 0.85 && qd.waitTimer > 0.5 && Math.random() < 0.03) {
-          qd.fakeoutDone = true;
+        // Up to 2 deceptive red fakeout pulses before STRIKE!
+        if (qd.fakeoutCount < 2 && qd.fakeoutFlash <= 0 && qd.waitTimer > 0.45 && qd.waitTimer < 1.9 && Math.random() < 0.025) {
+          qd.fakeoutCount++;
           qd.fakeoutFlash = 1.0;
-          global.WhyntAudio.glassClink(0.6);
+          global.WhyntAudio.glassClink(0.62);
         }
         if (qd.waitTimer <= 0) {
           qd.phase = 'go';
           qd.goTimestamp = performance.now();
           qd.aiElapsed = 0;
+          qd.aiDelay = Math.max(0.155, 0.36 - getProgression().level * 0.17 + Math.random() * 0.09);
           global.WhyntAudio.countdownTick(true);
-          emitGlassImpact(0.5, 0.52, 3, 18, false);
+          emitGlassImpact(0.5, 0.52, 3, 20, false);
         }
       } else if (qd.phase === 'go') {
         if (st.aiEnabled && !qd.lockedOut[1]) {
@@ -1698,10 +1862,12 @@
       }
     }
 
-    /* --- 9. TUG OF TAP / KING OF THE CORE (2P–4P Simultaneous) --- */
+    /* --- 9. TUG OF TAP / KING OF THE CORE (15s + Clutch Surge!) --- */
     function stepTug(dt) {
       const tg = st.tug;
       const prog = getProgression();
+      const clutchMult = st.roundTimer <= 5 ? 1.55 : 1.0;
+      tg.clutchMult = clutchMult;
       updateSpring(tg.core.spring, dt);
       for (let i = 0; i < 4; i++) if (tg.pulses[i] > 0) tg.pulses[i] = Math.max(0, tg.pulses[i] - dt * 3.8);
 
@@ -1904,7 +2070,7 @@
         const pos = positions[i];
         if (!p || !pos) continue;
         ctx.fillStyle = SLOT_COLORS[i];
-        ctx.fillText(`${p.avatar} ${p.name} • ${p.isAi ? 'SMART AI' : keys[i]}`, pos.x * w, pos.y * h);
+        ctx.fillText(`${p.name} • ${p.isAi ? 'WHYNT AI' : keys[i]}`, pos.x * w, pos.y * h);
       }
       ctx.restore();
     }
@@ -2093,11 +2259,11 @@
           const p = st.roster[i];
           const locked = qd.lockedOut[i];
           ctx.fillStyle = locked ? 'rgba(251, 113, 133, 0.75)' : SLOT_COLORS[i];
-          ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText(`${p.avatar} ${p.name}`, zPos[i].x * w, zPos[i].y * h);
-          ctx.font = '700 10px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillStyle = locked ? 'rgba(251,113,133,0.9)' : 'rgba(244,247,255,0.5)';
-          ctx.fillText(locked ? 'LOCKED OUT (EARLY)' : (p.isAi ? 'SMART AI' : qKeys[i]), zPos[i].x * w, zPos[i].y * h + 20);
+          ctx.font = '800 15px "Space Grotesk", -apple-system, sans-serif';
+          ctx.fillText(p.name, zPos[i].x * w, zPos[i].y * h);
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillStyle = locked ? 'rgba(251,113,133,0.9)' : 'rgba(244,247,255,0.52)';
+          ctx.fillText(locked ? 'LOCKED OUT (EARLY)' : (p.isAi ? 'WHYNT AI' : qKeys[i]), zPos[i].x * w, zPos[i].y * h + 20);
         }
 
         // Center signal crystal
@@ -2112,7 +2278,7 @@
         ctx.stroke();
 
         ctx.fillStyle = isGo ? '#34D399' : (qd.fakeoutFlash > 0 ? '#FB7185' : '#F4F7FF');
-        ctx.font = '900 22px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.font = '800 22px "Space Grotesk", -apple-system, sans-serif';
         ctx.fillText(isGo ? 'STRIKE!' : (qd.fakeoutFlash > 0 ? 'HOLD...' : (qd.phase === 'resolved' ? (qd.winMs ? `${qd.winMs} ms` : 'DONE') : 'WAIT')), cx, cy);
         ctx.restore();
       } else if (g === 'tug' && st.tug) {
@@ -2135,24 +2301,34 @@
 
           ctx.fillStyle = '#FFFFFF';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.font = '900 11px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.font = '800 12px "Space Grotesk", -apple-system, sans-serif';
           const p = st.roster[idx];
-          ctx.fillText(p ? `${p.avatar} ${p.name}` : `P${idx + 1}`, ax, ay);
+          ctx.fillText(p ? p.name : `P${idx + 1}`, ax, ay);
           ctx.restore();
         });
+
+        // Live radial 15s countdown arc around the molten core
+        const frac = Math.max(0, st.roundTimer / (st.roundDuration || 15));
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cPx, cPy, 31, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * frac);
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = st.roundTimer <= 5 ? '#FB7185' : 'rgba(255, 255, 255, 0.35)';
+        ctx.stroke();
+        ctx.restore();
 
         // Golden surge ring around core
         if (tg.goldenActive > 0) {
           ctx.save();
           ctx.beginPath();
-          ctx.arc(cPx, cPy, 34 + Math.sin(st.time * 18) * 5, 0, Math.PI * 2);
+          ctx.arc(cPx, cPy, 38 + Math.sin(st.time * 18) * 5, 0, Math.PI * 2);
           ctx.lineWidth = 3.5;
           ctx.strokeStyle = '#FBBF24';
           ctx.stroke();
           ctx.fillStyle = '#FBBF24';
           ctx.textAlign = 'center';
-          ctx.font = '900 11px -apple-system, BlinkMacSystemFont, sans-serif';
-          ctx.fillText('3× GOLDEN SURGE!', cPx, cPy - 44);
+          ctx.font = '800 11px "JetBrains Mono", monospace';
+          ctx.fillText('3× GOLDEN SURGE!', cPx, cPy - 48);
           ctx.restore();
         }
         drawGlassOrb(cPx, cPy, 20, 3, tg.core.spring, null, true);
