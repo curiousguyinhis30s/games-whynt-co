@@ -2,7 +2,11 @@
  * WHYNT ATELIER — 2 FLAGSHIP REAL-TIME CANVAS ARENAS (1P–4P + ONLINE)
  * 1. GLASS PONG (Snappy Start, Smooth Speed Cap, Wide/Shrink/Shield Upgrades)
  * 2. CORE TUG (Rhythm Resonance Ring, 2.6× Perfect Surges, Stamina & Power Chips)
- * Human-tuned 3-tier AI (Chill / Balanced / Sharp) + Full-Screen 1P Controls.
+ *
+ * BOTTOM-FIRST CAMERA PERSPECTIVE:
+ * - Slot 0 (Solo Player / P1 / Online Host) ALWAYS plays at the BOTTOM of their screen.
+ * - Online Guests (Slots 1, 2, 3) automatically get a camera-relative viewport transform
+ *   so EVERY player plays upward from the BOTTOM of their own screen with upright text!
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -15,6 +19,12 @@
     '68, 168, 125',
     '222, 162, 58'
   ];
+
+  // Symmetric playable court bounds (leaving top clearance for floating HUD)
+  const COURT_CX = 0.50;
+  const COURT_CY = 0.54;
+  const COURT_HX = 0.44;
+  const COURT_HY = 0.42;
 
   const UPGRADE_META = {
     wide:   { label: 'WIDE',  color: '#44A87D', rgb: '68, 168, 125' },
@@ -87,7 +97,7 @@
       shakeTime: 0,
       shakeMag: 0,
       causticEnergy: 0,
-      causticPulsePos: { x: 0.5, y: 0.5, strength: 0, slot: 0 },
+      causticPulsePos: { x: 0.5, y: 0.54, strength: 0, slot: 0 },
       hintAlpha: 1.0,
       particles: [],
       shards: [],
@@ -104,6 +114,46 @@
       return Math.max(2, st.roster.length || 2);
     }
 
+    /* =================================================================
+     * PER-SCREEN VIEWPORT PERSPECTIVE (EVERY PLAYER ON BOTTOM!)
+     * ================================================================= */
+    function getViewMode() {
+      if (st.netMode !== 'guest') return 'normal';
+      if (st.gameId === 'pong') {
+        if (st.localSlot === 1) return 'flip180';
+        if (st.localSlot === 2) return 'rot90ccw';
+        if (st.localSlot === 3) return 'rot90cw';
+        return 'normal';
+      }
+      // Core Tug: slots 1 & 2 sit in the top half -> flip 180 so they play at BOTTOM!
+      if (st.localSlot === 1 || st.localSlot === 2) return 'flip180';
+      return 'normal';
+    }
+
+    function worldToScreen(wx, wy) {
+      const mode = getViewMode();
+      if (mode === 'normal') return { x: wx, y: wy };
+      const u = (wx - COURT_CX) / COURT_HX;
+      const v = (wy - COURT_CY) / COURT_HY;
+      let su = u, sv = v;
+      if (mode === 'flip180') { su = -u; sv = -v; }
+      else if (mode === 'rot90ccw') { su = v; sv = -u; }
+      else if (mode === 'rot90cw') { su = -v; sv = u; }
+      return { x: COURT_CX + su * COURT_HX, y: COURT_CY + sv * COURT_HY };
+    }
+
+    function screenToWorld(sx, sy) {
+      const mode = getViewMode();
+      if (mode === 'normal') return { x: sx, y: sy };
+      const su = (sx - COURT_CX) / COURT_HX;
+      const sv = (sy - COURT_CY) / COURT_HY;
+      let u = su, v = sv;
+      if (mode === 'flip180') { u = -su; v = -sv; }
+      else if (mode === 'rot90ccw') { u = -sv; v = su; }
+      else if (mode === 'rot90cw') { u = sv; v = -su; }
+      return { x: COURT_CX + u * COURT_HX, y: COURT_CY + v * COURT_HY };
+    }
+
     function getProgression() {
       const totalPts = st.scores.reduce((a, b) => a + b, 0);
       const diff = normalizeDiff(st.diffMode);
@@ -117,7 +167,7 @@
           speedScale: 0.90 + level * 0.14,
           paddleScale: 1.12,
           aiMaxSpeed: 0.36,
-          aiWakeY: 0.44,
+          aiWakeTopY: 0.62, // Ball moving UP toward AI at TOP; wakes after crossing midfield
           aiAimError: 0.095,
           tugSweetChance: 0.16,
           tugSweetDelay: 0.90,
@@ -136,7 +186,7 @@
           speedScale: 0.98 + level * 0.14,
           paddleScale: 1.02,
           aiMaxSpeed: 0.58,
-          aiWakeY: 0.32,
+          aiWakeTopY: 0.72,
           aiAimError: 0.048,
           tugSweetChance: 0.42,
           tugSweetDelay: 0.84,
@@ -146,7 +196,6 @@
         };
       }
 
-      // Sharp
       const level = Math.min(0.92, 0.68 + totalPts * 0.04);
       return {
         diff,
@@ -155,7 +204,7 @@
         speedScale: 1.04 + level * 0.14,
         paddleScale: 0.94,
         aiMaxSpeed: 0.84,
-        aiWakeY: 0.20,
+        aiWakeTopY: 0.82,
         aiAimError: 0.02,
         tugSweetChance: 0.72,
         tugSweetDelay: 0.80,
@@ -181,15 +230,17 @@
     }
 
     function spawnPopup(nx, ny, text, slot = 0, scale = 1.0) {
+      const sp = worldToScreen(nx, ny);
       st.popups.push({
-        x: nx * view.w, y: ny * view.h, text, slot, scale, life: 1.0, vy: -52
+        x: sp.x * view.w, y: sp.y * view.h, text, slot, scale, life: 1.0, vy: -52
       });
     }
 
     function emitGlassImpact(nx, ny, slot = 0, count = 12, shardMode = false) {
-      const px = nx * view.w, py = ny * view.h;
+      const sp = worldToScreen(nx, ny);
+      const px = sp.x * view.w, py = sp.y * view.h;
       const safeSlot = slot % 4;
-      st.causticPulsePos = { x: nx, y: ny, strength: 1.0, slot: safeSlot };
+      st.causticPulsePos = { x: sp.x, y: sp.y, strength: 1.0, slot: safeSlot };
       for (let i = 0; i < count; i++) {
         const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
         const spd = 80 + Math.random() * 210;
@@ -223,7 +274,7 @@
       st.rallyHits++;
       if (st.rallyHits > st.peakRally) st.peakRally = st.rallyHits;
       if (st.rallyHits > 0 && st.rallyHits % 6 === 0) {
-        spawnPopup(0.5, 0.48, `RALLY ×${st.rallyHits}`, 3, 1.1);
+        spawnPopup(0.5, 0.50, `RALLY ×${st.rallyHits}`, 3, 1.1);
       }
     }
 
@@ -252,7 +303,7 @@
 
       st.scores[slotIndex] = (st.scores[slotIndex] || 0) + 1;
       const winner = st.roster[slotIndex] || { name: `P${slotIndex + 1}` };
-      spawnPopup(0.5, 0.46, labelOverride || `${winner.name} +1`, slotIndex, 1.24);
+      spawnPopup(0.5, 0.50, labelOverride || `${winner.name} +1`, slotIndex, 1.24);
 
       const nextProg = getProgression();
       st.roundNum++;
@@ -296,7 +347,7 @@
     }
 
     /* =================================================================
-     * GAME INITIALIZERS (GLASS PONG & CORE TUG)
+     * GAME INITIALIZERS (SLOT 0 AT BOTTOM, SLOT 1 AT TOP — SYMMETRIC!)
      * ================================================================= */
     function initMatch({ gameId, roster, aiEnabled, diffMode, targetScore = 3, netMode = 'local', localSlot = 0 }) {
       st.active = true;
@@ -345,14 +396,15 @@
       st.pong = {
         quad: count >= 3,
         count,
+        // Slot 0 = BOTTOM (depth 0.88), Slot 1 = TOP (depth 0.20), Slot 2 = LEFT (0.09), Slot 3 = RIGHT (0.91)
         p: [
-          { pos: 0.5, depth: 0.13, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
           { pos: 0.5, depth: 0.88, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
-          { pos: 0.5, depth: 0.1,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3, scale: 1, wideT: 0, shrinkT: 0, shield: false },
-          { pos: 0.5, depth: 0.9,  vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4, scale: 1, wideT: 0, shrinkT: 0, shield: false }
+          { pos: 0.5, depth: 0.20, vel: 0, dvel: 0, spring: createSpring(), alive: true, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.54, depth: 0.09, vel: 0, dvel: 0, spring: createSpring(), alive: count >= 3, scale: 1, wideT: 0, shrinkT: 0, shield: false },
+          { pos: 0.54, depth: 0.91, vel: 0, dvel: 0, spring: createSpring(), alive: count >= 4, scale: 1, wideT: 0, shrinkT: 0, shield: false }
         ],
         ball: {
-          x: 0.5, y: 0.5,
+          x: 0.5, y: COURT_CY,
           vx: Math.cos(angle) * spd * (count >= 3 ? 0.85 : 0.66),
           vy: Math.sin(angle) * spd,
           spin: 0, charged: false, lastTouch: -1,
@@ -360,7 +412,7 @@
         },
         aiAimOffset: (Math.random() - 0.5) * 2 * prog.aiAimError,
         pickups: [
-          { x: sideX, y: 0.5, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 13.0 }
+          { x: sideX, y: COURT_CY, kind: Math.random() < 0.5 ? 'wide' : 'shrink', life: 13.0 }
         ],
         pickupTimer: 3.8,
         servePause: 0.42
@@ -371,15 +423,16 @@
       unlockRoundHud();
       const prog = getProgression();
       const count = getPlayerCount();
+      // Slot 0 ALWAYS sits at BOTTOM; Slot 1 sits at TOP (symmetric around COURT_CY = 0.54!)
       const anchors = count === 2
-        ? [{ x: 0.5, y: 0.24 }, { x: 0.5, y: 0.84 }]
+        ? [{ x: 0.5, y: 0.84 }, { x: 0.5, y: 0.24 }]
         : count === 3
-          ? [{ x: 0.5, y: 0.24 }, { x: 0.17, y: 0.82 }, { x: 0.83, y: 0.82 }]
-          : [{ x: 0.19, y: 0.25 }, { x: 0.81, y: 0.25 }, { x: 0.19, y: 0.84 }, { x: 0.81, y: 0.84 }];
+          ? [{ x: 0.5, y: 0.84 }, { x: 0.18, y: 0.26 }, { x: 0.82, y: 0.26 }]
+          : [{ x: 0.20, y: 0.84 }, { x: 0.80, y: 0.24 }, { x: 0.20, y: 0.24 }, { x: 0.80, y: 0.84 }];
       st.tug = {
         count,
         anchors,
-        core: { x: 0.5, y: 0.54, vx: 0, vy: 0, spring: createSpring() },
+        core: { x: 0.5, y: COURT_CY, vx: 0, vy: 0, spring: createSpring() },
         ringPhase: 0,
         ringSpeed: 0.58,
         stamina: [1, 1, 1, 1],
@@ -395,24 +448,24 @@
     }
 
     /* =================================================================
-     * INPUTS & FULL-SCREEN 1P ERGONOMICS (LOCAL 1P–4P + ONLINE WEBRTC)
+     * INPUTS & BOTTOM-FIRST PERSPECTIVE MAPPING (LOCAL 1P–4P + ONLINE)
      * ================================================================= */
     function zoneForPoint(nx, ny, count) {
-      if (count <= 2) return ny < 0.52 ? 0 : 1;
+      if (count <= 2) return ny >= COURT_CY ? 0 : 1; // Bottom = P1 (Slot 0), Top = P2 (Slot 1)
       if (count === 3) {
-        if (ny < 0.45) return 0;
+        if (ny >= COURT_CY) return 0;
         return nx < 0.5 ? 1 : 2;
       }
-      if (ny < 0.52) return nx < 0.5 ? 0 : 1;
-      return nx < 0.5 ? 2 : 3;
+      if (ny >= COURT_CY) return nx < 0.5 ? 0 : 3;
+      return nx < 0.5 ? 2 : 1;
     }
 
     function pongZoneForPoint(nx, ny, count) {
-      if (count <= 2) return ny < 0.52 ? 0 : 1;
-      const dTop = ny, dBot = 1 - ny, dLeft = nx, dRight = count >= 4 ? (1 - nx) : 99;
-      const minD = Math.min(dTop, dBot, dLeft, dRight);
-      if (minD === dTop) return 0;
-      if (minD === dBot) return 1;
+      if (count <= 2) return ny >= COURT_CY ? 0 : 1;
+      const dBot = 1 - ny, dTop = ny, dLeft = nx, dRight = count >= 4 ? (1 - nx) : 99;
+      const minD = Math.min(dBot, dTop, dLeft, dRight);
+      if (minD === dBot) return 0;
+      if (minD === dTop) return 1;
       if (minD === dLeft) return 2;
       return 3;
     }
@@ -421,22 +474,29 @@
       if (st.netMode === 'guest' && hooks.onNetInput) hooks.onNetInput(payload);
     }
 
-    function movePong(slot, nx, ny) {
+    function movePong(slot, wx, wy) {
       const pg = st.pong;
       if (!pg || !pg.p[slot]) return;
       const p = pg.p[slot];
-      if (slot <= 1) {
-        const cx = Math.max(0.14, Math.min(0.86, nx));
-        // In 1P full-screen drag, allow gentle depth nudge without teleporting off the top rail
-        const cy = slot === 0
-          ? (st.aiEnabled && ny > 0.3 ? 0.13 : Math.max(0.11, Math.min(0.18, ny)))
-          : Math.max(0.83, Math.min(0.91, ny));
+      if (slot === 0) {
+        // BOTTOM paddle
+        const cx = Math.max(0.14, Math.min(0.86, wx));
+        const cy = (st.aiEnabled && wy < 0.72) ? 0.88 : Math.max(0.83, Math.min(0.91, wy));
+        p.vel = (cx - p.pos) * 26;
+        p.dvel = (cy - p.depth) * 26;
+        p.pos = cx;
+        p.depth = cy;
+      } else if (slot === 1) {
+        // TOP paddle
+        const cx = Math.max(0.14, Math.min(0.86, wx));
+        const cy = Math.max(0.17, Math.min(0.24, wy));
         p.vel = (cx - p.pos) * 26;
         p.dvel = (cy - p.depth) * 26;
         p.pos = cx;
         p.depth = cy;
       } else {
-        const cy = Math.max(0.18, Math.min(0.84, ny));
+        // LEFT / RIGHT paddles (3P / 4P)
+        const cy = Math.max(0.22, Math.min(0.86, wy));
         p.vel = (cy - p.pos) * 26;
         p.pos = cy;
       }
@@ -450,7 +510,6 @@
       const dy = anc.y - tg.core.y;
       const dist = Math.hypot(dx, dy) || 1;
 
-      // Generous sweet spot [0.74..1.05] so rhythm surges feel super rewarding!
       const isSweet = tg.ringPhase >= 0.74;
       const clutchMult = st.roundTimer <= 5 ? 1.4 : 1.0;
       const boostMult = tg.boostT[slot] > 0 ? 1.65 : 1.0;
@@ -468,7 +527,7 @@
         global.WhyntAudio.powerUpGood();
         triggerTactile(6, 0.02, 16);
         emitGlassImpact(tg.core.x, tg.core.y, slot, 14, false);
-        spawnPopup(anc.x, anc.y + (anc.y < 0.5 ? 0.08 : -0.08),
+        spawnPopup(anc.x, anc.y + (anc.y > COURT_CY ? -0.09 : 0.09),
           tg.combos[slot] >= 2 ? `PERFECT ×${tg.combos[slot]}` : 'PERFECT SURGE', slot, 1.05);
 
         if (tg.powerChip) {
@@ -477,15 +536,15 @@
           const name = st.roster[slot]?.name || `P${slot + 1}`;
           if (kind === 'boost') {
             tg.boostT[slot] = 4.5;
-            spawnPopup(0.5, 0.42, `${name}: 2× OVERCLOCK`, slot, 1.1);
+            spawnPopup(0.5, 0.46, `${name}: 2× OVERCLOCK`, slot, 1.1);
           } else if (kind === 'anchor') {
             for (let k = 0; k < tg.count; k++) if (k !== slot) tg.lockedT[k] = 3.2;
             global.WhyntAudio.powerUpDebuff();
-            spawnPopup(0.5, 0.42, `${name}: RIVALS LOCKED`, slot, 1.1);
+            spawnPopup(0.5, 0.46, `${name}: RIVALS LOCKED`, slot, 1.1);
           } else if (kind === 'shock') {
             pullPower += 0.26 * powerScale;
             global.WhyntAudio.powerSmash();
-            spawnPopup(0.5, 0.42, `${name}: PLASMA YANK`, 3, 1.15);
+            spawnPopup(0.5, 0.46, `${name}: PLASMA YANK`, 3, 1.15);
           }
         }
       } else {
@@ -503,13 +562,13 @@
       st.rallyHits++;
     }
 
-    function applySlotActionDown(slot, nx, ny) {
-      if (st.gameId === 'pong') movePong(slot, nx, ny);
+    function applySlotActionDown(slot, wx, wy) {
+      if (st.gameId === 'pong') movePong(slot, wx, wy);
       else if (st.gameId === 'tug') handleTugTap(slot);
     }
 
-    function applySlotActionMove(slot, nx, ny) {
-      if (st.gameId === 'pong') movePong(slot, nx, ny);
+    function applySlotActionMove(slot, wx, wy) {
+      if (st.gameId === 'pong') movePong(slot, wx, wy);
     }
 
     function onPointerDown(e) {
@@ -518,27 +577,29 @@
       global.WhyntAudio.wake();
       st.hintAlpha = Math.min(st.hintAlpha, 0.25);
 
-      const nx = e.clientX / view.w, ny = e.clientY / view.h;
+      const sx = e.clientX / view.w, sy = e.clientY / view.h;
+      const wp = screenToWorld(sx, sy);
       const count = getPlayerCount();
       let slot;
       if (st.netMode === 'guest') slot = st.localSlot;
       else if (st.netMode === 'host') slot = 0;
-      else if (st.aiEnabled) slot = 0; // FULL-SCREEN 1P INPUT — zero dead zones!
-      else slot = st.gameId === 'pong' ? pongZoneForPoint(nx, ny, count) : zoneForPoint(nx, ny, count);
+      else if (st.aiEnabled) slot = 0; // Full-screen 1P input!
+      else slot = st.gameId === 'pong' ? pongZoneForPoint(wp.x, wp.y, count) : zoneForPoint(wp.x, wp.y, count);
 
-      st.pointers.set(e.pointerId, { slot, nx, ny });
+      st.pointers.set(e.pointerId, { slot, nx: wp.x, ny: wp.y });
 
-      if (st.netMode === 'guest') { emitGuestInput({ a: 'down', nx, ny }); return; }
-      applySlotActionDown(slot, nx, ny);
+      if (st.netMode === 'guest') { emitGuestInput({ a: 'down', nx: wp.x, ny: wp.y }); return; }
+      applySlotActionDown(slot, wp.x, wp.y);
     }
 
     function onPointerMove(e) {
       const ptr = st.pointers.get(e.pointerId);
       if (!ptr || !st.active || st.paused || st.matchOver) return;
-      const nx = e.clientX / view.w, ny = e.clientY / view.h;
-      ptr.nx = nx; ptr.ny = ny;
-      if (st.netMode === 'guest') { emitGuestInput({ a: 'move', nx, ny }); return; }
-      applySlotActionMove(ptr.slot, nx, ny);
+      const sx = e.clientX / view.w, sy = e.clientY / view.h;
+      const wp = screenToWorld(sx, sy);
+      ptr.nx = wp.x; ptr.ny = wp.y;
+      if (st.netMode === 'guest') { emitGuestInput({ a: 'move', nx: wp.x, ny: wp.y }); return; }
+      applySlotActionMove(ptr.slot, wp.x, wp.y);
     }
 
     function onPointerEnd(e) {
@@ -570,7 +631,6 @@
           return;
         }
         if (st.aiEnabled) {
-          // 1P Solo: Space, Q, W, ArrowUp, Enter all pull effortlessly!
           if (['q', 'w', ' ', 'enter', 'arrowup', 'p'].includes(k)) handleTugTap(0);
           return;
         }
@@ -618,13 +678,18 @@
       if (st.hitstop > 0) { st.hitstop = Math.max(0, st.hitstop - dt); return; }
       if (!st.active || st.paused || st.matchOver) return;
 
+      // Online Guest sends camera-relative left/right steering transformed to world space!
       if (st.netMode === 'guest') {
-        let dx = 0, dy = 0;
-        if (st.keys.has('a') || st.keys.has('arrowleft')) dx -= 1;
-        if (st.keys.has('d') || st.keys.has('arrowright')) dx += 1;
-        if (st.keys.has('w') || st.keys.has('arrowup')) dy -= 1;
-        if (st.keys.has('s') || st.keys.has('arrowdown')) dy += 1;
-        if (dx !== 0 || dy !== 0) emitGuestInput({ a: 'keyMove', dx, dy });
+        let sx = 0;
+        if (st.keys.has('a') || st.keys.has('arrowleft')) sx -= 1;
+        if (st.keys.has('d') || st.keys.has('arrowright')) sx += 1;
+        if (sx !== 0) {
+          const mode = getViewMode();
+          if (mode === 'flip180') emitGuestInput({ a: 'keyMove', dx: -sx, dy: 0 });
+          else if (mode === 'rot90ccw') emitGuestInput({ a: 'keyMove', dx: 0, dy: sx });
+          else if (mode === 'rot90cw') emitGuestInput({ a: 'keyMove', dx: 0, dy: -sx });
+          else emitGuestInput({ a: 'keyMove', dx: sx, dy: 0 });
+        }
         return;
       }
 
@@ -661,7 +726,7 @@
           st.overdriveActive = true;
           global.WhyntAudio.suddenDeath();
           if (hooks.onDrama) hooks.onDrama('Overdrive · Next Goal Wins');
-          spawnPopup(0.5, 0.46, 'OVERDRIVE', 3, 1.2);
+          spawnPopup(0.5, 0.50, 'OVERDRIVE', 3, 1.2);
           syncTimerHud('OVERDRIVE', false, true);
         }
       }
@@ -671,21 +736,22 @@
       if (st.gameId !== 'pong' || !st.pong) return;
       const spd = 1.08 * dt;
       const p = st.pong.p;
-      const leftP1 = st.keys.has('a') || (st.aiEnabled && st.keys.has('arrowleft'));
-      const rightP1 = st.keys.has('d') || (st.aiEnabled && st.keys.has('arrowright'));
-      if (leftP1) { p[0].pos = Math.max(0.14, p[0].pos - spd); p[0].vel = -0.8; }
-      if (rightP1) { p[0].pos = Math.min(0.86, p[0].pos + spd); p[0].vel = 0.8; }
+      const allowArrowsForP0 = st.aiEnabled || st.netMode === 'host';
+      const leftP0 = st.keys.has('a') || (allowArrowsForP0 && st.keys.has('arrowleft'));
+      const rightP0 = st.keys.has('d') || (allowArrowsForP0 && st.keys.has('arrowright'));
+      if (leftP0) { p[0].pos = Math.max(0.14, p[0].pos - spd); p[0].vel = -0.8; }
+      if (rightP0) { p[0].pos = Math.min(0.86, p[0].pos + spd); p[0].vel = 0.8; }
 
       if (!st.aiEnabled && st.netMode === 'local') {
         if (st.keys.has('arrowleft')) { p[1].pos = Math.max(0.14, p[1].pos - spd); p[1].vel = -0.8; }
         if (st.keys.has('arrowright')) { p[1].pos = Math.min(0.86, p[1].pos + spd); p[1].vel = 0.8; }
       }
       if (st.pong.quad && st.netMode === 'local') {
-        if (st.keys.has('i') || st.keys.has('z')) p[2].pos = Math.max(0.18, p[2].pos - spd);
-        if (st.keys.has('k') || st.keys.has('x')) p[2].pos = Math.min(0.84, p[2].pos + spd);
+        if (st.keys.has('i') || st.keys.has('z')) p[2].pos = Math.max(0.22, p[2].pos - spd);
+        if (st.keys.has('k') || st.keys.has('x')) p[2].pos = Math.min(0.86, p[2].pos + spd);
         if (st.pong.count >= 4) {
-          if (st.keys.has('8') || st.keys.has('u')) p[3].pos = Math.max(0.18, p[3].pos - spd);
-          if (st.keys.has('5') || st.keys.has('m')) p[3].pos = Math.min(0.84, p[3].pos + spd);
+          if (st.keys.has('8') || st.keys.has('u')) p[3].pos = Math.max(0.22, p[3].pos - spd);
+          if (st.keys.has('5') || st.keys.has('m')) p[3].pos = Math.min(0.86, p[3].pos + spd);
         }
       }
     }
@@ -708,7 +774,7 @@
         const pool = ['wide', 'shrink', 'shield', 'curve'];
         pg.pickups.push({
           x: 0.24 + Math.random() * 0.52,
-          y: 0.34 + Math.random() * 0.32,
+          y: 0.36 + Math.random() * 0.36,
           kind: pool[Math.floor(Math.random() * pool.length)],
           life: 12.0
         });
@@ -719,10 +785,10 @@
         if (pg.pickups[i].life <= 0) pg.pickups.splice(i, 1);
       }
 
-      // Human-like Pong AI: wake line + capped paddle speed + subtle per-bounce aim error!
+      // Human-like Pong AI at TOP (Slot 1): reacts when ball travels UP past wake threshold!
       if (st.aiEnabled && !pg.quad) {
         const prev = pg.p[1].pos;
-        const reacting = pg.ball.vy > 0 && pg.ball.y >= prog.aiWakeY;
+        const reacting = pg.ball.vy < 0 && pg.ball.y <= prog.aiWakeTopY;
         const targetX = reacting ? (pg.ball.x + (pg.aiAimOffset || 0)) : 0.5;
         const diffX = targetX - pg.p[1].pos;
         const maxStep = prog.aiMaxSpeed * dt;
@@ -759,7 +825,7 @@
         for (let pi = pg.pickups.length - 1; pi >= 0; pi--) {
           const pk = pg.pickups[pi];
           if (Math.hypot(b.x - pk.x, b.y - pk.y) < 0.054) {
-            const owner = b.lastTouch >= 0 ? b.lastTouch : (b.vy > 0 ? 0 : 1);
+            const owner = b.lastTouch >= 0 ? b.lastTouch : (b.vy < 0 ? 0 : 1);
             const name = st.roster[owner]?.name || `P${owner + 1}`;
             if (pk.kind === 'wide') {
               pg.p[owner].wideT = 9.0; pg.p[owner].shrinkT = 0;
@@ -787,51 +853,50 @@
           }
         }
 
-        // Top paddle (P0)
-        if (b.vy < 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= p0Half) {
-          b.y = pg.p[0].depth + 0.026;
+        // BOTTOM paddle (Slot 0 — Local Player / Host)
+        if (b.vy > 0 && Math.abs(b.y - pg.p[0].depth) <= 0.026 && Math.abs(b.x - pg.p[0].pos) <= p0Half) {
+          b.y = pg.p[0].depth - 0.026;
           registerRallyHit();
           const hit = (b.x - pg.p[0].pos) / p0Half;
-          const isSmash = pg.p[0].dvel > 0.65;
+          const isSmash = pg.p[0].dvel < -0.65;
           b.charged = isSmash;
           b.lastTouch = 0;
-          b.vy = Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
+          b.vy = -Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
           b.vx = hit * 0.68 + pg.p[0].vel * 0.14;
           b.spin = Math.max(-1.05, Math.min(1.05, pg.p[0].vel * 0.34));
-          // Refresh AI's human-like target misjudge for the incoming shot
           pg.aiAimOffset = (Math.random() - 0.5) * 2 * prog.aiAimError;
           impulseSpring(pg.p[0].spring, 1.6, -2.2);
           impulseSpring(b.spring, 2.2, -2.2);
           if (isSmash) {
             global.WhyntAudio.powerSmash(); triggerTactile(6, 0.024, 18);
-            emitGlassImpact(b.x, b.y, 0, 16, true); spawnPopup(b.x, b.y + 0.05, 'SMASH', 0, 1.0);
+            emitGlassImpact(b.x, b.y, 0, 16, true); spawnPopup(b.x, b.y - 0.05, 'SMASH', 0, 1.0);
           } else {
             global.WhyntAudio.glassClink(1.1); emitGlassImpact(b.x, b.y, 0, 9, false);
           }
         }
 
-        // Bottom paddle (P1)
-        if (b.vy > 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= p1Half) {
-          b.y = pg.p[1].depth - 0.026;
+        // TOP paddle (Slot 1 — AI / P2 / Guest 1)
+        if (b.vy < 0 && Math.abs(b.y - pg.p[1].depth) <= 0.026 && Math.abs(b.x - pg.p[1].pos) <= p1Half) {
+          b.y = pg.p[1].depth + 0.026;
           registerRallyHit();
           const hit = (b.x - pg.p[1].pos) / p1Half;
-          const isSmash = pg.p[1].dvel < -0.65;
+          const isSmash = pg.p[1].dvel > 0.65;
           b.charged = isSmash;
           b.lastTouch = 1;
-          b.vy = -Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
+          b.vy = Math.min(MAX_VY, Math.abs(b.vy) * (isSmash ? 1.08 : 1.02));
           b.vx = hit * 0.65 + pg.p[1].vel * 0.12;
           b.spin = Math.max(-1.0, Math.min(1.0, pg.p[1].vel * 0.32));
           impulseSpring(pg.p[1].spring, 1.6, -2.2);
           impulseSpring(b.spring, 2.2, -2.2);
           if (isSmash) {
             global.WhyntAudio.powerSmash(); triggerTactile(6, 0.024, 18);
-            emitGlassImpact(b.x, b.y, 1, 16, true); spawnPopup(b.x, b.y - 0.05, 'SMASH', 1, 1.0);
+            emitGlassImpact(b.x, b.y, 1, 16, true); spawnPopup(b.x, b.y + 0.05, 'SMASH', 1, 1.0);
           } else {
             global.WhyntAudio.glassClink(1.1); emitGlassImpact(b.x, b.y, 1, 9, false);
           }
         }
 
-        // Left / Right paddles in 3P / 4P Quad-Wall
+        // LEFT / RIGHT paddles (3P / 4P Quad-Wall)
         if (pg.quad && b.vx < 0 && Math.abs(b.x - pg.p[2].depth) <= 0.028 && Math.abs(b.y - pg.p[2].pos) <= p2Half) {
           b.x = pg.p[2].depth + 0.028;
           b.vx = Math.min(1.02, Math.abs(b.vx) * 1.025);
@@ -850,15 +915,15 @@
         const awardQuadScorer = (missedSlot) => {
           const scorer = b.lastTouch >= 0 && b.lastTouch !== missedSlot ? b.lastTouch : ((missedSlot + 1) % pg.count);
           triggerTactile(9, 0.04, 24);
-          emitGlassImpact(Math.max(0.06, Math.min(0.94, b.x)), Math.max(0.06, Math.min(0.94, b.y)), scorer, 20, true);
+          emitGlassImpact(Math.max(0.06, Math.min(0.94, b.x)), Math.max(0.14, Math.min(0.94, b.y)), scorer, 20, true);
           awardPoint(scorer);
-          if (!st.matchOver) resetPong(missedSlot === 0 ? -1 : 1);
+          if (!st.matchOver) resetPong(missedSlot === 0 ? 1 : -1);
         };
 
         if (b.x < 0.055) {
           if (pg.quad) {
             if (pg.p[2].shield) {
-              pg.p[2].shield = false; b.x = 0.07; b.vx = Math.abs(b.vx); b.lastTouch = 2;
+              pg.p[2].shield = false; b.x = 0.075; b.vx = Math.abs(b.vx); b.lastTouch = 2;
               global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 2, 16, true); spawnPopup(0.14, b.y, 'SHIELD SAVE', 2, 1.0); continue;
             }
             awardQuadScorer(2); return;
@@ -867,7 +932,7 @@
         } else if (b.x > 0.945) {
           if (pg.count >= 4) {
             if (pg.p[3].shield) {
-              pg.p[3].shield = false; b.x = 0.93; b.vx = -Math.abs(b.vx); b.lastTouch = 3;
+              pg.p[3].shield = false; b.x = 0.925; b.vx = -Math.abs(b.vx); b.lastTouch = 3;
               global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, b.y, 3, 16, true); spawnPopup(0.86, b.y, 'SHIELD SAVE', 3, 1.0); continue;
             }
             awardQuadScorer(3); return;
@@ -875,22 +940,25 @@
           b.x = 0.945; b.vx = -Math.abs(b.vx); global.WhyntAudio.glassClink(0.75); emitGlassImpact(b.x, b.y, 1, 7, false);
         }
 
-        if (b.y < 0.06) {
-          if (pg.p[0].shield) {
-            pg.p[0].shield = false; b.y = 0.08; b.vy = Math.abs(b.vy); b.lastTouch = 0;
-            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.08, 0, 16, true); spawnPopup(b.x, 0.14, 'SHIELD SAVE', 0, 1.0); continue;
-          }
-          if (pg.quad) { awardQuadScorer(0); return; }
-          triggerTactile(9, 0.04, 24); emitGlassImpact(b.x, 0.07, 1, 20, true);
-          awardPoint(1); if (!st.matchOver) resetPong(-1); return;
-        } else if (b.y > 0.955) {
+        // Top goal line (behind Slot 1 -> Slot 0 scores!)
+        if (b.y < 0.12) {
           if (pg.p[1].shield) {
-            pg.p[1].shield = false; b.y = 0.935; b.vy = -Math.abs(b.vy); b.lastTouch = 1;
-            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.935, 1, 16, true); spawnPopup(b.x, 0.87, 'SHIELD SAVE', 1, 1.0); continue;
+            pg.p[1].shield = false; b.y = 0.145; b.vy = Math.abs(b.vy); b.lastTouch = 1;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.145, 1, 16, true); spawnPopup(b.x, 0.20, 'SHIELD SAVE', 1, 1.0); continue;
           }
           if (pg.quad) { awardQuadScorer(1); return; }
-          triggerTactile(9, 0.04, 24); emitGlassImpact(b.x, 0.94, 0, 20, true);
-          awardPoint(0); if (!st.matchOver) resetPong(1); return;
+          triggerTactile(9, 0.04, 24); emitGlassImpact(b.x, 0.13, 0, 20, true);
+          awardPoint(0); if (!st.matchOver) resetPong(-1); return;
+        }
+        // Bottom goal line (behind Slot 0 -> Slot 1 scores!)
+        else if (b.y > 0.96) {
+          if (pg.p[0].shield) {
+            pg.p[0].shield = false; b.y = 0.935; b.vy = -Math.abs(b.vy); b.lastTouch = 0;
+            global.WhyntAudio.portalWarp(); emitGlassImpact(b.x, 0.935, 0, 16, true); spawnPopup(b.x, 0.87, 'SHIELD SAVE', 0, 1.0); continue;
+          }
+          if (pg.quad) { awardQuadScorer(0); return; }
+          triggerTactile(9, 0.04, 24); emitGlassImpact(b.x, 0.945, 1, 20, true);
+          awardPoint(1); if (!st.matchOver) resetPong(1); return;
         }
       }
 
@@ -929,7 +997,6 @@
         }
       }
 
-      // FIXED Human-Fair Core Tug AI: ONE decision per ring cycle (not 60fps spam!)
       if (st.aiEnabled) {
         tg.aiTimer -= dt;
         if (tg.ringPhase >= prog.tugSweetDelay && !tg.aiTriedRing) {
@@ -950,7 +1017,7 @@
       c.vx *= Math.pow(0.91, dt * 60);
       c.vy *= Math.pow(0.91, dt * 60);
       c.x = Math.max(0.1, Math.min(0.9, c.x));
-      c.y = Math.max(0.12, Math.min(0.9, c.y));
+      c.y = Math.max(0.16, Math.min(0.92, c.y));
 
       const aspect = view.w / view.h;
       for (let i = 0; i < tg.count; i++) {
@@ -966,7 +1033,7 @@
     }
 
     /* =================================================================
-     * WHYNT ATELIER WARM BASALT & ENAMEL RENDERER
+     * WHYNT ATELIER WARM BASALT & ENAMEL RENDERER (CAMERA-TRANSFORMED!)
      * ================================================================= */
     function roundRectPath(x, y, w, h, r) {
       const rad = Math.min(r, w * 0.5, h * 0.5);
@@ -1042,8 +1109,9 @@
         trail.forEach((pt, i) => {
           const frac = (i + 1) / trail.length;
           const trRgb = SLOT_RGB[(pt.slot || 0) % 4];
+          const sp = worldToScreen(pt.x, pt.y);
           ctx.beginPath();
-          ctx.arc(pt.x * view.w, pt.y * view.h, r * (pt.charged ? 0.92 : 0.7) * frac, 0, Math.PI * 2);
+          ctx.arc(sp.x * view.w, sp.y * view.h, r * (pt.charged ? 0.92 : 0.7) * frac, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${trRgb}, ${frac * (pt.charged ? 0.34 : 0.18)})`;
           ctx.fill();
         });
@@ -1092,31 +1160,44 @@
     function drawZoneHints(w, h) {
       if (st.hintAlpha <= 0.02) return;
       const count = getPlayerCount();
-      const keys = st.gameId === 'pong'
-        ? (st.aiEnabled ? ['DRAG ANYWHERE · A/D OR ←/→', 'ATELIER AI'] : ['[A / D]', '[← / →]', '[I / K]', '[8 / 5]'])
-        : (st.aiEnabled ? ['TAP ANYWHERE · SPACE', 'ATELIER AI'] : ['[Q / SPACE]', '[P / ↑]', '[Z / I]', '[M / 8]']);
-      const positions = count === 2
-        ? [{ x: 0.5, y: 0.28 }, { x: 0.5, y: 0.74 }]
-        : count === 3
-          ? [{ x: 0.5, y: 0.28 }, { x: 0.25, y: 0.76 }, { x: 0.75, y: 0.76 }]
-          : [{ x: 0.25, y: 0.28 }, { x: 0.75, y: 0.28 }, { x: 0.25, y: 0.76 }, { x: 0.75, y: 0.76 }];
+      const mySlot = st.netMode === 'local' ? 0 : st.localSlot;
+      const isSinglePerspective = st.aiEnabled || st.netMode !== 'local';
       ctx.save();
-      ctx.globalAlpha = st.hintAlpha * 0.78;
+      ctx.globalAlpha = st.hintAlpha * 0.82;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '600 10.5px "IBM Plex Mono", monospace';
-      for (let i = 0; i < count; i++) {
-        const p = st.roster[i], pos = positions[i];
-        if (!p || !pos) continue;
-        ctx.fillStyle = SLOT_COLORS[i];
-        ctx.fillText(`${p.name} · ${p.isAi ? `AI (${getProgression().stageName})` : keys[i]}`, pos.x * w, pos.y * h);
+
+      if (isSinglePerspective) {
+        const me = st.roster[mySlot];
+        const hint = st.gameId === 'pong' ? 'YOUR SIDE · DRAG OR A/D / ←/→' : 'YOUR SIDE · TAP ANYWHERE OR SPACE';
+        ctx.fillStyle = SLOT_COLORS[mySlot % 4];
+        ctx.fillText(`${me ? me.name : 'YOU'} · ${hint}`, w * 0.5, h * 0.78);
+      } else {
+        const keys = st.gameId === 'pong'
+          ? ['[A / D · DRAG]', '[← / → · DRAG]', '[I / K]', '[8 / 5]']
+          : ['[Q / SPACE · TAP]', '[P / ↑ · TAP]', '[Z / I]', '[M / 8]'];
+        const worldPos = count === 2
+          ? [{ x: 0.5, y: 0.77 }, { x: 0.5, y: 0.30 }]
+          : count === 3
+            ? [{ x: 0.5, y: 0.77 }, { x: 0.25, y: 0.32 }, { x: 0.75, y: 0.32 }]
+            : [{ x: 0.25, y: 0.77 }, { x: 0.75, y: 0.30 }, { x: 0.25, y: 0.30 }, { x: 0.75, y: 0.77 }];
+        for (let i = 0; i < count; i++) {
+          const p = st.roster[i], pos = worldPos[i];
+          if (!p || !pos) continue;
+          const sp = worldToScreen(pos.x, pos.y);
+          ctx.fillStyle = SLOT_COLORS[i];
+          ctx.fillText(`${p.name} · ${keys[i]}`, sp.x * w, sp.y * h);
+        }
       }
       ctx.restore();
     }
 
     function render() {
       const w = view.w, h = view.h;
-      const cy = h * 0.52;
+      const cy = h * COURT_CY;
       const prog = getProgression();
+      const mode = getViewMode();
+      const isRot90 = mode === 'rot90ccw' || mode === 'rot90cw';
 
       ctx.save();
       ctx.scale(view.dpr, view.dpr);
@@ -1143,34 +1224,68 @@
         const basePw = w * 0.28 * prog.paddleScale;
         const basePh = h * 0.25 * prog.paddleScale;
 
-        // Goal Shields
+        // Goal Shields (camera-transformed!)
         ctx.save(); ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(82, 148, 216, 0.85)';
-        if (pg.p[0].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.065); ctx.lineTo(w * 0.94, h * 0.065); ctx.stroke(); }
-        if (pg.p[1].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.948); ctx.lineTo(w * 0.94, h * 0.948); ctx.stroke(); }
-        if (pg.quad && pg.p[2].shield) { ctx.beginPath(); ctx.moveTo(w * 0.06, h * 0.08); ctx.lineTo(w * 0.06, h * 0.92); ctx.stroke(); }
-        if (pg.count >= 4 && pg.p[3].shield) { ctx.beginPath(); ctx.moveTo(w * 0.94, h * 0.08); ctx.lineTo(w * 0.94, h * 0.92); ctx.stroke(); }
+        const drawShieldLine = (x1, y1, x2, y2) => {
+          const a = worldToScreen(x1, y1), b = worldToScreen(x2, y2);
+          ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
+        };
+        if (pg.p[0].shield) drawShieldLine(0.06, 0.955, 0.94, 0.955);
+        if (pg.p[1].shield) drawShieldLine(0.06, 0.125, 0.94, 0.125);
+        if (pg.quad && pg.p[2].shield) drawShieldLine(0.06, 0.14, 0.06, 0.94);
+        if (pg.count >= 4 && pg.p[3].shield) drawShieldLine(0.94, 0.14, 0.94, 0.94);
         ctx.restore();
 
-        (pg.pickups || []).forEach((pk) => drawUpgradeOrb(pk.x * w, pk.y * h, pk.kind));
+        (pg.pickups || []).forEach((pk) => {
+          const sp = worldToScreen(pk.x, pk.y);
+          drawUpgradeOrb(sp.x * w, sp.y * h, pk.kind);
+        });
 
         const rimFor = (p) => (p.wideT > 0 ? '#44A87D' : (p.shrinkT > 0 ? '#D9626E' : null));
         const p1VisualScale = (pg.p[1].scale || 1) * (st.aiEnabled && prog.diff === 'chill' ? 0.88 : 1.0);
-        drawGlassCapsule(pg.p[0].pos * w, pg.p[0].depth * h, basePw * (pg.p[0].scale || 1), 15, 0, pg.p[0].spring, pg.p[0].vel, rimFor(pg.p[0]));
-        drawGlassCapsule(pg.p[1].pos * w, pg.p[1].depth * h, basePw * p1VisualScale, 15, 1, pg.p[1].spring, pg.p[1].vel, rimFor(pg.p[1]));
-        if (pg.quad) {
-          drawGlassCapsule(pg.p[2].depth * w, pg.p[2].pos * h, 15, basePh * (pg.p[2].scale || 1), 2, pg.p[2].spring, 0, rimFor(pg.p[2]));
-          if (pg.count >= 4) {
-            drawGlassCapsule(pg.p[3].depth * w, pg.p[3].pos * h, 15, basePh * (pg.p[3].scale || 1), 3, pg.p[3].spring, 0, rimFor(pg.p[3]));
+
+        const drawSlotPaddle = (slotIdx, scaleMul) => {
+          const p = pg.p[slotIdx];
+          if (!p) return;
+          const worldX = slotIdx <= 1 ? p.pos : p.depth;
+          const worldY = slotIdx <= 1 ? p.depth : p.pos;
+          const sp = worldToScreen(worldX, worldY);
+          const horizOnScreen = (slotIdx <= 1) ? !isRot90 : isRot90;
+          const pw = horizOnScreen ? basePw * scaleMul : 15;
+          const ph = horizOnScreen ? 15 : basePh * scaleMul;
+          drawGlassCapsule(sp.x * w, sp.y * h, pw, ph, slotIdx, p.spring, p.vel, rimFor(p));
+
+          // Subtle "YOU" orientation marker beneath the bottom paddle for solo/online player
+          const mySlot = st.netMode === 'local' ? 0 : st.localSlot;
+          if ((st.aiEnabled || st.netMode !== 'local') && slotIdx === mySlot) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(243, 239, 230, 0.42)';
+            ctx.textAlign = 'center';
+            ctx.font = '600 9px "IBM Plex Mono", monospace';
+            ctx.fillText('YOU', sp.x * w, Math.min(h - 10, sp.y * h + 21));
+            ctx.restore();
           }
+        };
+
+        drawSlotPaddle(0, pg.p[0].scale || 1);
+        drawSlotPaddle(1, p1VisualScale);
+        if (pg.quad) {
+          drawSlotPaddle(2, pg.p[2].scale || 1);
+          if (pg.count >= 4) drawSlotPaddle(3, pg.p[3].scale || 1);
         }
-        drawGlassOrb(pg.ball.x * w, pg.ball.y * h, 12, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged);
+
+        const bSp = worldToScreen(pg.ball.x, pg.ball.y);
+        drawGlassOrb(bSp.x * w, bSp.y * h, 12, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged);
       } else if (st.gameId === 'tug' && st.tug) {
         const tg = st.tug;
-        const cPx = tg.core.x * w, cPy = tg.core.y * h;
+        const cSp = worldToScreen(tg.core.x, tg.core.y);
+        const cPx = cSp.x * w, cPy = cSp.y * h;
         const goalR = Math.min(w, h) * 0.092;
+        const mySlot = st.netMode === 'local' ? 0 : st.localSlot;
 
         tg.anchors.forEach((anc, idx) => {
-          const ax = anc.x * w, ay = anc.y * h;
+          const aSp = worldToScreen(anc.x, anc.y);
+          const ax = aSp.x * w, ay = aSp.y * h;
           ctx.save();
           ctx.beginPath();
           const steps = 16;
@@ -1204,11 +1319,16 @@
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.font = '700 12px "Bricolage Grotesque", -apple-system, sans-serif';
           const p = st.roster[idx];
-          ctx.fillText(p ? p.name : `P${idx + 1}`, ax, ay - (tg.combos[idx] >= 2 ? 6 : 0));
+          const isMe = (st.aiEnabled || st.netMode !== 'local') && idx === mySlot;
+          ctx.fillText(p ? p.name : `P${idx + 1}`, ax, ay - (tg.combos[idx] >= 2 || isMe ? 6 : 0));
           if (tg.combos[idx] >= 2) {
             ctx.fillStyle = '#44A87D';
             ctx.font = '700 9.5px "IBM Plex Mono", monospace';
             ctx.fillText(`COMBO ×${tg.combos[idx]}`, ax, ay + 11);
+          } else if (isMe) {
+            ctx.fillStyle = 'rgba(243, 239, 230, 0.52)';
+            ctx.font = '600 9px "IBM Plex Mono", monospace';
+            ctx.fillText('YOU', ax, ay + 11);
           }
           ctx.restore();
         });
@@ -1285,7 +1405,7 @@
         const spd = 0.024;
         const p = st.pong.p[slot];
         if (slot <= 1) { p.pos = Math.max(0.14, Math.min(0.86, p.pos + (msg.dx || 0) * spd)); p.vel = (msg.dx || 0) * 0.8; }
-        else { p.pos = Math.max(0.18, Math.min(0.84, p.pos + (msg.dy || msg.dx || 0) * spd)); }
+        else { p.pos = Math.max(0.22, Math.min(0.86, p.pos + (msg.dy || msg.dx || 0) * spd)); }
       }
     }
 

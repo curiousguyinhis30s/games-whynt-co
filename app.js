@@ -43,10 +43,10 @@
       tag: 'Crisp opening serve, fair rally speed cap, and floating diamond upgrades that grow or shrink paddles.',
       engine: 'canvas',
       mpLabel: '1–4P',
-      controls1P: 'Drag anywhere on screen · Or use A/D or ←/→ keys',
-      controls2P: 'P1: A/D or Drag Top · P2: Arrows or Drag Bottom',
-      controls4P: 'Top: A/D · Bot: ←/→ · Left: I/K · Right: 8/5 · Touch Walls',
-      guide: 'Deflect the ceramic orb past rivals and grab mid-arena diamond upgrades (WIDE board, SHRINK foe, SHIELD barrier, CURVE shot). In 3P/4P, all walls open into Quad-Wall Pong.'
+      controls1P: 'You are at the BOTTOM · Drag anywhere or use A/D / ←/→',
+      controls2P: 'P1 (Bottom): A/D or Drag · P2 (Top): Arrows or Drag',
+      controls4P: 'Bot: A/D · Top: ←/→ · Left: I/K · Right: 8/5 · Touch Walls',
+      guide: 'Deflect the ceramic orb past rivals and grab mid-arena diamond upgrades (WIDE board, SHRINK foe, SHIELD barrier, CURVE shot). Online & Solo always place you at the bottom of your screen.'
     },
     {
       id: 'tug',
@@ -56,8 +56,8 @@
       tag: 'Time your hits to the contracting resonance ring for 2.6× surges, combo chains, and orbiting power chips.',
       engine: 'canvas',
       mpLabel: '1–4P',
-      controls1P: 'Tap anywhere on screen or press Space when the ring turns jade',
-      controls2P: 'P1: Tap Top or Q/Space · P2: Tap Bottom or P/↑',
+      controls1P: 'You are at the BOTTOM · Tap anywhere or press Space on jade ring',
+      controls2P: 'P1 (Bottom): Tap or Q/Space · P2 (Top): Tap or P/↑',
       controls4P: 'Tap Corner or Keys: P1 [Q] · P2 [P] · P3 [Z] · P4 [M]',
       guide: 'Watch the brass ring contract onto the core. Tap when it turns jade to trigger a PERFECT 2.6× SURGE, build your combo streak, refill stamina, and claim orbiting Power Chips.'
     },
@@ -98,10 +98,17 @@
     homeHub: document.getElementById('homeHub'),
     heroStage: document.getElementById('heroStage'),
     reelCanvas: document.getElementById('reelCanvas'),
-    heroGreeting: document.getElementById('heroGreeting'),
     heroEditionLine: document.getElementById('heroEditionLine'),
     heroHeadline: document.getElementById('heroHeadline'),
     heroSub: document.getElementById('heroSub'),
+    heroReelDots: document.getElementById('heroReelDots'),
+    heroStatsBar: document.getElementById('heroStatsBar'),
+    statTotalPlayed: document.getElementById('statTotalPlayed'),
+    statWinsLabel: document.getElementById('statWinsLabel'),
+    statPlayerWins: document.getElementById('statPlayerWins'),
+    statWinRate: document.getElementById('statWinRate'),
+    statBestStreak: document.getElementById('statBestStreak'),
+    statPlayerRank: document.getElementById('statPlayerRank'),
     btnPlayFeatured: document.getElementById('btnPlayFeatured'),
     lblPlayFeatured: document.getElementById('lblPlayFeatured'),
     btnHeroOnline: document.getElementById('btnHeroOnline'),
@@ -148,6 +155,7 @@
     btnSavePlayers: document.getElementById('btnSavePlayers'),
 
     leaderboardModal: document.getElementById('leaderboardModal'),
+    lbSummaryGrid: document.getElementById('lbSummaryGrid'),
     btnCloseLeaderboard: document.getElementById('btnCloseLeaderboard'),
     btnLbDone: document.getElementById('btnLbDone'),
     btnResetStats: document.getElementById('btnResetStats'),
@@ -570,6 +578,11 @@
     el.hubGrid.querySelectorAll('.game-card').forEach((card) => {
       card.classList.toggle('selected', card.dataset.id === reel.gameId);
     });
+    if (el.heroReelDots) {
+      el.heroReelDots.querySelectorAll('.reel-dot').forEach((dot) => {
+        dot.classList.toggle('active', dot.dataset.id === reel.gameId);
+      });
+    }
   });
 
   const canvasEngine = window.createWhyntCanvasEngine(el.canvas, {
@@ -986,11 +999,42 @@
     syncHubUI();
   }
 
+  function buildHeroReelDots() {
+    if (!el.heroReelDots) return;
+    const activeReelId = motionReel.getActiveReel().gameId;
+    el.heroReelDots.innerHTML = '';
+    GAMES.forEach((g) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `reel-dot${g.id === activeReelId ? ' active' : ''}`;
+      btn.dataset.id = g.id;
+      btn.title = `Preview ${g.name}`;
+      btn.textContent = g.edition;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        Audio.glassClink(1.2);
+        motionReel.selectByGameId(g.id);
+      });
+      el.heroReelDots.appendChild(btn);
+    });
+  }
+
+  function renderStatsBar() {
+    const stats = Store.getSummaryStats();
+    if (el.statTotalPlayed) el.statTotalPlayed.textContent = String(stats.totalPlayed);
+    if (el.statWinsLabel) el.statWinsLabel.textContent = `${stats.playerName} Wins`;
+    if (el.statPlayerWins) el.statPlayerWins.textContent = String(stats.playerWins);
+    if (el.statWinRate) el.statWinRate.textContent = stats.playerPlayed > 0 ? `${stats.winRate}%` : '—';
+    if (el.statBestStreak) el.statBestStreak.textContent = String(stats.bestStreak);
+    if (el.statPlayerRank) el.statPlayerRank.textContent = stats.rank;
+  }
+
   function buildHubGrid() {
     el.hubGrid.innerHTML = '';
     const activeReelId = motionReel.getActiveReel().gameId;
     GAMES.forEach((g) => {
       const rec = Store.getRecord(g.id);
+      const plays = Store.getGamePlays(g.id);
       const card = document.createElement('button');
       card.type = 'button';
       card.dataset.id = g.id;
@@ -999,6 +1043,7 @@
         <div class="game-card-art">
           ${Art.getGameCoverSvg(g.id)}
           <span class="edition-index">${g.edition}</span>
+          <span class="card-play-pill">PLAY</span>
         </div>
         <div class="game-card-body">
           <div class="game-card-head">
@@ -1006,7 +1051,10 @@
             <span class="game-card-mode">${g.mpLabel}</span>
           </div>
           <div class="game-card-sub">${g.sub}</div>
-          ${rec ? `<div class="game-card-rec">Best · ${rec.label} (${rec.holder})</div>` : ''}
+          <div class="game-card-foot">
+            <span class="game-card-plays">${plays} ${plays === 1 ? 'play' : 'plays'}</span>
+            ${rec ? `<span class="game-card-rec">${rec.label}</span>` : ''}
+          </div>
         </div>
       `;
       card.addEventListener('pointerenter', () => motionReel.selectByGameId(g.id));
@@ -1058,6 +1106,8 @@
     el.btnBezelMusic.innerHTML = `<span class="ui-icon-svg" style="width:16px;height:16px;">${soundIcon}</span>`;
     el.btnHubMusic.classList.toggle('active', Audio.musicEnabled);
     el.btnBezelMusic.classList.toggle('active', Audio.musicEnabled);
+    renderStatsBar();
+    buildHeroReelDots();
     buildHubGrid();
   }
 
@@ -1143,6 +1193,15 @@
 
   function renderLeaderboard() {
     document.querySelectorAll('.lb-tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === app.lbTab));
+    if (el.lbSummaryGrid) {
+      const s = Store.getSummaryStats();
+      el.lbSummaryGrid.innerHTML = `
+        <div class="lb-kpi"><span class="lb-kpi-label">Games Played</span><span class="lb-kpi-val accent">${s.totalPlayed}</span></div>
+        <div class="lb-kpi"><span class="lb-kpi-label">${s.playerName} Wins</span><span class="lb-kpi-val">${s.playerWins}</span></div>
+        <div class="lb-kpi"><span class="lb-kpi-label">Win Rate</span><span class="lb-kpi-val">${s.playerPlayed > 0 ? `${s.winRate}%` : '—'}</span></div>
+        <div class="lb-kpi"><span class="lb-kpi-label">Best Streak</span><span class="lb-kpi-val brass">${s.bestStreak}</span></div>
+      `;
+    }
     if (app.lbTab === 'players') {
       const list = Store.getAllPlayers();
       el.lbContent.innerHTML = !list.length
@@ -1161,20 +1220,22 @@
             </div>
           `).join('');
     } else if (app.lbTab === 'records') {
-      const recs = GAMES.map((g) => ({ game: g, rec: Store.getRecord(g.id) })).filter((x) => x.rec);
-      el.lbContent.innerHTML = !recs.length
-        ? '<div class="lb-empty">No records yet — play Connect 4, Glass Pong, Core Tug, Glass Flip, or Neon Boxes.</div>'
-        : recs.map(({ game, rec }) => `
-            <div class="lb-row">
-              <div class="lb-row-left">
-                <div>
-                  <div class="lb-name">${game.name}</div>
-                  <div class="lb-sub">Held by ${rec.holder}</div>
-                </div>
+      el.lbContent.innerHTML = GAMES.map((g) => {
+        const rec = Store.getRecord(g.id);
+        const plays = Store.getGamePlays(g.id);
+        return `
+          <div class="lb-row">
+            <div class="lb-row-left">
+              <span class="lb-rank">${g.edition}</span>
+              <div>
+                <div class="lb-name">${g.name}</div>
+                <div class="lb-sub">${plays} ${plays === 1 ? 'game' : 'games'} played${rec ? ` · Record by ${rec.holder}` : ''}</div>
               </div>
-              <div class="lb-val">${rec.label}</div>
             </div>
-          `).join('');
+            <div class="lb-val">${rec ? rec.label : `${plays}×`}</div>
+          </div>
+        `;
+      }).join('');
     } else {
       const hist = Store.getHistory();
       el.lbContent.innerHTML = !hist.length
@@ -1445,7 +1506,18 @@
     btn.addEventListener('click', () => sendRoomChat(btn.dataset.msg));
   });
 
-  el.btnOpenLeaderboard.addEventListener('click', () => { Audio.glassClink(1.2); renderLeaderboard(); el.leaderboardModal.classList.remove('hidden'); });
+  function openLeaderboardModal() {
+    Audio.glassClink(1.2);
+    renderLeaderboard();
+    el.leaderboardModal.classList.remove('hidden');
+  }
+  el.btnOpenLeaderboard.addEventListener('click', openLeaderboardModal);
+  if (el.heroStatsBar) {
+    el.heroStatsBar.addEventListener('click', openLeaderboardModal);
+    el.heroStatsBar.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLeaderboardModal(); }
+    });
+  }
   el.btnCloseLeaderboard.addEventListener('click', () => el.leaderboardModal.classList.add('hidden'));
   el.btnLbDone.addEventListener('click', () => el.leaderboardModal.classList.add('hidden'));
   document.querySelectorAll('.lb-tab').forEach((t) => {

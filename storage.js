@@ -42,9 +42,11 @@
       onboarded: false,
       playerCount: 2,
       diffMode: 'chill',
-      activeSlots: ['MANJA', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
+      totalGamesPlayed: 0,
+      gamePlays: {},
+      activeSlots: ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
       players: {
-        'MANJA':    { name: 'MANJA',    avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
+        'PLAYER 1': { name: 'PLAYER 1', avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 2': { name: 'PLAYER 2', avatar: 'fox',   wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 3': { name: 'PLAYER 3', avatar: 'prism', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
         'PLAYER 4': { name: 'PLAYER 4', avatar: 'crown', wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 }
@@ -68,6 +70,13 @@
       const merged = Object.assign(defaultData(), parsed);
       if (!Array.isArray(merged.activeSlots) || merged.activeSlots.length < 4) {
         merged.activeSlots = ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'];
+      }
+      if (!merged.gamePlays || typeof merged.gamePlays !== 'object') merged.gamePlays = {};
+      if (typeof merged.totalGamesPlayed !== 'number') {
+        merged.totalGamesPlayed = Array.isArray(merged.history) ? merged.history.length : 0;
+        (merged.history || []).forEach((h) => {
+          if (h && h.gameId) merged.gamePlays[h.gameId] = (merged.gamePlays[h.gameId] || 0) + 1;
+        });
       }
       // Migrate any legacy emoji avatars to custom vector emblems
       let i = 0;
@@ -251,6 +260,10 @@
         }
       }
 
+      db.totalGamesPlayed = (db.totalGamesPlayed || 0) + 1;
+      if (!db.gamePlays || typeof db.gamePlays !== 'object') db.gamePlays = {};
+      if (gameId) db.gamePlays[gameId] = (db.gamePlays[gameId] || 0) + 1;
+
       db.history.unshift({
         ts: Date.now(), gameId, gameName,
         players: roster.map((p, i) => ({ name: p.name, score: scores[i] || 0 })),
@@ -267,6 +280,37 @@
       };
     },
 
+    getGamePlays(gameId) {
+      return (db.gamePlays && db.gamePlays[gameId]) || 0;
+    },
+
+    getSummaryStats() {
+      const p1 = ensurePlayer(db.activeSlots[0], null, 0);
+      const totalPlayed = db.totalGamesPlayed || 0;
+      const pPlayed = p1.gamesPlayed || 0;
+      const pWins = p1.wins || 0;
+      const winRate = pPlayed > 0 ? Math.round((pWins / pPlayed) * 100) : 0;
+      let mostPlayedGameId = null;
+      let mostPlayedCount = 0;
+      Object.entries(db.gamePlays || {}).forEach(([id, count]) => {
+        if (count > mostPlayedCount) { mostPlayedCount = count; mostPlayedGameId = id; }
+      });
+      return {
+        totalPlayed,
+        playerName: p1.name,
+        playerPlayed: pPlayed,
+        playerWins: pWins,
+        winRate,
+        streak: p1.streak || 0,
+        bestStreak: p1.bestStreak || 0,
+        rank: getRank(p1.xp || 0),
+        xp: p1.xp || 0,
+        mostPlayedGameId,
+        mostPlayedCount,
+        gamePlays: { ...(db.gamePlays || {}) }
+      };
+    },
+
     getRecord(gameId) { return db.records[gameId] || null; },
     getAllRecords() { return Object.values(db.records); },
     getHistory() { return db.history; },
@@ -275,10 +319,12 @@
     clearAllStats() {
       const keepSlots = [...db.activeSlots];
       const keepCount = db.playerCount;
+      const keepDiff = db.diffMode || 'chill';
       const avatars = keepSlots.map((n, i) => normalizeEmblem(db.players[n]?.avatar, i));
       db = defaultData();
       db.onboarded = true;
       db.playerCount = keepCount;
+      db.diffMode = keepDiff;
       db.activeSlots = keepSlots;
       db.players = {};
       keepSlots.forEach((n, i) => ensurePlayer(n, avatars[i], i));

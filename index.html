@@ -89,7 +89,7 @@
           <!-- Center Session Pill (Local Squad OR Active Online Room) -->
           <button id="btnPlayerChip" class="session-pill" type="button" title="Switch players, squad size, or names">
             <span id="sessionDot" class="session-dot"></span>
-            <span id="lblSessionText" class="session-text">MANJA · 2P Local</span>
+            <span id="lblSessionText" class="session-text">PLAYER 1 · 2P Local</span>
             <span class="session-caret">Edit</span>
           </button>
 
@@ -114,7 +114,7 @@
             <span class="online-dot live"></span>
             <span class="live-room-code" id="barRoomCode">ROOM K7MX</span>
             <span class="live-room-vibe" id="barRoomVibe">Chill</span>
-            <span class="live-room-players" id="barRoomPlayers">MANJA (1/4)</span>
+            <span class="live-room-players" id="barRoomPlayers">PLAYER 1 (1/4)</span>
           </div>
           <div class="live-room-actions">
             <button id="btnBarCopyLink" class="btn-subtle" type="button">Copy Invite</button>
@@ -128,20 +128,53 @@
           <canvas id="reelCanvas" class="reel-canvas" aria-hidden="true"></canvas>
           <div class="hero-scrim" aria-hidden="true"></div>
 
-          <div class="hero-inner">
-            <p class="hero-greeting" id="heroGreeting">Hey Manja, you look very beautiful today. Let's play the game.</p>
-            <div class="hero-edition-line" id="heroEditionLine">EDITION 01 · ZERO TIMER</div>
-            <h1 class="hero-title" id="heroHeadline">Connect 4</h1>
-            <p class="hero-desc" id="heroSub">Relaxed no-timer strategy with falling enamel physics, hover preview, and mid-game board upgrades.</p>
+          <div class="hero-layout">
+            <div class="hero-inner">
+              <div class="hero-edition-line" id="heroEditionLine">EDITION 01 · ZERO TIMER</div>
+              <h1 class="hero-title" id="heroHeadline">Connect 4</h1>
+              <p class="hero-desc" id="heroSub">Relaxed no-timer strategy with falling enamel physics, hover preview, 1P undo, and mid-game board upgrades.</p>
 
-            <div class="hero-cta-row">
-              <button id="btnPlayFeatured" class="btn-primary" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7.5 5.2 19.2 12 7.5 18.8V5.2Z" fill="currentColor"/></svg>
-                <span id="lblPlayFeatured">Play Connect 4</span>
-              </button>
-              <button id="btnHeroOnline" class="btn-secondary" type="button">Create Online Room</button>
-              <button id="btnOpenCup" class="btn-ghost" type="button">Party Cup</button>
+              <div class="hero-cta-row">
+                <button id="btnPlayFeatured" class="btn-primary" type="button">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7.5 5.2 19.2 12 7.5 18.8V5.2Z" fill="currentColor"/></svg>
+                  <span id="lblPlayFeatured">Play Connect 4</span>
+                </button>
+                <button id="btnHeroOnline" class="btn-secondary" type="button">Create Online Room</button>
+                <button id="btnOpenCup" class="btn-ghost" type="button">Party Cup</button>
+              </div>
             </div>
+
+            <!-- Interactive Edition Dots (01..05) -->
+            <div class="hero-reel-dots" id="heroReelDots" aria-label="Switch featured game"></div>
+          </div>
+
+          <!-- Precision Machined Live Stats Telemetry Strip -->
+          <div class="hero-stats-bar" id="heroStatsBar" role="button" tabindex="0" title="View full stats and Hall of Fame">
+            <div class="stat-cell">
+              <span class="stat-label">Games Played</span>
+              <span class="stat-val stat-val-accent" id="statTotalPlayed">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-cell">
+              <span class="stat-label" id="statWinsLabel">Wins</span>
+              <span class="stat-val" id="statPlayerWins">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-cell">
+              <span class="stat-label">Win Rate</span>
+              <span class="stat-val" id="statWinRate">—</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-cell">
+              <span class="stat-label">Best Streak</span>
+              <span class="stat-val" id="statBestStreak">0</span>
+            </div>
+            <div class="stat-divider" aria-hidden="true"></div>
+            <div class="stat-cell">
+              <span class="stat-label">Rank</span>
+              <span class="stat-val stat-val-brass" id="statPlayerRank">Rookie</span>
+            </div>
+            <span class="stats-bar-link">Hall of Fame →</span>
           </div>
         </section>
 
@@ -177,15 +210,15 @@
     </section>
 
     <!-- =================================================================
-         PERSONAL WELCOME & SQUAD SETUP MODAL (#welcomeModal)
+         WELCOME & SQUAD SETUP MODAL (#welcomeModal)
          ================================================================= -->
     <div id="welcomeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
       <div class="studio-modal welcome-modal">
         <div class="modal-head">
           <div>
             <div class="modal-kicker">WHYNT / GAMES</div>
-            <h2 id="welcomeTitle" class="modal-title welcome-personal-title">Hey Manja, you look very beautiful today.</h2>
-            <p class="modal-sub">Let's play the game. Enter your name below — no login or password needed.</p>
+            <h2 id="welcomeTitle" class="modal-title welcome-personal-title">Enter the Whynt Lounge</h2>
+            <p class="modal-sub">Pick your name &amp; crest below — zero signup, instant solo, couch, or online play.</p>
           </div>
           <button id="btnCloseWelcome" class="icon-close hidden" type="button" aria-label="Close">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>
@@ -327,10 +360,12 @@
           </button>
         </div>
 
+        <div id="lbSummaryGrid" class="lb-summary-grid"></div>
+
         <div class="lb-tabs">
           <button class="lb-tab active" data-tab="players" type="button">Players</button>
-          <button class="lb-tab" data-tab="records" type="button">Records</button>
-          <button class="lb-tab" data-tab="history" type="button">Matches</button>
+          <button class="lb-tab" data-tab="records" type="button">Games &amp; Records</button>
+          <button class="lb-tab" data-tab="history" type="button">Recent Matches</button>
         </div>
 
         <div id="lbContent" class="lb-content"></div>
@@ -420,7 +455,7 @@
       <div class="victory-card">
         <span class="victory-rank-pill" id="victoryRankPill">Match Complete</span>
         <div id="victoryOrb" class="victory-orb"></div>
-        <div id="victoryHeading" class="victory-heading">MANJA wins</div>
+        <div id="victoryHeading" class="victory-heading">PLAYER 1 wins</div>
         <div id="victorySub" class="victory-sub">Connect 4 · Flagship</div>
         <div id="victoryScoreStrip" class="victory-score-strip"></div>
         <div id="victoryStats" class="victory-stats"></div>
