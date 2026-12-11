@@ -3,229 +3,297 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Whynt Games — 1P–4P Offline Local Arcade | games.whynt.co</title>
-  <meta name="description" content="Play 12 bespoke dark liquid glass mini-games for 1, 2, 3, or 4 offline players on games.whynt.co. Zero login—just enter names and play." />
-  <link rel="canonical" href="https://games.whynt.co/" />
-  <meta property="og:title" content="Whynt Games — Instant 1P–4P Local Arcade" />
-  <meta property="og:description" content="12 handcrafted kinetic, reflex, strategy, and party mini-games for 1 to 4 local players. Party Cup tournaments, animated scores, zero login." />
-  <meta property="og:url" content="https://games.whynt.co/" />
-  <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#090B10" />
+  <title>Whynt Games — Relax &amp; Play Mini-Games Lounge</title>
+  <meta name="description" content="Zero-login social mini-games lounge at games.whynt.co. Play Connect 4, Glass Pong, Core Tug, Glass Flip, and Neon Boxes offline (1P–4P) or online with friends and live room chat." />
+  <meta name="theme-color" content="#090B0E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230D1017'/%3E%3Cpath d='M12 18l10 28h7l5-15 5 15h7l10-28h-8l-5 17-5-13h-8l-5 13-5-17h-8z' fill='%23FF5D2E'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23090B10'/%3E%3Cpath d='M13 18l9 28h7l6-17 6 17h7l9-28h-8l-5 17-5-14h-6l-5 14-5-17h-8Z' fill='%23FF5C1A'/%3E%3C/svg%3E" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div id="viewportRoot">
-    <!-- Full-Viewport Interactive Canvas Arena -->
-    <canvas id="gameCanvas"></canvas>
+  <div id="app" class="app-root">
+    <!-- Full-Screen Live Canvas Arena (Glass Pong & Core Tug) -->
+    <canvas id="gameCanvas" aria-label="Whynt Games Live Arena"></canvas>
 
-    <!-- Board Game Arena Layer (Connect 4, Infinity XO, Memory Pulse) -->
-    <div id="boardArena" class="board-arena hidden" aria-live="polite"></div>
+    <!-- Full-Screen Strategy Board Arena (Connect 4, Glass Flip, Neon Boxes) -->
+    <main id="boardArena" class="board-arena hidden" aria-live="polite"></main>
 
-    <!-- Live Adaptive 2P / 3P / 4P Floating Scoreboard HUD -->
+    <!-- =================================================================
+         MINIMAL FLOATING IN-GAME HUD
+         ================================================================= -->
     <header id="arenaHud" class="arena-hud hidden">
-      <div class="hud-players-strip" id="hudPlayersStrip"></div>
-      <div class="hud-meta-strip">
-        <span class="hud-game-title" id="hudGameTitle">Glass Pong</span>
-        <span class="hud-sep">/</span>
-        <span class="hud-round-badge" id="hudRoundBadge">R1</span>
-        <span class="hud-timer-badge" id="hudTimerBadge">00:30</span>
-        <span class="hud-stage-badge" id="hudStageBadge">Stage 1</span>
-        <span class="hud-cup-badge hidden" id="hudCupBadge">Cup 1/3</span>
-        <span class="hud-bracket-badge hidden" id="hudBracketBadge">Duel 1/3</span>
+      <div class="hud-glass-bar">
+        <div id="hudPlayersStrip" class="hud-players-strip"></div>
+        <div class="hud-status-pill">
+          <span id="hudGameTitle" class="hud-game-name">Connect 4</span>
+          <span class="hud-sep">·</span>
+          <span id="hudRoundBadge" class="hud-round-badge">R1</span>
+          <span id="hudTimerBadge" class="hud-timer-badge">NO TIMER</span>
+          <span id="hudStageBadge" class="hud-stage-badge">RELAX</span>
+          <span id="hudCupBadge" class="hud-cup-badge hidden">CUP 1/3</span>
+        </div>
       </div>
     </header>
 
-    <!-- Dramatic Moment Flash Banner (Match Point / Overdrive / Final 5s) -->
-    <div id="dramaBanner" class="drama-banner hidden" aria-live="polite"></div>
+    <!-- Subtle Floating Event Callout -->
+    <div id="dramaBanner" class="drama-banner hidden" aria-live="assertive"></div>
 
-    <!-- Flush Left-Edge Bezel Control Rail -->
-    <div id="bezelRail" class="hidden">
-      <button id="btnBezelHome" class="bezel-tab" type="button" title="Arcade Hub (Esc)" aria-label="Back to Arcade Hub">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor" fill-opacity=".45"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2" fill="currentColor" fill-opacity=".45"/></svg>
+    <!-- Minimal Left Edge Action Rail (In-Game Only) -->
+    <nav id="bezelRail" class="bezel-rail hidden" aria-label="Game controls">
+      <button id="btnBezelHome" class="bezel-btn" type="button" title="Back to Lounge (Esc)" aria-label="Back to Lounge">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
       </button>
-
-      <button id="btnBezelRestart" class="bezel-tab" type="button" title="Restart Match (R)" aria-label="Restart Match">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <button id="btnBezelRestart" class="bezel-btn" type="button" title="Restart Match (R)" aria-label="Restart Match">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
       </button>
-
-      <button id="btnBezelMusic" class="bezel-tab music-active" type="button" title="Toggle Music (M)" aria-label="Toggle Soundtrack">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17V6l11-2v11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.6" fill="currentColor"/></svg>
+      <button id="btnBezelMusic" class="bezel-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
       </button>
-
-      <button id="btnBezelHelp" class="bezel-tab" type="button" title="Controls & Rules" aria-label="How to Play">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.4-2.5 2.4"/><circle cx="12" cy="16.8" r="1" fill="currentColor" stroke="none"/></svg>
+      <button id="btnBezelHelp" class="bezel-btn" type="button" title="How to Play" aria-label="How to Play">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.4"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/></svg>
       </button>
-    </div>
+    </nav>
 
-    <!-- Pre-Match Kinetic Intro & Countdown Overlay -->
-    <div id="matchIntroOverlay" class="intro-overlay hidden" aria-live="assertive">
+    <!-- Crisp 3-2-1 Countdown Intro -->
+    <div id="introOverlay" class="intro-overlay hidden">
       <div class="intro-card">
-        <div class="intro-kicker" id="introKicker">Whynt Arena • 2P Offline</div>
+        <div class="intro-kicker" id="introKicker">RELAX &amp; PLAY</div>
         <div class="intro-roster" id="introRoster"></div>
-        <div class="intro-game-name" id="introGameName">Glass Pong</div>
-        <div class="intro-tip" id="introTip">Slide paddles &amp; curve shots with spin.</div>
+        <div class="intro-game-name" id="introGameName">Connect 4</div>
         <div class="intro-countdown" id="introCountdown">3</div>
-        <button id="btnSkipIntro" class="intro-skip" type="button">Tap or press Space to skip</button>
+        <div class="intro-tip" id="introTip">No turn timer — take your time.</div>
+        <button id="btnSkipIntro" class="btn-ghost-sm" type="button">Skip</button>
       </div>
     </div>
 
-    <!-- Floating Toast Notifications -->
-    <div id="toastRack" class="toast-rack" aria-live="polite"></div>
-
     <!-- =================================================================
-         CREATIVE CONSOLE ARCADE HUB (#homeHub) — games.whynt.co
+         SPATIAL LUXURY LOUNGE HUB (#homeHub)
          ================================================================= -->
-    <section id="homeHub" aria-label="Whynt Games Console Hub">
+    <section id="homeHub" class="home-hub">
       <div class="hub-shell">
-        <!-- 1. Slim Floating Console Top Bar -->
-        <header class="console-bar">
+        <!-- 1. Serene Minimal Navigation Bar (3 Clean Anchors) -->
+        <header class="top-nav">
           <div class="brand-lockup">
-            <div class="brand-monogram" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
-                <path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/>
-              </svg>
+            <div class="brand-mark" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 64 64" fill="none"><path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/></svg>
             </div>
-            <div class="brand-titles">
-              <h1 class="brand-title">Whynt Games</h1>
-              <span class="brand-domain">games.whynt.co</span>
-            </div>
+            <span class="brand-name">Whynt</span>
           </div>
 
-          <!-- Center Hardware-Style 1P–4P Mode Rail -->
-          <div class="console-player-dock">
-            <div class="count-switch" id="hubCountBar" role="group" aria-label="Player count">
-              <button class="count-seg" data-count="1" type="button">1P</button>
-              <button class="count-seg active" data-count="2" type="button">2P</button>
-              <button class="count-seg" data-count="3" type="button">3P</button>
-              <button class="count-seg" data-count="4" type="button">4P</button>
-            </div>
-            <div class="dock-divider"></div>
-            <div class="squad-chips" id="activeSquadChips"></div>
-            <button id="btnPlayerChip" class="dock-icon-btn" type="button" title="Edit player names & crests" aria-label="Edit player names">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-            </button>
-          </div>
+          <!-- Center Session Pill (Local Squad OR Active Online Room) -->
+          <button id="btnPlayerChip" class="session-pill" type="button" title="Switch players, squad size, or names">
+            <span id="sessionDot" class="session-dot"></span>
+            <span id="lblSessionText" class="session-text">ALEX · 2P Local</span>
+            <span class="session-caret">Edit</span>
+          </button>
 
-          <!-- Right Utility Controls -->
-          <div class="console-utils">
-            <button id="btnOpenOnline" class="util-pill util-online" type="button" title="Play Online with Friends (Room Code)">
+          <!-- Right Minimal Utility Actions -->
+          <div class="nav-actions">
+            <button id="btnOpenOnline" class="nav-btn nav-btn-online" type="button">
               <span class="online-dot" id="onlineDot"></span>
-              <span id="lblOnlineStatus">Online</span>
+              <span id="lblOnlineStatus">Play Online</span>
             </button>
-            <button id="btnCycleDiff" class="util-pill" type="button" title="Click to change AI & speed intensity">
-              <span class="util-dot"></span>
-              <span id="lblDiffMode">Adaptive</span>
+            <button id="btnOpenLeaderboard" class="nav-icon-btn" type="button" title="Hall of Fame &amp; Stats" aria-label="Hall of Fame">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Z"/><path d="M12 15v5M8 20h8"/></svg>
             </button>
-            <button id="btnOpenLeaderboard" class="util-pill" type="button" title="Hall of Fame & Device Records">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="currentColor"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 14v4M8 20h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-              <span class="hide-sm">Ranks</span>
-            </button>
-            <button id="btnHubMusic" class="util-icon active" type="button" title="Toggle Soundtrack" aria-label="Toggle Music">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17V6l11-2v11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="17.5" cy="15.5" r="2.6" fill="currentColor"/></svg>
-            </button>
-            <button id="btnHubSfx" class="util-icon active" type="button" title="Toggle Sound Effects" aria-label="Toggle SFX">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="currentColor"/><path d="M17.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <button id="btnHubMusic" class="nav-icon-btn active" type="button" title="Toggle Ambient Audio" aria-label="Toggle Sound">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </button>
           </div>
         </header>
 
-        <!-- 2. LIVE 60FPS VIDEO / MOTION SHOWCASE HERO -->
-        <section class="motion-hero" id="motionHero" aria-label="Live Arcade Motion Showcase">
-          <canvas id="reelCanvas" class="reel-canvas"></canvas>
-
-          <div class="hero-content">
-            <div class="hero-live-row">
-              <span class="live-rec-dot"></span>
-              <span class="hero-kicker" id="heroKicker">QUAD-WALL PHYSICS • 1–4P</span>
-            </div>
-            <h2 class="hero-headline" id="heroHeadline">Curve shots. Smash glass.</h2>
-            <p class="hero-sub" id="heroSub">Live Magnus-spin physics with 4-wall survival when 3 or 4 players join.</p>
-
-            <div class="hero-cta-row">
-              <button id="btnPlayFeatured" class="btn-hero-primary" type="button">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M7 5.2c0-1 1.1-1.6 1.9-1.1l10.6 6.8c.8.5.8 1.7 0 2.2L8.9 19.9c-.8.5-1.9-.1-1.9-1.1V5.2Z" fill="currentColor"/></svg>
-                <span id="lblPlayFeatured">Play Glass Pong</span>
-              </button>
-
-              <button id="btnHeroOnline" class="btn-hero-secondary" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2.5 12h19M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
-                <span>Play Online</span>
-              </button>
-
-              <button id="btnOpenCup" class="btn-hero-secondary" type="button">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 3h12v6a6 6 0 0 1-12 0V3Z" fill="currentColor"/><path d="M12 15v4M7.5 21h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                <span>Party Cup</span>
-              </button>
-
-              <span class="hero-rivalry-note" id="rivalrySummary">Zero login • Saved locally</span>
-            </div>
+        <!-- Live Online Room Banner (Appears cleanly when connected to a Room) -->
+        <div id="liveRoomBar" class="live-room-bar hidden">
+          <div class="live-room-left">
+            <span class="online-dot live"></span>
+            <span class="live-room-code" id="barRoomCode">ROOM K7MX</span>
+            <span class="live-room-vibe" id="barRoomVibe">Relax</span>
+            <span class="live-room-players" id="barRoomPlayers">ALEX (1/4)</span>
           </div>
-
-          <!-- Motion Reel Scrubber Bar -->
-          <div class="reel-scrubber" id="reelScrubber"></div>
-        </section>
-
-        <!-- 3. Editorial Category Strip + Instant Shuffle -->
-        <div class="shelf-header">
-          <div class="filter-pills" id="categoryFilters">
-            <button class="filter-pill active" data-cat="all" type="button">All 12</button>
-            <button class="filter-pill" data-cat="simul4" type="button">3P–4P Live</button>
-            <button class="filter-pill" data-cat="kinetic" type="button">Kinetic</button>
-            <button class="filter-pill" data-cat="reflex" type="button">Reflex</button>
-            <button class="filter-pill" data-cat="strategy" type="button">Strategy</button>
-            <button class="filter-pill" data-cat="precision" type="button">Precision</button>
+          <div class="live-room-actions">
+            <button id="btnBarCopyLink" class="btn-subtle" type="button">Copy Invite</button>
+            <button id="btnBarChat" class="btn-subtle" type="button">Chat</button>
+            <button id="btnBarLounge" class="btn-subtle btn-subtle-bright" type="button">Room Lounge</button>
           </div>
-
-          <button id="btnSurpriseGame" class="btn-surprise" type="button" title="Launch a random game">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>
-            <span>Shuffle &amp; Play</span>
-          </button>
         </div>
 
-        <!-- 4. Bespoke Visual Game Cartridge Gallery (One-Tap Launch!) -->
-        <div class="cartridge-grid" id="hubGrid"></div>
+        <!-- 2. Full-Bleed Cinematic Spatial Showcase -->
+        <section class="hero-stage" id="heroStage">
+          <canvas id="reelCanvas" class="reel-canvas" aria-hidden="true"></canvas>
+          <div class="hero-scrim" aria-hidden="true"></div>
+
+          <div class="hero-inner">
+            <p class="hero-greeting" id="heroGreeting">Hey Manja, you look very beautiful today. Let's play the game.</p>
+            <h1 class="hero-title" id="heroHeadline">Connect 4</h1>
+            <p class="hero-desc" id="heroSub">Relaxed no-timer strategy with falling glass physics, hover preview, and mid-game board upgrades.</p>
+
+            <div class="hero-cta-row">
+              <button id="btnPlayFeatured" class="btn-primary" type="button">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5 20 12 6 19.5V4.5Z"/></svg>
+                <span id="lblPlayFeatured">Play Connect 4</span>
+              </button>
+              <button id="btnHeroOnline" class="btn-secondary" type="button">Create Online Room</button>
+              <button id="btnOpenCup" class="btn-ghost" type="button">Party Cup</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. Curated Flagship 5-Game Studio Shelf -->
+        <section class="shelf-section" aria-label="Flagship Games">
+          <div class="shelf-top">
+            <div class="shelf-heading-group">
+              <h2 class="shelf-title">Flagship Collection</h2>
+              <span class="shelf-meta" id="rivalrySummary">5 handpicked games · Zero login</span>
+            </div>
+
+            <div class="shelf-controls">
+              <div class="seg-control" id="hubCountPills" role="group" aria-label="Player count">
+                <button class="seg-btn" data-count="1" type="button">1P</button>
+                <button class="seg-btn active" data-count="2" type="button">2P</button>
+                <button class="seg-btn" data-count="3" type="button">3P</button>
+                <button class="seg-btn" data-count="4" type="button">4P</button>
+              </div>
+              <button id="btnCycleDiff" class="btn-subtle" type="button" title="Switch vibe / pace">
+                <span id="lblDiffText">Relax &amp; Play</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flagship-grid" id="hubGrid"></div>
+        </section>
       </div>
     </section>
 
     <!-- =================================================================
-         ZERO-LOGIN 1P–4P PLAYER SETUP MODAL (#welcomeModal)
+         PERSONAL WELCOME & SQUAD SETUP MODAL (#welcomeModal)
          ================================================================= -->
     <div id="welcomeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-      <div class="glass-modal welcome-modal">
+      <div class="studio-modal welcome-modal">
         <div class="modal-head">
-          <div class="brand-monogram brand-monogram-sm" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 64 64" fill="none"><path d="M9 17l10 30h8l5-16 5 16h8l10-30h-9l-5 18-5-14h-8l-5 14-5-18H9Z" fill="#FFFFFF"/></svg>
-          </div>
           <div>
-            <h2 id="welcomeTitle" class="modal-title">Who's playing?</h2>
-            <p class="modal-sub">No signup or password. Pick 1–4 players, choose crests, and jump in.</p>
+            <h2 id="welcomeTitle" class="modal-title welcome-personal-title">Hey Manja, you look very beautiful today.</h2>
+            <p class="modal-sub">Let's play the game. Enter your name below — no login or password needed.</p>
           </div>
           <button id="btnCloseWelcome" class="icon-close hidden" type="button" aria-label="Close">✕</button>
         </div>
 
-        <div class="modal-count-row">
-          <span class="cfg-label">Squad Size</span>
-          <div class="modal-count-pills" id="modalCountPills">
-            <button class="mcount-btn" data-count="1" type="button">1P vs AI</button>
-            <button class="mcount-btn active" data-count="2" type="button">2 Players</button>
-            <button class="mcount-btn" data-count="3" type="button">3 Players</button>
-            <button class="mcount-btn" data-count="4" type="button">4 Players</button>
+        <div class="modal-row">
+          <span class="field-label">Squad Size</span>
+          <div class="seg-control" id="modalCountPills">
+            <button class="seg-btn mcount-btn" data-count="1" type="button">1P vs AI</button>
+            <button class="seg-btn mcount-btn active" data-count="2" type="button">2P</button>
+            <button class="seg-btn mcount-btn" data-count="3" type="button">3P</button>
+            <button class="seg-btn mcount-btn" data-count="4" type="button">4P</button>
           </div>
         </div>
 
         <div id="playerSetupGrid" class="player-setup-grid"></div>
 
         <div id="savedRosterWrap" class="saved-roster-wrap hidden">
-          <div class="cfg-label">Saved Players (tap to assign)</div>
+          <div class="field-label">Saved Players</div>
           <div id="savedRosterList" class="roster-pills"></div>
         </div>
 
-        <div class="modal-actions">
-          <button id="btnSavePlayers" class="pill-cta-primary" type="button">Enter Arcade</button>
+        <div class="modal-footer">
+          <button id="btnSavePlayers" class="btn-primary btn-full" type="button">Let's Play</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================
+         ONLINE ROOM CREATION & RELAX LOUNGE MODAL (#onlineModal)
+         ================================================================= -->
+    <div id="onlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
+      <div class="studio-modal online-modal">
+        <div class="modal-head">
+          <div>
+            <h2 id="onlineModalTitle" class="modal-title">Play Together Online</h2>
+            <p class="modal-sub">Create a private lounge in one click or join with a 4-letter code.</p>
+          </div>
+          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <!-- Disconnected View: Inline Name + Create or Join -->
+        <div id="onlineEntryView" class="online-entry-wrap">
+          <div class="identity-bar">
+            <button id="btnOnlineCycleCrest" class="crest-cycle-btn" type="button" title="Switch crest"></button>
+            <div class="identity-fields">
+              <label for="inputOnlineName" class="field-label">Your Name</label>
+              <input id="inputOnlineName" class="studio-input" type="text" maxlength="14" placeholder="YOUR NAME" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="online-split-grid">
+            <div class="online-card online-card-host">
+              <div class="field-label">Create Private Lounge</div>
+              <p class="card-copy">Get a 4-letter code &amp; invite link for up to 4 friends.</p>
+              <div class="vibe-row" id="createVibePills">
+                <button class="vibe-btn active" data-vibe="relax" type="button">Relax</button>
+                <button class="vibe-btn" data-vibe="balanced" type="button">Balanced</button>
+                <button class="vibe-btn" data-vibe="pro" type="button">Pro</button>
+              </div>
+              <button id="btnCreateRoom" class="btn-primary btn-full" type="button">Create Room</button>
+            </div>
+
+            <div class="online-card">
+              <div class="field-label">Join Friend's Room</div>
+              <p class="card-copy">Enter their 4-letter room code to jump right in.</p>
+              <div class="join-row">
+                <input id="inputRoomCode" class="studio-input code-input" type="text" maxlength="6" placeholder="K7MX" autocomplete="off" />
+                <button id="btnJoinRoom" class="btn-secondary" type="button">Join</button>
+              </div>
+              <p class="card-footnote">Or open their direct invite link — zero signup.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Connecting / Error Banner -->
+        <div id="onlineStatusBox" class="online-status-box hidden"></div>
+
+        <!-- Connected Relax Lounge View -->
+        <div id="onlineLobbyView" class="online-lobby-view hidden">
+          <div class="room-hero-strip">
+            <div class="room-code-group">
+              <div class="room-meta-row">
+                <span class="field-label">Room Code</span>
+                <span class="room-vibe-tag" id="lblRoomVibe">Relax &amp; Play</span>
+              </div>
+              <div class="code-tile-row" id="lblRoomCode">K7MX</div>
+            </div>
+            <div class="room-share-group">
+              <button id="btnCopyRoomCode" class="btn-subtle" type="button">Copy Code</button>
+              <button id="btnShareInvite" class="btn-subtle" type="button">Share</button>
+              <button id="btnCopyInviteLink" class="btn-primary btn-sm" type="button">Copy Invite Link</button>
+            </div>
+          </div>
+
+          <div class="lounge-block">
+            <div class="lounge-block-head">
+              <span class="field-label" id="lblRoomCount">Lounge Seats (1/4)</span>
+              <div class="lounge-head-actions">
+                <button id="btnToggleReady" class="btn-ready" type="button">I'm Ready</button>
+                <span class="ping-tag" id="lblRoomPing">HOST</span>
+              </div>
+            </div>
+            <div id="onlineRosterList" class="seat-grid"></div>
+          </div>
+
+          <div class="lounge-block">
+            <div class="lounge-block-head">
+              <span class="field-label" id="lblLoungeGamesTitle">Quick Play Together</span>
+              <button id="btnLoungeChat" class="btn-subtle btn-subtle-bright" type="button">Open Chat</button>
+            </div>
+            <div id="loungeQuickGames" class="lounge-game-row"></div>
+          </div>
+
+          <p class="lounge-note" id="lblRoomHint">Share the invite link — once your friend taps it, they appear in Seat 2.</p>
+
+          <div class="modal-footer modal-footer-split">
+            <button id="btnLeaveRoom" class="btn-danger-text" type="button">Leave Room</button>
+            <button id="btnRoomPickGame" class="btn-secondary" type="button">Back to Lounge Hub</button>
+          </div>
         </div>
       </div>
     </div>
@@ -234,11 +302,11 @@
          HALL OF FAME MODAL (#leaderboardModal)
          ================================================================= -->
     <div id="leaderboardModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="lbTitle">
-      <div class="glass-modal lb-modal">
+      <div class="studio-modal">
         <div class="modal-head">
           <div>
             <h2 id="lbTitle" class="modal-title">Hall of Fame</h2>
-            <p class="modal-sub">Local leaderboard, device records &amp; recent matches</p>
+            <p class="modal-sub">Wins, rivalries &amp; recent matches saved on this device.</p>
           </div>
           <button id="btnCloseLeaderboard" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
@@ -251,55 +319,54 @@
 
         <div id="lbContent" class="lb-content"></div>
 
-        <div class="modal-actions modal-actions-split">
-          <button id="btnResetStats" class="btn-danger-ghost" type="button">Clear Local Stats</button>
-          <button id="btnLbDone" class="pill-cta-secondary" type="button">Done</button>
+        <div class="modal-footer modal-footer-split">
+          <button id="btnResetStats" class="btn-danger-text" type="button">Clear Local Stats</button>
+          <button id="btnLbDone" class="btn-secondary" type="button">Done</button>
         </div>
       </div>
     </div>
 
     <!-- =================================================================
-         PARTY CUP SETUP MODAL (#cupModal)
+         PARTY CUP MODAL (#cupModal)
          ================================================================= -->
     <div id="cupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cupModalTitle">
-      <div class="glass-modal cup-modal">
+      <div class="studio-modal">
         <div class="modal-head">
           <div>
             <h2 id="cupModalTitle" class="modal-title">Whynt Party Cup</h2>
-            <p class="modal-sub">Multi-game offline gauntlet with live trophy standings</p>
+            <p class="modal-sub">Play our flagship lineup back-to-back with live standings.</p>
           </div>
           <button id="btnCloseCup" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
 
-        <div class="cup-config-row">
-          <span class="cfg-label">Series Length</span>
-          <div class="pace-pills">
-            <button class="cup-len-btn active" data-len="3" type="button">3 Games</button>
-            <button class="cup-len-btn" data-len="5" type="button">5 Games</button>
-            <button class="cup-len-btn" data-len="7" type="button">7 Games</button>
+        <div class="modal-row">
+          <span class="field-label">Series</span>
+          <div class="seg-control">
+            <button class="seg-btn cup-len-btn active" data-len="3" type="button">3 Games</button>
+            <button class="seg-btn cup-len-btn" data-len="5" type="button">All 5</button>
           </div>
         </div>
 
-        <div class="cup-config-row">
-          <span class="cfg-label">Players</span>
-          <div class="pace-pills" id="cupCountPills">
-            <button class="cup-mode-btn" data-count="1" type="button">1P vs AI</button>
-            <button class="cup-mode-btn active" data-count="2" type="button">2P</button>
-            <button class="cup-mode-btn" data-count="3" type="button">3P</button>
-            <button class="cup-mode-btn" data-count="4" type="button">4P</button>
+        <div class="modal-row">
+          <span class="field-label">Players</span>
+          <div class="seg-control" id="cupCountPills">
+            <button class="seg-btn cup-mode-btn" data-count="1" type="button">1P</button>
+            <button class="seg-btn cup-mode-btn active" data-count="2" type="button">2P</button>
+            <button class="seg-btn cup-mode-btn" data-count="3" type="button">3P</button>
+            <button class="seg-btn cup-mode-btn" data-count="4" type="button">4P</button>
           </div>
         </div>
 
         <div class="cup-preview-box">
-          <div class="cup-preview-head">
-            <span>Lineup Preview</span>
-            <button id="btnShuffleCup" class="btn-tiny-ghost" type="button">Shuffle</button>
+          <div class="lounge-block-head">
+            <span class="field-label">Lineup</span>
+            <button id="btnShuffleCup" class="btn-subtle" type="button">Shuffle</button>
           </div>
           <div id="cupLineupList" class="cup-lineup-list"></div>
         </div>
 
-        <div class="modal-actions">
-          <button id="btnLaunchCup" class="pill-cta-primary" type="button">Launch Party Cup</button>
+        <div class="modal-footer">
+          <button id="btnLaunchCup" class="btn-primary btn-full" type="button">Start Party Cup</button>
         </div>
       </div>
     </div>
@@ -308,150 +375,85 @@
          HOW TO PLAY GUIDE (#helpModal)
          ================================================================= -->
     <div id="helpModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
-      <div class="glass-modal help-modal">
+      <div class="studio-modal">
         <div class="modal-head">
           <div>
-            <h2 id="helpTitle" class="modal-title">Controls &amp; Rules</h2>
+            <h2 id="helpTitle" class="modal-title">How to Play</h2>
             <p class="modal-sub" id="helpGameSub">Game Guide</p>
           </div>
           <button id="btnCloseHelp" class="icon-close" type="button" aria-label="Close">✕</button>
         </div>
         <div id="helpBody" class="help-body"></div>
-        <div class="modal-actions">
-          <button id="btnHelpResume" class="pill-cta-primary" type="button">Back to Game</button>
+        <div class="modal-footer">
+          <button id="btnHelpResume" class="btn-primary btn-full" type="button">Back to Game</button>
         </div>
       </div>
     </div>
 
     <!-- =================================================================
-         ANIMATED VICTORY & CUP PODIUM OVERLAY (#victoryBackdrop)
+         VICTORY PODIUM OVERLAY (#victoryBackdrop)
          ================================================================= -->
     <div id="victoryBackdrop" class="victory-backdrop hidden" role="dialog" aria-modal="true">
       <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
-      <div class="victory-glass">
-        <div class="victory-badge-row">
-          <span class="victory-rank-pill" id="victoryRankPill">Match Complete</span>
-        </div>
+      <div class="victory-card">
+        <span class="victory-rank-pill" id="victoryRankPill">Match Complete</span>
         <div id="victoryOrb" class="victory-orb"></div>
         <div id="victoryHeading" class="victory-heading">ALEX WINS</div>
-        <div id="victorySub" class="victory-sub">Overdrive • 3 – 1</div>
+        <div id="victorySub" class="victory-sub">Connect 4</div>
 
         <div id="victoryScoreStrip" class="victory-score-strip"></div>
-
-        <div id="victoryStats" class="victory-stats">Peak Rally • 8 Exchanges</div>
-        <div id="victoryH2H" class="victory-h2h">Rivalry • ALEX 4 – 2 SAM</div>
+        <div id="victoryStats" class="victory-stats">Connect 4 in 11 moves</div>
+        <div id="victoryH2H" class="victory-h2h">Rivalry • ALEX 2 – 1 SAM</div>
 
         <div id="victoryCupStrip" class="victory-cup-strip hidden">
-          <div class="cup-strip-title" id="cupStripTitle">Party Cup Standings</div>
+          <div class="field-label" id="cupStripTitle">Party Cup Standings</div>
           <div class="cup-strip-scores" id="cupStripScores"></div>
         </div>
 
-        <div class="victory-pills">
-          <button id="btnRematch" class="pill-cta-primary" type="button">Rematch</button>
-          <button id="btnNextRandom" class="pill-cta-secondary" type="button">Next Random</button>
+        <div class="victory-actions">
+          <button id="btnRematch" class="btn-primary" type="button">Play Again</button>
+          <button id="btnNextRandom" class="btn-secondary" type="button">Next Game</button>
         </div>
-        <button id="btnAllGames" class="btn-text-back" type="button">Back to Arcade Hub</button>
+        <button id="btnAllGames" class="btn-text-link" type="button">Back to Lounge</button>
       </div>
     </div>
 
     <!-- =================================================================
-         ONLINE MULTIPLAYER ROOM MODAL (#onlineModal) — ZERO LOGIN P2P
+         FLOATING LIVE ROOM CHAT DRAWER (#chatDock)
          ================================================================= -->
-    <div id="onlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onlineModalTitle">
-      <div class="glass-modal online-modal">
-        <div class="modal-head">
-          <div>
-            <h2 id="onlineModalTitle" class="modal-title">Play Online</h2>
-            <p class="modal-sub">Zero login • Create a 4-letter Room Code or join a friend's room</p>
-          </div>
-          <button id="btnCloseOnline" class="icon-close" type="button" aria-label="Close">✕</button>
-        </div>
-
-        <!-- Disconnected View: Create or Join -->
-        <div id="onlineEntryView" class="online-entry-grid">
-          <div class="online-panel">
-            <div class="cfg-label">Host a Room</div>
-            <p class="online-panel-copy">Start a private 2P–4P room and share the 4-letter code or direct invite link.</p>
-            <button id="btnCreateRoom" class="pill-cta-primary" type="button">Create Room</button>
-          </div>
-
-          <div class="online-panel">
-            <div class="cfg-label">Join Friend's Room</div>
-            <p class="online-panel-copy">Enter your friend's 4-letter code to connect immediately.</p>
-            <div class="join-code-row">
-              <input id="inputRoomCode" class="glass-input code-input" type="text" maxlength="6" placeholder="K7MX" autocomplete="off" />
-              <button id="btnJoinRoom" class="pill-cta-secondary join-go-btn" type="button">Join</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Connecting / Error Status -->
-        <div id="onlineStatusBox" class="online-status-box hidden"></div>
-
-        <!-- Connected Room Lobby View -->
-        <div id="onlineLobbyView" class="online-lobby-view hidden">
-          <div class="room-code-banner">
-            <div>
-              <div class="cfg-label">Room Code</div>
-              <div class="room-code-big" id="lblRoomCode">K7MX</div>
-            </div>
-            <div class="room-code-actions">
-              <button id="btnCopyRoomCode" class="btn-tiny-ghost" type="button">Copy Code</button>
-              <button id="btnCopyInviteLink" class="pill-cta-primary copy-link-btn" type="button">Copy Invite Link</button>
-            </div>
-          </div>
-
-          <div class="room-players-section">
-            <div class="room-sec-head">
-              <span class="cfg-label" id="lblRoomCount">Connected Squad (1/4)</span>
-              <span class="ping-pill" id="lblRoomPing">HOST</span>
-            </div>
-            <div id="onlineRosterList" class="online-roster-list"></div>
-          </div>
-
-          <div class="room-lobby-note" id="lblRoomHint">Share the invite link—once your friend joins, close this modal and tap any game card to launch together!</div>
-
-          <div class="modal-actions modal-actions-split">
-            <button id="btnLeaveRoom" class="btn-danger-ghost" type="button">Leave Room</button>
-            <button id="btnRoomPickGame" class="pill-cta-primary" type="button">Choose a Game</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- =================================================================
-         FLOATING LIVE P2P ROOM CHAT DRAWER (#chatDock)
-         ================================================================= -->
-    <div id="chatDock" class="chat-dock hidden">
-      <div id="chatPanel" class="chat-panel hidden" role="region" aria-label="Room Chat">
+    <aside id="chatDock" class="chat-dock hidden" aria-label="Live Room Chat">
+      <div id="chatPanel" class="chat-panel hidden">
         <div class="chat-head">
           <span class="online-dot live"></span>
-          <span class="chat-title" id="chatRoomLabel">Room Chat</span>
-          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Minimize Chat">✕</button>
+          <span id="chatRoomLabel" class="chat-title">Room Chat</span>
+          <button id="btnCloseChat" class="icon-close icon-close-xs" type="button" aria-label="Minimize chat">✕</button>
         </div>
         <div id="chatMessages" class="chat-messages"></div>
         <div class="chat-quick-bar" id="chatQuickBar">
           <button class="quick-chip" data-msg="GG!" type="button">GG</button>
-          <button class="quick-chip" data-msg="REMATCH!" type="button">Rematch</button>
-          <button class="quick-chip" data-msg="NO WAY!" type="button">No way</button>
-          <button class="quick-chip" data-msg="CLUTCH!" type="button">Clutch</button>
-          <button class="quick-chip" data-msg="READY!" type="button">Ready</button>
+          <button class="quick-chip" data-msg="Rematch?" type="button">Rematch</button>
+          <button class="quick-chip" data-msg="Nice move!" type="button">Nice move</button>
+          <button class="quick-chip" data-msg="No way!" type="button">No way</button>
+          <button class="quick-chip" data-msg="Ready!" type="button">Ready</button>
         </div>
         <form id="chatForm" class="chat-input-row">
-          <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Send message..." autocomplete="off" />
+          <input id="chatInput" class="chat-input" type="text" maxlength="120" placeholder="Say something..." autocomplete="off" />
           <button class="chat-send-btn" type="submit" aria-label="Send">→</button>
         </form>
       </div>
 
       <button id="btnChatToggle" class="chat-fab" type="button" aria-label="Open Room Chat">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         <span>Chat</span>
         <span id="chatUnreadBadge" class="chat-unread hidden">0</span>
       </button>
-    </div>
+    </aside>
+
+    <!-- Subtle Top-Center Toasts -->
+    <div id="toastRack" class="toast-rack" aria-live="polite"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="art.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>

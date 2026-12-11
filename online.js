@@ -38,8 +38,11 @@
     let pingMs = 0;
     let hostConn = null;
     const guestConns = new Map(); // slotIndex -> { conn, player }
-    let roomRoster = []; // [{ slot, name, avatar, color, mark, isHost, isAi:false }]
+    let roomRoster = []; // [{ slot, name, avatar, color, mark, isHost, ready, isAi:false }]
     let pingTimer = null;
+    let hostProfileRef = null;
+    let hostReady = true;
+    let roomVibe = 'relax'; // 'relax' | 'balanced' | 'pro'
 
     function notifyState() {
       if (callbacks.onStateChange) {
@@ -56,6 +59,7 @@
         errorMsg,
         localSlot,
         pingMs,
+        vibe: roomVibe,
         roster: roomRoster.map((p) => ({ ...p })),
         inviteUrl: roomCode ? `${window.location.origin}${window.location.pathname}?room=${roomCode}` : ''
       };
@@ -72,7 +76,9 @@
       });
     }
 
-    function rebuildHostRoster(localProfile) {
+    function rebuildHostRoster(localProfile = hostProfileRef) {
+      if (!localProfile) return;
+      hostProfileRef = localProfile;
       const slots = global.WhyntStore.PLAYER_SLOTS;
       const list = [{
         slot: 0,
@@ -81,6 +87,7 @@
         color: slots[0].color,
         mark: slots[0].mark,
         isHost: true,
+        ready: hostReady,
         isAi: false
       }];
 
@@ -93,12 +100,13 @@
           color: slots[slotIdx % 4].color,
           mark: slots[slotIdx % 4].mark,
           isHost: false,
+          ready: !!entry.player.ready,
           isAi: false
         });
       });
 
       roomRoster = list;
-      broadcast({ t: 'roster', roster: roomRoster, roomCode });
+      broadcast({ t: 'roster', roster: roomRoster, roomCode, vibe: roomVibe });
       notifyState();
     }
 
@@ -121,15 +129,19 @@
       errorMsg = '';
       localSlot = 0;
       pingMs = 0;
+      hostReady = true;
       roomRoster = [];
       notifyState();
     }
 
-    async function hostRoom(localProfile) {
+    async function hostRoom(localProfile, vibe = 'relax') {
       cleanup();
       status = 'connecting';
       role = 'host';
       localSlot = 0;
+      roomVibe = vibe || 'relax';
+      hostProfileRef = localProfile;
+      hostReady = true;
       roomCode = generateCode();
       errorMsg = '';
       notifyState();
@@ -170,12 +182,19 @@
               conn,
               player: {
                 name: String(msg.name || `PLAYER ${freeSlot + 1}`).slice(0, 14).toUpperCase(),
-                avatar: msg.avatar || global.WhyntStore.PLAYER_SLOTS[freeSlot].defaultAvatar
+                avatar: msg.avatar || global.WhyntStore.PLAYER_SLOTS[freeSlot].defaultAvatar,
+                ready: false
               }
             });
-            conn.send({ t: 'welcome', slot: freeSlot, roomCode });
-            rebuildHostRoster(localProfile);
+            conn.send({ t: 'welcome', slot: freeSlot, roomCode, vibe: roomVibe });
+            rebuildHostRoster();
             if (callbacks.onToast) callbacks.onToast(`${guestConns.get(freeSlot).player.name} joined room!`);
+          } else if (msg.t === 'ready') {
+            const entry = guestConns.get(freeSlot);
+            if (entry) {
+              entry.player.ready = !!msg.ready;
+              rebuildHostRoster();
+            }
           } else if (msg.t === 'ping') {
             conn.send({ t: 'pong', ts: msg.ts });
           } else if (callbacks.onMessage) {
@@ -186,21 +205,21 @@
         conn.on('close', () => {
           const left = guestConns.get(freeSlot);
           guestConns.delete(freeSlot);
-          rebuildHostRoster(localProfile);
+          rebuildHostRoster();
           if (left && callbacks.onToast) callbacks.onToast(`${left.player.name} left room.`);
           if (callbacks.onPeerLeft) callbacks.onPeerLeft(freeSlot);
         });
 
         conn.on('error', () => {
           guestConns.delete(freeSlot);
-          rebuildHostRoster(localProfile);
+          rebuildHostRoster();
         });
       });
 
       peer.on('error', (err) => {
         if (err && err.type === 'unavailable-id') {
           // Rare room code collision — retry automatically with fresh code
-          hostRoom(localProfile);
+          hostRoom(localProfile, roomVibe);
           return;
         }
         status = 'error';
@@ -260,19 +279,19 @@
           if (!msg || typeof msg !== 'object') return;
           if (msg.t === 'full') {
             clearTimeout(timeoutId);
-            status = 'error';
-            errorMsg = 'Room is full (max 4 players).';
             cleanup();
             status = 'error';
             errorMsg = 'Room is full (max 4 players).';
             notifyState();
           } else if (msg.t === 'welcome') {
             localSlot = msg.slot;
+            if (msg.vibe) roomVibe = msg.vibe;
             status = 'connected';
             notifyState();
             if (callbacks.onToast) callbacks.onToast(`Connected to room ${code}!`);
           } else if (msg.t === 'roster') {
             roomRoster = msg.roster || [];
+            if (msg.vibe) roomVibe = msg.vibe;
             notifyState();
           } else if (msg.t === 'pong') {
             pingMs = Math.max(1, Math.round(performance.now() - msg.ts));
@@ -308,6 +327,22 @@
       });
     }
 
+    function setVibe(nextVibe) {
+      roomVibe = nextVibe || 'relax';
+      if (role === 'host' && status === 'connected') rebuildHostRoster();
+      else notifyState();
+    }
+
+    function toggleReady() {
+      if (role === 'host' && status === 'connected') {
+        hostReady = !hostReady;
+        rebuildHostRoster();
+      } else if (role === 'guest' && status === 'connected') {
+        const me = roomRoster.find((p) => p.slot === localSlot);
+        sendToHost({ t: 'ready', ready: !(me && me.ready) });
+      }
+    }
+
     function broadcast(payload) {
       if (role !== 'host') return;
       guestConns.forEach(({ conn }) => {
@@ -326,6 +361,8 @@
       hostRoom,
       joinRoom,
       leaveRoom: cleanup,
+      setVibe,
+      toggleReady,
       broadcast,
       sendToHost,
       getInfo,

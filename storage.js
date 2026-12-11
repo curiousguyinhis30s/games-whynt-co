@@ -7,12 +7,12 @@
 
   const STORAGE_KEY = 'whynt_games_v3';
 
-  const VALID_EMBLEMS = ['bolt', 'fox', 'crown', 'prism', 'nova', 'wing', 'hex', 'visor'];
+  const VALID_EMBLEMS = ['bolt', 'fox', 'prism', 'orbit', 'crown', 'nova', 'shield', 'bot'];
 
   const PLAYER_SLOTS = [
-    { id: 0, label: 'Player 1', color: '#FF5C1A', colorName: 'Orange', mark: 'X', keyHint: 'Q / W / A-D', defaultAvatar: 'bolt' },
-    { id: 1, label: 'Player 2', color: '#38BDF8', colorName: 'Sky',    mark: 'O', keyHint: 'P / ↑ / ←-→', defaultAvatar: 'fox' },
-    { id: 2, label: 'Player 3', color: '#34D399', colorName: 'Mint',   mark: '▲', keyHint: 'Z / I / J-L', defaultAvatar: 'prism' },
+    { id: 0, label: 'Player 1', color: '#FF5D2E', colorName: 'Orange', mark: 'X', keyHint: 'Q / W / A-D', defaultAvatar: 'bolt' },
+    { id: 1, label: 'Player 2', color: '#60A5FA', colorName: 'Sky',    mark: 'O', keyHint: 'P / ↑ / ←-→', defaultAvatar: 'fox' },
+    { id: 2, label: 'Player 3', color: '#4ADE80', colorName: 'Mint',   mark: '▲', keyHint: 'Z / I / J-L', defaultAvatar: 'prism' },
     { id: 3, label: 'Player 4', color: '#FBBF24', colorName: 'Gold',   mark: '◆', keyHint: 'M / 8 / 4-6', defaultAvatar: 'crown' }
   ];
 
