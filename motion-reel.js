@@ -1,5 +1,5 @@
 /* =====================================================================
- * WHYNT ATELIER — LIVE INTERACTIVE HERO SHOWCASE (5 FLAGSHIP EDITIONS)
+ * WHYNT ATELIER — LIVE INTERACTIVE HERO SHOWCASE (SOLO + MULTIPLAYER)
  * Warm mineral-basalt stages & enamel physics matching the hovered edition.
  * ===================================================================== */
 (function (global) {
@@ -7,7 +7,16 @@
 
   const REELS = [
     {
+      gameId: 'tile2048',
+      modes: ['solo'],
+      edition: 'SOLO ORIGINAL · ZERO TIMER',
+      label: 'Glass 2048',
+      headline: 'Glass 2048',
+      sub: 'Tactile 4×4 enamel tile puzzle with elastic merge cascades, unlimited undo, and swipe or arrow controls.'
+    },
+    {
       gameId: 'connect4',
+      modes: ['solo', 'multi'],
       edition: 'EDITION 01 · ZERO TIMER',
       label: 'Connect 4',
       headline: 'Connect 4',
@@ -15,13 +24,15 @@
     },
     {
       gameId: 'pong',
+      modes: ['solo', 'multi'],
       edition: 'EDITION 02 · ARCADE DUEL',
       label: 'Glass Pong',
       headline: 'Glass Pong',
-      sub: 'Crisp opening pace, fair rally speed cap, and floating upgrades that widen or shrink your paddle mid-rally.'
+      sub: 'Crisp opening pace, fair rally speed cap, bottom-first perspective, and floating paddle upgrades.'
     },
     {
       gameId: 'tug',
+      modes: ['solo', 'multi'],
       edition: 'EDITION 03 · RHYTHM TUG',
       label: 'Core Tug',
       headline: 'Core Tug',
@@ -29,6 +40,7 @@
     },
     {
       gameId: 'reversi',
+      modes: ['solo', 'multi'],
       edition: 'EDITION 04 · ZERO TIMER',
       label: 'Glass Flip',
       headline: 'Glass Flip',
@@ -36,6 +48,7 @@
     },
     {
       gameId: 'boxes',
+      modes: ['solo', 'multi'],
       edition: 'EDITION 05 · ZERO TIMER',
       label: 'Neon Boxes',
       headline: 'Neon Boxes',
@@ -46,6 +59,7 @@
   function createMotionReel(canvas, onReelChange) {
     const ctx = canvas.getContext('2d');
     let w = 800, h = 420, dpr = 1;
+    let activeMode = 'solo';
     let activeIdx = 0;
     let t = 0;
     let running = true;
@@ -53,6 +67,12 @@
     let lockedByUser = false;
     let reelElapsed = 0;
     const REEL_DURATION = 9.0;
+
+    function getVisibleIndices() {
+      const idxs = [];
+      REELS.forEach((r, i) => { if (r.modes.includes(activeMode)) idxs.push(i); });
+      return idxs.length ? idxs : [0];
+    }
 
     function resize() {
       const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : { width: 800, height: 420 };
@@ -68,6 +88,17 @@
       reelElapsed = 0;
       if (lock) lockedByUser = true;
       if (onReelChange) onReelChange(REELS[activeIdx], activeIdx);
+    }
+
+    function setModeFilter(mode) {
+      activeMode = mode === 'multi' ? 'multi' : 'solo';
+      lockedByUser = false;
+      const visible = getVisibleIndices();
+      if (!visible.includes(activeIdx)) {
+        setReel(visible[0], false);
+      } else {
+        setReel(activeIdx, false);
+      }
     }
 
     function selectByGameId(gameId) {
@@ -106,12 +137,72 @@
       ctx.fillRect(0, 0, w, h);
     }
 
+    function draw2048Scene() {
+      drawStageGlow('rgba(222, 162, 58, 0.16)', 'rgba(234, 88, 51, 0.09)');
+      const cx = w * 0.69 + (pointerX - 0.5) * 14;
+      const cy = h * 0.48 + (pointerY - 0.5) * 10;
+      const size = Math.min(w * 0.34, h * 0.68, 212);
+      const pad = 10, gap = 7;
+      const cell = (size - pad * 2 - gap * 3) / 4;
+
+      ctx.save();
+      ctx.translate(cx - size * 0.5, cy - size * 0.5);
+      ctx.fillStyle = 'rgba(24, 22, 19, 0.92)';
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.14)';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(0, 0, size, size, 18); ctx.fill(); ctx.stroke();
+
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          ctx.fillStyle = '#0D0C0A';
+          ctx.beginPath(); ctx.roundRect(pad + c * (cell + gap), pad + r * (cell + gap), cell, cell, 8); ctx.fill();
+        }
+      }
+
+      const cycle = (t * 0.55) % 1;
+      const slide = Math.min(1, cycle * 2.2);
+      const ease = 1 - Math.pow(1 - slide, 3);
+      const pulse = cycle > 0.46 ? 1 + Math.sin(Math.min(1, (cycle - 0.46) * 4.5) * Math.PI) * 0.12 : 1;
+
+      const staticTiles = [
+        { r: 0, c: 0, v: 4, bg: '#26231F', fg: '#ABA396' },
+        { r: 1, c: 1, v: 64, bg: '#5294D8', fg: '#FFFDF9' },
+        { r: 2, c: 2, v: 256, bg: '#44A87D', fg: '#FFFDF9' },
+        { r: 3, c: 1, v: 32, bg: '#EA5833', fg: '#FFFDF9' }
+      ];
+
+      const drawTile = (r, c, v, bg, fg, sc = 1) => {
+        const tx = pad + c * (cell + gap) + cell * 0.5;
+        const ty = pad + r * (cell + gap) + cell * 0.5;
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.scale(sc, sc);
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.roundRect(-cell * 0.5, -cell * 0.5, cell, cell, 8); ctx.fill();
+        ctx.strokeStyle = 'rgba(243,239,230,0.22)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `700 ${v >= 1024 ? 11 : 13}px "IBM Plex Mono", monospace`;
+        ctx.fillText(String(v), 0, 1);
+        ctx.restore();
+      };
+
+      staticTiles.forEach((tl) => drawTile(tl.r, tl.c, tl.v, tl.bg, tl.fg, 1));
+      if (cycle < 0.46) {
+        drawTile(3, 2 + ease, 1024, '#DEA23A', '#14110B', 1);
+        drawTile(3, 3, 1024, '#DEA23A', '#14110B', 1);
+      } else {
+        drawTile(3, 3, 2048, '#F5C45E', '#14110B', pulse);
+      }
+      ctx.restore();
+    }
+
     function drawConnect4Scene() {
       drawStageGlow('rgba(234, 88, 51, 0.16)', 'rgba(82, 148, 216, 0.08)');
       const bx = w * 0.69 + (pointerX - 0.5) * 14;
-      const by = h * 0.52 + (pointerY - 0.5) * 10;
+      const by = h * 0.48 + (pointerY - 0.5) * 10;
       const cols = 7, rows = 6;
-      const cell = Math.min(w * 0.042, h * 0.105, 36);
+      const cell = Math.min(w * 0.041, h * 0.098, 34);
       const bw = cols * cell + 24, bh = rows * cell + 24;
 
       ctx.save();
@@ -119,10 +210,7 @@
       ctx.fillStyle = 'rgba(26, 24, 21, 0.92)';
       ctx.strokeStyle = 'rgba(243, 239, 230, 0.14)';
       ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(0, 0, bw, bh, 18);
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(0, 0, bw, bh, 18); ctx.fill(); ctx.stroke();
 
       const pattern = [
         [2, 5, 0], [3, 5, 1], [4, 5, 0], [3, 4, 0], [4, 4, 1],
@@ -137,16 +225,8 @@
           const slot = map.get(`${c}_${r}`);
           ctx.beginPath();
           ctx.arc(cx, cy, cell * 0.36, 0, Math.PI * 2);
-          if (slot === 0) {
-            ctx.fillStyle = '#EA5833';
-            ctx.fill();
-          } else if (slot === 1) {
-            ctx.fillStyle = '#5294D8';
-            ctx.fill();
-          } else {
-            ctx.fillStyle = '#0B0A09';
-            ctx.fill();
-          }
+          ctx.fillStyle = slot === 0 ? '#EA5833' : (slot === 1 ? '#5294D8' : '#0B0A09');
+          ctx.fill();
         }
       }
 
@@ -169,18 +249,15 @@
     function drawPongScene() {
       drawStageGlow('rgba(82, 148, 216, 0.14)', 'rgba(234, 88, 51, 0.1)');
       const cx = w * 0.69 + (pointerX - 0.5) * 14;
-      const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const tw = Math.min(w * 0.44, 340), th = Math.min(h * 0.68, 220);
+      const cy = h * 0.48 + (pointerY - 0.5) * 10;
+      const tw = Math.min(w * 0.42, 330), th = Math.min(h * 0.62, 206);
 
       ctx.save();
       ctx.translate(cx - tw * 0.5, cy - th * 0.5);
       ctx.fillStyle = 'rgba(22, 20, 18, 0.9)';
       ctx.strokeStyle = 'rgba(243, 239, 230, 0.13)';
       ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.roundRect(0, 0, tw, th, 18);
-      ctx.fill();
-      ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(0, 0, tw, th, 18); ctx.fill(); ctx.stroke();
 
       ctx.strokeStyle = 'rgba(243,239,230,0.09)';
       ctx.setLineDash([5, 6]);
@@ -189,8 +266,8 @@
 
       const bx = tw * (0.5 + Math.sin(t * 2.0) * 0.34);
       const by = th * (0.5 + Math.cos(t * 1.55) * 0.3);
-      const leftH = 62 + Math.sin(t * 1.1) * 14;
-      const rightH = 52 - Math.sin(t * 1.1) * 12;
+      const leftH = 60 + Math.sin(t * 1.1) * 14;
+      const rightH = 50 - Math.sin(t * 1.1) * 12;
 
       ctx.fillStyle = '#EA5833';
       ctx.beginPath(); ctx.roundRect(18, by - leftH * 0.5, 9, leftH, 4.5); ctx.fill();
@@ -214,8 +291,8 @@
     function drawTugScene() {
       drawStageGlow('rgba(222, 162, 58, 0.14)', 'rgba(234, 88, 51, 0.1)');
       const cx = w * 0.69 + (pointerX - 0.5) * 14;
-      const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const span = Math.min(w * 0.18, 130);
+      const cy = h * 0.48 + (pointerY - 0.5) * 10;
+      const span = Math.min(w * 0.18, 128);
       const pull = Math.sin(t * 2.1) * 26;
 
       ctx.save();
@@ -248,8 +325,8 @@
     function drawReversiScene() {
       drawStageGlow('rgba(68, 168, 125, 0.13)', 'rgba(234, 88, 51, 0.08)');
       const cx = w * 0.69 + (pointerX - 0.5) * 14;
-      const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const size = Math.min(w * 0.34, h * 0.72, 224);
+      const cy = h * 0.48 + (pointerY - 0.5) * 10;
+      const size = Math.min(w * 0.34, h * 0.66, 210);
       const cell = size / 6;
 
       ctx.save();
@@ -288,8 +365,8 @@
     function drawBoxesScene() {
       drawStageGlow('rgba(82, 148, 216, 0.13)', 'rgba(234, 88, 51, 0.09)');
       const cx = w * 0.69 + (pointerX - 0.5) * 14;
-      const cy = h * 0.5 + (pointerY - 0.5) * 10;
-      const size = Math.min(w * 0.34, h * 0.68, 216);
+      const cy = h * 0.48 + (pointerY - 0.5) * 10;
+      const size = Math.min(w * 0.34, h * 0.64, 206);
       const step = size / 3;
 
       ctx.save();
@@ -332,13 +409,19 @@
       t += dt;
       if (!lockedByUser) {
         reelElapsed += dt;
-        if (reelElapsed >= REEL_DURATION) setReel(activeIdx + 1, false);
+        if (reelElapsed >= REEL_DURATION) {
+          const visible = getVisibleIndices();
+          const curPos = visible.indexOf(activeIdx);
+          const nextIdx = visible[(curPos + 1) % visible.length];
+          setReel(nextIdx, false);
+        }
       }
 
       ctx.save();
       ctx.scale(dpr, dpr);
       const id = REELS[activeIdx].gameId;
-      if (id === 'connect4') drawConnect4Scene();
+      if (id === 'tile2048') draw2048Scene();
+      else if (id === 'connect4') drawConnect4Scene();
       else if (id === 'pong') drawPongScene();
       else if (id === 'tug') drawTugScene();
       else if (id === 'reversi') drawReversiScene();
@@ -347,7 +430,7 @@
     }
 
     function getActiveReel() { return REELS[activeIdx]; }
-    return { REELS, resize, setReel, selectByGameId, setPointer, setRunning, stepAndDraw, getActiveReel };
+    return { REELS, resize, setReel, setModeFilter, selectByGameId, setPointer, setRunning, stepAndDraw, getActiveReel };
   }
 
   global.createWhyntMotionReel = createMotionReel;

@@ -22,7 +22,11 @@
     close: '<svg viewBox="0 0 24 24" fill="none"><path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="square"/></svg>',
     chat: '<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6.2A2.2 2.2 0 0 1 6.7 4h10.6a2.2 2.2 0 0 1 2.2 2.2v8.1a2.2 2.2 0 0 1-2.2 2.2H11l-4.5 3.3v-3.3H6.7a2.2 2.2 0 0 1-2.2-2.2V6.2Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/><path d="M8.5 9.2h7M8.5 12.6h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="square"/></svg>',
     send: '<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 11.8 19.5 5l-4.2 14.5-3.4-5.2-7.4-2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    undo: '<svg viewBox="0 0 24 24" fill="none"><path d="M8.5 7.5 4 12l4.5 4.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/><path d="M4.8 12h9.7a4.5 4.5 0 0 1 0 9H12" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/></svg>'
+    undo: '<svg viewBox="0 0 24 24" fill="none"><path d="M8.5 7.5 4 12l4.5 4.5" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/><path d="M4.8 12h9.7a4.5 4.5 0 0 1 0 9H12" stroke="currentColor" stroke-width="1.85" stroke-linecap="square"/></svg>',
+    solo: '<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>',
+    multi: '<svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8.5" r="3" stroke="currentColor" stroke-width="1.75"/><path d="M3.8 19a5.4 5.4 0 0 1 10.4 0" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"/><circle cx="16.4" cy="9.4" r="2.4" stroke="currentColor" stroke-width="1.6" opacity="0.72"/><path d="M15.4 14.5a4.4 4.4 0 0 1 4.8 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" opacity="0.72"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none"><circle cx="8.5" cy="12" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M12.2 12H20M17 12v3M19.8 12v2.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5" stroke="currentColor" stroke-width="1.75"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7" stroke="currentColor" stroke-width="1.75"/></svg>'
   };
 
   function getUiIcon(name) {
@@ -235,6 +239,40 @@
             <circle cx="96" cy="45" r="3.6"/><circle cx="138" cy="45" r="3.6"/><circle cx="180" cy="45" r="3.6"/><circle cx="222" cy="45" r="3.6"/>
             <circle cx="96" cy="87" r="3.6"/><circle cx="138" cy="87" r="3.6"/><circle cx="180" cy="87" r="3.6"/><circle cx="222" cy="87" r="3.6"/>
             <circle cx="96" cy="129" r="3.6"/><circle cx="138" cy="129" r="3.6"/><circle cx="180" cy="129" r="3.6"/><circle cx="222" cy="129" r="3.6"/>
+          </g>
+        </svg>`,
+
+      tile2048: `
+        <svg viewBox="0 0 320 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="at_2048bg" cx="50%" cy="46%" r="74%">
+              <stop offset="0%" stop-color="#282115"/><stop offset="100%" stop-color="#0E0D0B"/>
+            </radialGradient>
+            <linearGradient id="at_goldtile" x1="162" y1="96" x2="218" y2="152" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#F6C868"/><stop offset="100%" stop-color="#C98722"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="190" fill="url(#at_2048bg)"/>
+          <rect x="86" y="20" width="148" height="150" rx="18" fill="#141311" stroke="rgba(243,239,230,0.16)" stroke-width="1.2"/>
+          <!-- Recessed 3x3 showcase tiles -->
+          <rect x="98" y="32" width="38" height="38" rx="8" fill="#1D1B18" stroke="rgba(243,239,230,0.08)"/>
+          <rect x="141" y="32" width="38" height="38" rx="8" fill="#2A241E" stroke="rgba(243,239,230,0.12)"/>
+          <rect x="184" y="32" width="38" height="38" rx="8" fill="#0B0A09"/>
+          <rect x="98" y="76" width="38" height="38" rx="8" fill="#5294D8" fill-opacity="0.24" stroke="#5294D8" stroke-width="1.2"/>
+          <rect x="141" y="76" width="38" height="38" rx="8" fill="#EA5833" stroke="rgba(243,239,230,0.32)" stroke-width="1"/>
+          <rect x="184" y="76" width="38" height="38" rx="8" fill="#44A87D" fill-opacity="0.28" stroke="#44A87D" stroke-width="1.2"/>
+          <rect x="98" y="120" width="38" height="38" rx="8" fill="#0B0A09"/>
+          <rect x="141" y="120" width="38" height="38" rx="8" fill="#2A241E" stroke="rgba(243,239,230,0.12)"/>
+          <rect x="184" y="120" width="38" height="38" rx="8" fill="url(#at_goldtile)" stroke="rgba(255,250,235,0.65)" stroke-width="1.2"/>
+          <!-- Sculpted monospace numerals -->
+          <g text-anchor="middle" dominant-baseline="central" font-family="IBM Plex Mono, monospace" font-weight="700">
+            <text x="117" y="51" fill="#ABA396" font-size="13">4</text>
+            <text x="160" y="51" fill="#F3EFE6" font-size="13">16</text>
+            <text x="117" y="95" fill="#A8D0F5" font-size="12">64</text>
+            <text x="160" y="95" fill="#FFFDF9" font-size="12">128</text>
+            <text x="203" y="95" fill="#9EE3C4" font-size="11">512</text>
+            <text x="160" y="139" fill="#F3EFE6" font-size="12">32</text>
+            <text x="203" y="139" fill="#14110B" font-size="10.5">2048</text>
           </g>
         </svg>`
     };

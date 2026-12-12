@@ -1054,19 +1054,41 @@
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
+      // Subtle drifting warm ivory motes (organic depth, zero grid clutter)
+      ctx.save();
+      for (let i = 0; i < 14; i++) {
+        const px = ((i * 0.173 + st.time * (0.008 + (i % 3) * 0.003)) % 1) * w;
+        const py = ((i * 0.271 + Math.sin(st.time * 0.45 + i * 1.9) * 0.04 + 1) % 1) * h;
+        const r = 1.1 + (i % 3) * 0.6;
+        ctx.fillStyle = `rgba(243, 239, 230, ${0.045 + Math.sin(st.time * 1.3 + i) * 0.025})`;
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Gentle bottom orientation aura for local player's side
+      const mySlot = st.netMode === 'local' ? 0 : st.localSlot;
+      const myRgb = SLOT_RGB[mySlot % 4];
+      const botGlow = ctx.createRadialGradient(w * 0.5, h * 0.98, 12, w * 0.5, h * 0.98, Math.min(w, h) * 0.44);
+      botGlow.addColorStop(0, `rgba(${myRgb}, 0.09)`);
+      botGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = botGlow;
+      ctx.fillRect(0, 0, w, h);
+
       if (st.causticPulsePos.strength > 0) {
         const ix = st.causticPulsePos.x * w, iy = st.causticPulsePos.y * h;
         const ir = Math.min(w, h) * 0.28 * (1.2 - st.causticPulsePos.strength * 0.2);
         const rgb = SLOT_RGB[st.causticPulsePos.slot % 4];
         const ig = ctx.createRadialGradient(ix, iy, 4, ix, iy, ir);
-        ig.addColorStop(0, `rgba(${rgb}, ${0.20 * st.causticPulsePos.strength})`);
+        ig.addColorStop(0, `rgba(${rgb}, ${0.22 * st.causticPulsePos.strength})`);
         ig.addColorStop(1, `rgba(${rgb}, 0)`);
         ctx.fillStyle = ig; ctx.fillRect(0, 0, w, h);
       }
 
       roundRectPath(14, 14, w - 28, h - 28, 24);
       ctx.lineWidth = 1;
-      ctx.strokeStyle = 'rgba(243, 239, 230, 0.08)';
+      ctx.strokeStyle = 'rgba(243, 239, 230, 0.085)';
       ctx.stroke();
     }
 

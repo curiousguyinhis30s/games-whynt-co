@@ -1,6 +1,7 @@
 /* =====================================================================
- * WHYNT GAMES — ZERO-LOGIN WEBRTC P2P ONLINE MULTIPLAYER (2P–4P)
- * 4-Letter Room Codes + Direct ?room=XXXX Invite Links via PeerJS WebRTC
+ * WHYNT GAMES — ZERO-LOGIN WEBRTC P2P MULTI-ROOM ONLINE ENGINE (2P–4P)
+ * Supports unlimited simultaneous rooms via custom Room Passcodes / Passwords,
+ * optional secret Host Lock PIN, and direct ?room=PASSCODE invite links.
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -25,20 +26,26 @@
   }
 
   function cleanCode(str) {
-    return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+  }
+
+  function cleanPin(str) {
+    return String(str || '').trim().slice(0, 16);
   }
 
   function createOnlineManager(callbacks = {}) {
     let peer = null;
     let role = 'offline'; // 'offline' | 'host' | 'guest'
     let roomCode = '';
-    let status = 'idle'; // 'idle' | 'connecting' | 'connected' | 'error'
+    let roomPin = ''; // Optional secret PIN set by host
+    let isCustomCode = false;
+    let status = 'idle'; // 'idle' | 'connecting' | 'connected' | 'needPin' | 'error'
     let errorMsg = '';
     let localSlot = 0;
     let pingMs = 0;
     let hostConn = null;
     const guestConns = new Map(); // slotIndex -> { conn, player }
-    let roomRoster = []; // [{ slot, name, avatar, color, mark, isHost, ready, isAi:false }]
+    let roomRoster = [];
     let pingTimer = null;
     let hostProfileRef = null;
     let hostReady = true;
@@ -55,13 +62,14 @@
         role,
         online: role !== 'offline' && status === 'connected',
         roomCode,
+        locked: !!roomPin,
         status,
         errorMsg,
         localSlot,
         pingMs,
         vibe: roomVibe,
         roster: roomRoster.map((p) => ({ ...p })),
-        inviteUrl: roomCode ? `${window.location.origin}${window.location.pathname}?room=${roomCode}` : ''
+        inviteUrl: roomCode ? `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomCode)}` : ''
       };
     }
 
@@ -106,7 +114,7 @@
       });
 
       roomRoster = list;
-      broadcast({ t: 'roster', roster: roomRoster, roomCode, vibe: roomVibe });
+      broadcast({ t: 'roster', roster: roomRoster, roomCode, vibe: roomVibe, locked: !!roomPin });
       notifyState();
     }
 
@@ -125,6 +133,8 @@
       if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
       role = 'offline';
       roomCode = '';
+      roomPin = '';
+      isCustomCode = false;
       status = 'idle';
       errorMsg = '';
       localSlot = 0;
@@ -134,7 +144,15 @@
       notifyState();
     }
 
-    async function hostRoom(localProfile, vibe = 'relax') {
+    async function hostRoom(localProfile, vibe = 'relax', customCodeInput = '', optionalPin = '') {
+      const custom = cleanCode(customCodeInput);
+      if (customCodeInput && custom.length < 3) {
+        status = 'error';
+        errorMsg = 'Custom room password must be at least 3 letters/numbers.';
+        notifyState();
+        return;
+      }
+
       cleanup();
       status = 'connecting';
       role = 'host';
@@ -142,7 +160,9 @@
       roomVibe = vibe || 'relax';
       hostProfileRef = localProfile;
       hostReady = true;
-      roomCode = generateCode();
+      isCustomCode = custom.length >= 3;
+      roomCode = isCustomCode ? custom : generateCode();
+      roomPin = cleanPin(optionalPin);
       errorMsg = '';
       notifyState();
 
@@ -161,8 +181,11 @@
 
       peer.on('open', () => {
         status = 'connected';
+        if (global.WhyntStore && global.WhyntStore.addRecentRoom) {
+          global.WhyntStore.addRecentRoom(roomCode, 'host');
+        }
         rebuildHostRoster(localProfile);
-        if (callbacks.onToast) callbacks.onToast(`Room ${roomCode} open — share link!`);
+        if (callbacks.onToast) callbacks.onToast(`Room ${roomCode} open — share link or password!`);
       });
 
       peer.on('connection', (conn) => {
@@ -175,9 +198,15 @@
           return;
         }
 
+        let verified = !roomPin;
         conn.on('data', (msg) => {
           if (!msg || typeof msg !== 'object') return;
           if (msg.t === 'hello') {
+            if (roomPin && cleanPin(msg.pin) !== roomPin) {
+              conn.send({ t: 'needPin', badPin: !!msg.pin, roomCode });
+              return;
+            }
+            verified = true;
             guestConns.set(freeSlot, {
               conn,
               player: {
@@ -186,9 +215,11 @@
                 ready: false
               }
             });
-            conn.send({ t: 'welcome', slot: freeSlot, roomCode, vibe: roomVibe });
+            conn.send({ t: 'welcome', slot: freeSlot, roomCode, vibe: roomVibe, locked: !!roomPin });
             rebuildHostRoster();
             if (callbacks.onToast) callbacks.onToast(`${guestConns.get(freeSlot).player.name} joined room!`);
+          } else if (!verified) {
+            return;
           } else if (msg.t === 'ready') {
             const entry = guestConns.get(freeSlot);
             if (entry) {
@@ -205,9 +236,11 @@
         conn.on('close', () => {
           const left = guestConns.get(freeSlot);
           guestConns.delete(freeSlot);
-          rebuildHostRoster();
-          if (left && callbacks.onToast) callbacks.onToast(`${left.player.name} left room.`);
-          if (callbacks.onPeerLeft) callbacks.onPeerLeft(freeSlot);
+          if (left) {
+            rebuildHostRoster();
+            if (callbacks.onToast) callbacks.onToast(`${left.player.name} left room.`);
+            if (callbacks.onPeerLeft) callbacks.onPeerLeft(freeSlot);
+          }
         });
 
         conn.on('error', () => {
@@ -218,8 +251,15 @@
 
       peer.on('error', (err) => {
         if (err && err.type === 'unavailable-id') {
-          // Rare room code collision — retry automatically with fresh code
-          hostRoom(localProfile, roomVibe);
+          if (!isCustomCode) {
+            hostRoom(localProfile, roomVibe, '', roomPin);
+            return;
+          }
+          const taken = roomCode;
+          cleanup();
+          status = 'error';
+          errorMsg = `Room "${taken}" is already active — join it instead or pick another password.`;
+          notifyState();
           return;
         }
         status = 'error';
@@ -228,11 +268,11 @@
       });
     }
 
-    async function joinRoom(codeInput, localProfile) {
+    async function joinRoom(codeInput, localProfile, pinInput = '') {
       const code = cleanCode(codeInput);
-      if (code.length < 4) {
+      if (code.length < 3) {
         status = 'error';
-        errorMsg = 'Enter a 4-character Room Code.';
+        errorMsg = 'Enter a room password / code (at least 3 characters).';
         notifyState();
         return;
       }
@@ -241,6 +281,7 @@
       status = 'connecting';
       role = 'guest';
       roomCode = code;
+      roomPin = cleanPin(pinInput);
       errorMsg = '';
       notifyState();
 
@@ -259,7 +300,7 @@
       const timeoutId = setTimeout(() => {
         if (status === 'connecting') {
           status = 'error';
-          errorMsg = `Room ${code} not found or host offline.`;
+          errorMsg = `Room "${code}" not found or host offline.`;
           notifyState();
         }
       }, 11000);
@@ -269,9 +310,11 @@
 
         hostConn.on('open', () => {
           clearTimeout(timeoutId);
-          hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar });
+          hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, pin: roomPin });
           pingTimer = setInterval(() => {
-            if (hostConn && hostConn.open) hostConn.send({ t: 'ping', ts: performance.now() });
+            if (hostConn && hostConn.open && status === 'connected') {
+              hostConn.send({ t: 'ping', ts: performance.now() });
+            }
           }, 3000);
         });
 
@@ -283,10 +326,19 @@
             status = 'error';
             errorMsg = 'Room is full (max 4 players).';
             notifyState();
+          } else if (msg.t === 'needPin') {
+            clearTimeout(timeoutId);
+            status = 'needPin';
+            errorMsg = msg.badPin ? 'Incorrect room PIN — try again.' : `Room "${code}" is locked. Enter the PIN to join.`;
+            notifyState();
           } else if (msg.t === 'welcome') {
             localSlot = msg.slot;
             if (msg.vibe) roomVibe = msg.vibe;
             status = 'connected';
+            errorMsg = '';
+            if (global.WhyntStore && global.WhyntStore.addRecentRoom) {
+              global.WhyntStore.addRecentRoom(code, 'guest');
+            }
             notifyState();
             if (callbacks.onToast) callbacks.onToast(`Connected to room ${code}!`);
           } else if (msg.t === 'roster') {
@@ -303,7 +355,7 @@
 
         hostConn.on('close', () => {
           clearTimeout(timeoutId);
-          if (callbacks.onToast) callbacks.onToast('Disconnected from host.');
+          if (callbacks.onToast && status === 'connected') callbacks.onToast('Disconnected from host.');
           const wasConnected = status === 'connected';
           cleanup();
           if (wasConnected && callbacks.onHostDisconnected) callbacks.onHostDisconnected();
@@ -312,7 +364,7 @@
         hostConn.on('error', () => {
           clearTimeout(timeoutId);
           status = 'error';
-          errorMsg = `Could not reach room ${code}.`;
+          errorMsg = `Could not reach room "${code}".`;
           notifyState();
         });
       });
@@ -321,10 +373,19 @@
         clearTimeout(timeoutId);
         status = 'error';
         errorMsg = err?.type === 'peer-unavailable'
-          ? `Room ${code} not found. Check the code.`
+          ? `Room "${code}" not found. Check the password or create it.`
           : (err?.message || 'Connection failed.');
         notifyState();
       });
+    }
+
+    function submitPin(pinInput, localProfile) {
+      if (role !== 'guest' || !hostConn || !hostConn.open) return;
+      roomPin = cleanPin(pinInput);
+      status = 'connecting';
+      errorMsg = '';
+      notifyState();
+      hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, pin: roomPin });
     }
 
     function setVibe(nextVibe) {
@@ -360,12 +421,14 @@
     return {
       hostRoom,
       joinRoom,
+      submitPin,
       leaveRoom: cleanup,
       setVibe,
       toggleReady,
       broadcast,
       sendToHost,
       getInfo,
+      cleanCode,
       isOnline() { return role !== 'offline' && status === 'connected'; },
       isHost() { return role === 'host' && status === 'connected'; },
       isGuest() { return role === 'guest' && status === 'connected'; },

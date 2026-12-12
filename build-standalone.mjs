@@ -13,12 +13,12 @@ const inlinedJs = scripts
   .join('\n\n');
 
 html = html.replace(
-  '<link rel="stylesheet" href="styles.css" />',
+  /<link rel="stylesheet" href="styles\.css(?:\?[^"]*)?" \/>/,
   `<style>\n${css}\n</style>`
 );
 
 html = html.replace(
-  /\s*<script src="art\.js"><\/script>\s*<script src="storage\.js"><\/script>\s*<script src="audio\.js"><\/script>\s*<script src="online\.js"><\/script>\s*<script src="motion-reel\.js"><\/script>\s*<script src="games-canvas\.js"><\/script>\s*<script src="games-board\.js"><\/script>\s*<script src="app\.js"><\/script>/,
+  /\s*<script src="art\.js(?:\?[^"]*)?"><\/script>\s*<script src="storage\.js(?:\?[^"]*)?"><\/script>\s*<script src="audio\.js(?:\?[^"]*)?"><\/script>\s*<script src="online\.js(?:\?[^"]*)?"><\/script>\s*<script src="motion-reel\.js(?:\?[^"]*)?"><\/script>\s*<script src="games-canvas\.js(?:\?[^"]*)?"><\/script>\s*<script src="games-board\.js(?:\?[^"]*)?"><\/script>\s*<script src="app\.js(?:\?[^"]*)?"><\/script>/,
   `\n  <script>\n${inlinedJs}\n  </script>`
 );
 

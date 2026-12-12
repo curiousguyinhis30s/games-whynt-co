@@ -40,10 +40,12 @@
   function defaultData() {
     return {
       onboarded: false,
+      hubMode: 'solo', // 'solo' | 'multi'
       playerCount: 2,
       diffMode: 'chill',
       totalGamesPlayed: 0,
       gamePlays: {},
+      recentRooms: [],
       activeSlots: ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'],
       players: {
         'PLAYER 1': { name: 'PLAYER 1', avatar: 'bolt',  wins: 0, losses: 0, gamesPlayed: 0, streak: 0, bestStreak: 0, xp: 0 },
@@ -70,6 +72,10 @@
       const merged = Object.assign(defaultData(), parsed);
       if (!Array.isArray(merged.activeSlots) || merged.activeSlots.length < 4) {
         merged.activeSlots = ['PLAYER 1', 'PLAYER 2', 'PLAYER 3', 'PLAYER 4'];
+      }
+      if (!Array.isArray(merged.recentRooms)) merged.recentRooms = [];
+      if (merged.hubMode !== 'solo' && merged.hubMode !== 'multi') {
+        merged.hubMode = merged.playerCount === 1 ? 'solo' : 'multi';
       }
       if (!merged.gamePlays || typeof merged.gamePlays !== 'object') merged.gamePlays = {};
       if (typeof merged.totalGamesPlayed !== 'number') {
@@ -130,10 +136,21 @@
 
     isOnboarded() { return !!db.onboarded; },
 
+    getHubMode() { return db.hubMode === 'multi' ? 'multi' : 'solo'; },
+
+    setHubMode(mode) {
+      db.hubMode = mode === 'multi' ? 'multi' : 'solo';
+      if (db.hubMode === 'solo') db.playerCount = 1;
+      else if (db.playerCount < 2) db.playerCount = 2;
+      save(db);
+      return db.hubMode;
+    },
+
     getPlayerCount() { return Math.max(1, Math.min(4, Number(db.playerCount) || 2)); },
 
     setPlayerCount(count) {
       db.playerCount = Math.max(1, Math.min(4, Number(count) || 2));
+      db.hubMode = db.playerCount === 1 ? 'solo' : 'multi';
       save(db);
       return db.playerCount;
     },
@@ -151,6 +168,28 @@
       db.diffMode = clean;
       save(db);
       return clean;
+    },
+
+    getRecentRooms() {
+      return Array.isArray(db.recentRooms) ? db.recentRooms.slice(0, 6) : [];
+    },
+
+    addRecentRoom(code, role = 'host') {
+      const clean = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 14);
+      if (clean.length < 3) return;
+      const list = (db.recentRooms || []).filter((r) => r.code !== clean);
+      list.unshift({ code: clean, role, ts: Date.now() });
+      db.recentRooms = list.slice(0, 6);
+      save(db);
+    },
+
+    saveIdentity(name, avatar) {
+      const clean = sanitizeName(name, 'PLAYER 1');
+      ensurePlayer(clean, avatar || PLAYER_SLOTS[0].defaultAvatar, 0);
+      db.activeSlots[0] = clean;
+      db.onboarded = true;
+      save(db);
+      return ensurePlayer(clean, null, 0);
     },
 
     getRandomName(excludes = []) {

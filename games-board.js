@@ -112,6 +112,7 @@
       if (id === 'connect4') initConnect4();
       else if (id === 'reversi') initReversi();
       else if (id === 'boxes') initBoxes();
+      else if (id === 'tile2048') init2048();
     }
 
     function notifyTurn(turnIdx) {
@@ -708,21 +709,23 @@
       const cur = roster[rev.turn];
       const canAct = !rev.locked && !(aiEnabled && rev.turn === 1) && (netMode === 'local' || rev.turn === localSlot);
       const validMap = canAct ? getValidReversiMoves(rev.board, rev.turn) : new Map();
-      const flipSet = new Set(rev.flipped || []);
+      const flipOrder = new Map();
+      (rev.flipped || []).forEach((cellIdx, orderIdx) => flipOrder.set(cellIdx, orderIdx));
       const showUndo = aiEnabled && netMode === 'local';
 
       let cellsHtml = '';
       for (let i = 0; i < 64; i++) {
         const v = rev.board[i];
         const flips = validMap.get(i);
-        const isFlip = flipSet.has(i);
+        const isFlip = flipOrder.has(i);
+        const flipDelay = isFlip ? (flipOrder.get(i) * 48) : 0;
         const isNew = i === rev.lastPlaced;
         const cls = ['rev-cell'];
         if (flips) cls.push('valid-move');
         cellsHtml += `
           <button class="${cls.join(' ')}" data-idx="${i}" type="button" aria-label="Square ${i + 1}">
             ${v >= 0
-              ? `<span class="rev-disc slot-${v}${isFlip ? ' flip-ripple' : ''}${isNew ? ' disc-pop' : ''}"></span>`
+              ? `<span class="rev-disc slot-${v}${isFlip ? ' flip-ripple' : ''}${isNew ? ' disc-pop' : ''}"${isFlip ? ` style="--flip-delay:${flipDelay}ms"` : ''}></span>`
               : (flips ? `<span class="rev-hint-dot" style="--slot-color:${SLOT_COLORS[rev.turn]}">+${flips.length}</span>` : '')}
           </button>
         `;
@@ -885,15 +888,18 @@
       bx.moves++;
 
       let claimed = 0;
+      const newBoxes = [];
       for (let br = 0; br < bx.size; br++) {
         for (let bc = 0; bc < bx.size; bc++) {
           if (bx.boxes[br][bc] === -1 && countBoxSides(bx.hEdges, bx.vEdges, br, bc) === 4) {
             bx.boxes[br][bc] = slot;
             scores[slot] = (scores[slot] || 0) + 1;
             claimed++;
+            newBoxes.push(`${br}_${bc}`);
           }
         }
       }
+      bx.lastClaimed = newBoxes;
 
       if (claimed > 0) {
         bx.chain += claimed;
@@ -947,6 +953,7 @@
       const cur = roster[bx.turn];
       const canAct = !bx.locked && !(aiEnabled && bx.turn === 1) && (netMode === 'local' || bx.turn === localSlot);
       const showUndo = aiEnabled && netMode === 'local';
+      const claimedSet = new Set(bx.lastClaimed || []);
       const n = bx.size;
       const tpl = Array.from({ length: n * 2 + 1 }, (_, i) => (i % 2 === 0 ? '12px' : '1fr')).join(' ');
       let cellsHtml = '';
@@ -971,7 +978,8 @@
             const br = (gr - 1) / 2, bc = (gc - 1) / 2;
             const owner = bx.boxes[br][bc];
             const p = owner >= 0 ? roster[owner] : null;
-            cellsHtml += `<div class="bx-square${owner >= 0 ? ` claimed slot-${owner}` : ''}">${p ? crestHtml(p.avatar, SLOT_COLORS[owner], 20) : ''}</div>`;
+            const isPop = claimedSet.has(`${br}_${bc}`);
+            cellsHtml += `<div class="bx-square${owner >= 0 ? ` claimed slot-${owner}` : ''}${isPop ? ' box-claim-pop' : ''}">${p ? crestHtml(p.avatar, SLOT_COLORS[owner], 20) : ''}</div>`;
           }
         }
       }
@@ -1011,6 +1019,250 @@
       if (undoBtn) undoBtn.addEventListener('click', undoBoxesMove);
 
       emitBoardState({ banner: customBanner });
+    }
+
+    /* =================================================================
+     * 4. GLASS 2048 (SOLO ORIGINAL · ZERO TIMER · SWIPE/KEYS · UNDO)
+     * ================================================================= */
+    let g2 = null;
+
+    function spawn2048Tile(grid) {
+      const empties = [];
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) if (grid[r][c] === 0) empties.push([r, c]);
+      }
+      if (!empties.length) return null;
+      const [r, c] = empties[Math.floor(Math.random() * empties.length)];
+      grid[r][c] = Math.random() < 0.88 ? 2 : 4;
+      return `${r}_${c}`;
+    }
+
+    function has2048Moves(grid) {
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const v = grid[r][c];
+          if (v === 0) return true;
+          if (c < 3 && grid[r][c + 1] === v) return true;
+          if (r < 3 && grid[r + 1][c] === v) return true;
+        }
+      }
+      return false;
+    }
+
+    function max2048Tile(grid) {
+      let m = 0;
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (grid[r][c] > m) m = grid[r][c];
+      return m;
+    }
+
+    function init2048() {
+      const grid = Array.from({ length: 4 }, () => Array(4).fill(0));
+      const s1 = spawn2048Tile(grid);
+      const s2 = spawn2048Tile(grid);
+      g2 = {
+        grid,
+        score: 0,
+        lastGain: 0,
+        moves: 0,
+        won2048: false,
+        spawned: s2 || s1,
+        merged: [],
+        undoStack: []
+      };
+      scores = [0];
+      syncScoresHud(-1, 'SOLO');
+      notifyTurn(0);
+      pushStatusHud('NO TIMER');
+      render2048();
+    }
+
+    function undo2048() {
+      if (!g2 || matchOver || !g2.undoStack.length) return;
+      const snap = g2.undoStack.pop();
+      g2.grid = snap.grid.map((row) => [...row]);
+      g2.score = snap.score;
+      g2.moves = snap.moves;
+      g2.lastGain = 0;
+      g2.spawned = null;
+      g2.merged = [];
+      scores = [g2.score];
+      syncScoresHud(-1, 'SOLO');
+      global.WhyntAudio.glassClink(0.95);
+      render2048('Undid last swipe');
+    }
+
+    function finish2048Run() {
+      if (!g2 || matchOver) return;
+      matchOver = true;
+      const bestTile = max2048Tile(g2.grid);
+      global.WhyntAudio.victoryFanfare();
+      if (hooks.onMatchEnd) {
+        hooks.onMatchEnd({
+          winnerIndex: 0,
+          scores: [g2.score],
+          stageName: `Best Tile ${bestTile}`,
+          statText: `Score ${g2.score} · Best Tile ${bestTile} · ${g2.moves} moves`,
+          recordCandidate: g2.score > 0 ? { label: `${g2.score} PTS`, raw: g2.score, holder: roster[0].name } : null
+        });
+      }
+    }
+
+    function slideLineLeft(vals) {
+      const compact = vals.filter((v) => v > 0);
+      const out = [];
+      const mergedIdx = [];
+      let gain = 0;
+      for (let i = 0; i < compact.length; i++) {
+        if (i + 1 < compact.length && compact[i] === compact[i + 1]) {
+          const val = compact[i] * 2;
+          out.push(val);
+          mergedIdx.push(out.length - 1);
+          gain += val;
+          i++;
+        } else {
+          out.push(compact[i]);
+        }
+      }
+      while (out.length < 4) out.push(0);
+      return { out, mergedIdx, gain };
+    }
+
+    function move2048(dir) {
+      if (!g2 || matchOver) return;
+      const prev = g2.grid.map((row) => [...row]);
+      const next = Array.from({ length: 4 }, () => Array(4).fill(0));
+      const merged = [];
+      let totalGain = 0;
+
+      for (let i = 0; i < 4; i++) {
+        let line = [];
+        for (let j = 0; j < 4; j++) {
+          if (dir === 'left') line.push(prev[i][j]);
+          else if (dir === 'right') line.push(prev[i][3 - j]);
+          else if (dir === 'up') line.push(prev[j][i]);
+          else line.push(prev[3 - j][i]);
+        }
+        const { out, mergedIdx, gain } = slideLineLeft(line);
+        totalGain += gain;
+        const mSet = new Set(mergedIdx);
+        for (let j = 0; j < 4; j++) {
+          let r = i, c = j;
+          if (dir === 'right') { r = i; c = 3 - j; }
+          else if (dir === 'up') { r = j; c = i; }
+          else if (dir === 'down') { r = 3 - j; c = i; }
+          next[r][c] = out[j];
+          if (mSet.has(j)) merged.push(`${r}_${c}`);
+        }
+      }
+
+      let changed = false;
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) if (next[r][c] !== prev[r][c]) changed = true;
+      }
+      if (!changed) return;
+
+      g2.undoStack.push({ grid: prev, score: g2.score, moves: g2.moves });
+      if (g2.undoStack.length > 25) g2.undoStack.shift();
+
+      g2.grid = next;
+      g2.score += totalGain;
+      g2.lastGain = totalGain;
+      g2.moves++;
+      g2.merged = merged;
+      g2.spawned = spawn2048Tile(g2.grid);
+      scores = [g2.score];
+      syncScoresHud(totalGain > 0 ? 0 : -1, `BEST ${max2048Tile(g2.grid)}`);
+
+      if (totalGain > 0) {
+        if (totalGain >= 128) global.WhyntAudio.powerUpGood();
+        else global.WhyntAudio.glassClink(1.18 + Math.min(0.45, Math.log2(totalGain) * 0.04));
+      } else {
+        global.WhyntAudio.glassClink(0.92);
+      }
+
+      const bestTile = max2048Tile(g2.grid);
+      if (bestTile >= 2048 && !g2.won2048) {
+        g2.won2048 = true;
+        global.WhyntAudio.victoryFanfare();
+        if (hooks.onDrama) hooks.onDrama('2048 UNLOCKED · KEEP MERGING!');
+      }
+
+      if (!has2048Moves(g2.grid)) {
+        render2048(`No moves left · Final Score ${g2.score}`);
+        later(() => finish2048Run(), 950);
+        return;
+      }
+      render2048();
+    }
+
+    function render2048(customBanner = null) {
+      const p0 = roster[0] || { name: 'PLAYER 1', avatar: 'bolt' };
+      const mergedSet = new Set(g2.merged || []);
+      const bestTile = max2048Tile(g2.grid);
+
+      let cellsHtml = '';
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const val = g2.grid[r][c];
+          const key = `${r}_${c}`;
+          const isNew = g2.spawned === key;
+          const isMerged = mergedSet.has(key);
+          const tier = val > 2048 ? 'super' : String(val);
+          cellsHtml += `
+            <div class="t2048-cell">
+              ${val > 0 ? `<div class="t2048-tile t-${tier}${isNew ? ' tile-spawn' : ''}${isMerged ? ' tile-merge' : ''}">${val}</div>` : ''}
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="board-shell t2048-shell">
+          <div class="board-status-banner">
+            ${crestHtml(p0.avatar, SLOT_COLORS[0], 16)}
+            <span>${customBanner || `Score ${g2.score} · Top Tile ${bestTile}`}</span>
+            ${g2.lastGain > 0 ? `<span class="t2048-gain">+${g2.lastGain}</span>` : ''}
+          </div>
+
+          <div class="t2048-board" id="t2048Board">${cellsHtml}</div>
+
+          <div class="board-power-bar">
+            <button class="power-chip" id="btn2048Undo" style="--chip-accent:#A9A194" ${!g2.undoStack.length ? 'disabled' : ''}>
+              ${uiIconHtml('undo', 12)}<span>UNDO</span>
+            </button>
+            <button class="power-chip" data-dir2048="left" aria-label="Slide Left">←</button>
+            <button class="power-chip" data-dir2048="up" aria-label="Slide Up">↑</button>
+            <button class="power-chip" data-dir2048="down" aria-label="Slide Down">↓</button>
+            <button class="power-chip" data-dir2048="right" aria-label="Slide Right">→</button>
+            <button class="power-chip" id="btn2048Save" style="--chip-accent:#44A87D" ${g2.score === 0 ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>SAVE RUN</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Swipe anywhere on the grid or use Arrow / WASD keys to slide &amp; merge matching enamel tiles. No timer.</div>
+        </div>
+      `;
+
+      const boardEl = container.querySelector('#t2048Board');
+      if (boardEl) {
+        let sx = 0, sy = 0, tracking = false;
+        boardEl.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; tracking = true; });
+        boardEl.addEventListener('pointerup', (e) => {
+          if (!tracking) return;
+          tracking = false;
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (Math.hypot(dx, dy) < 24) return;
+          if (Math.abs(dx) > Math.abs(dy)) move2048(dx > 0 ? 'right' : 'left');
+          else move2048(dy > 0 ? 'down' : 'up');
+        });
+      }
+
+      container.querySelectorAll('[data-dir2048]').forEach((btn) => {
+        btn.addEventListener('click', () => move2048(btn.dataset.dir2048));
+      });
+      const undoBtn = container.querySelector('#btn2048Undo');
+      if (undoBtn) undoBtn.addEventListener('click', undo2048);
+      const saveBtn = container.querySelector('#btn2048Save');
+      if (saveBtn) saveBtn.addEventListener('click', finish2048Run);
     }
 
     /* =================================================================
@@ -1066,6 +1318,16 @@
     window.addEventListener('keydown', (e) => {
       if (!active || matchOver) return;
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+
+      if (gameId === 'tile2048' && g2) {
+        const k = e.key.toLowerCase();
+        if (k === 'arrowleft' || k === 'a') { e.preventDefault(); move2048('left'); return; }
+        if (k === 'arrowright' || k === 'd') { e.preventDefault(); move2048('right'); return; }
+        if (k === 'arrowup' || k === 'w') { e.preventDefault(); move2048('up'); return; }
+        if (k === 'arrowdown' || k === 's') { e.preventDefault(); move2048('down'); return; }
+        if (k === 'z' || k === 'u') { e.preventDefault(); undo2048(); return; }
+      }
+
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= 9) {
         if (gameId === 'connect4' && c4 && num <= c4.cols && !(aiEnabled && c4.turn === 1)) {
