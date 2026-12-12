@@ -1,5 +1,7 @@
 /* =====================================================================
- * WHYNT GAMES — PROCEDURAL WEB AUDIO ENGINE (SOUNDTRACK + CRYSTAL FOLEY)
+ * WHYNT ATELIER — PROCEDURAL WEB AUDIO ENGINE (SOUNDTRACK + TACTILE FOLEY)
+ * Includes katana blade sweeps, juicy fruit splices, underwater bubbles &
+ * sonar pings, ceramic Sudoku pencil clicks, and harmonic victory chords.
  * ===================================================================== */
 (function (global) {
   'use strict';
@@ -13,6 +15,7 @@
     masterFilter: null,
     musicGain: null,
     getIntensityFn: null,
+    noiseBuffer: null,
 
     bindIntensity(fn) {
       this.getIntensityFn = fn;
@@ -34,6 +37,12 @@
 
             this.masterFilter.connect(this.musicGain);
             this.musicGain.connect(this.ctx.destination);
+
+            // Pre-generate 0.6s white noise buffer for blade whooshes & water rush
+            const bufLen = Math.floor(this.ctx.sampleRate * 0.6);
+            this.noiseBuffer = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+            const data = this.noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
@@ -157,12 +166,107 @@
       } catch (e) {}
     },
 
+    noiseSweep(startHz, endHz, dur, vol = 0.1, filterType = 'bandpass', q = 2.2) {
+      if (!this.sfxEnabled) return;
+      this.wake();
+      if (!this.ctx || !this.noiseBuffer) return;
+      try {
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.Q.value = q;
+        flt.frequency.setValueAtTime(startHz, t);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(40, endHz), t + dur);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + dur * 0.18);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(flt);
+        flt.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(t);
+        src.stop(t + dur + 0.02);
+      } catch (e) {}
+    },
+
     glassClink(velocityNorm = 1.0) {
       const v = Math.max(0.4, Math.min(1.8, velocityNorm));
       const f1 = 1280 + v * 660;
       this.partial(f1, f1 * 1.03, 0.09, 'sine', 0.08 * Math.min(1.3, v));
       this.partial(f1 * 1.52, f1 * 1.5, 0.075, 'triangle', 0.045 * Math.min(1.3, v));
       this.partial(f1 * 2.18, f1 * 2.18, 0.045, 'sine', 0.025 * Math.min(1.3, v));
+    },
+
+    bladeWhoosh(speedNorm = 1.0) {
+      const s = Math.max(0.6, Math.min(1.8, speedNorm));
+      this.noiseSweep(2400 * s, 520, 0.14, 0.11 * Math.min(1.2, s), 'bandpass', 2.8);
+      this.partial(980 * s, 320, 0.09, 'sine', 0.035);
+    },
+
+    fruitSplice(combo = 1) {
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
+      const hz = scale[Math.min(scale.length - 1, Math.max(0, combo - 1))];
+      // Juicy wet pop + crisp glass harmonic
+      this.noiseSweep(1600, 380, 0.08, 0.085, 'lowpass', 1.4);
+      this.partial(hz, hz * 1.18, 0.14, 'sine', 0.12);
+      this.partial(hz * 1.5, hz * 1.54, 0.11, 'triangle', 0.06, 0.015);
+      if (combo >= 3) {
+        this.partial(hz * 2, hz * 2.05, 0.22, 'sine', 0.09, 0.035);
+      }
+    },
+
+    slowMoStart() {
+      this.partial(1180, 340, 0.42, 'sine', 0.12);
+      this.partial(1760, 520, 0.38, 'triangle', 0.06, 0.04);
+    },
+
+    bombBlast() {
+      this.partial(150, 28, 0.46, 'sawtooth', 0.24);
+      this.partial(95, 22, 0.52, 'sine', 0.28);
+      this.noiseSweep(1100, 90, 0.44, 0.22, 'lowpass', 1.2);
+    },
+
+    bubblePop(pitch = 1.0) {
+      const p = Math.max(0.65, Math.min(1.75, pitch));
+      this.partial(360 * p, 920 * p, 0.095, 'sine', 0.09);
+      this.partial(540 * p, 1280 * p, 0.06, 'sine', 0.04, 0.015);
+    },
+
+    pearlChime(combo = 1) {
+      const notes = [587.33, 739.99, 880.0, 1174.66, 1318.5, 1567.98];
+      const base = notes[Math.min(notes.length - 1, Math.max(0, combo - 1))];
+      this.partial(base, base * 1.02, 0.24, 'sine', 0.11);
+      this.partial(base * 1.5, base * 1.52, 0.18, 'triangle', 0.05, 0.03);
+    },
+
+    sonarPing() {
+      this.partial(1320, 1312, 0.55, 'sine', 0.085);
+      this.partial(660, 658, 0.42, 'sine', 0.04, 0.02);
+    },
+
+    waterDash() {
+      this.noiseSweep(780, 240, 0.22, 0.12, 'bandpass', 1.6);
+      this.partial(240, 520, 0.16, 'sine', 0.07);
+    },
+
+    pencilTap() {
+      this.partial(1540, 1120, 0.038, 'triangle', 0.055);
+    },
+
+    mineReveal(depth = 0) {
+      const hz = Math.min(1800, 640 + depth * 65);
+      this.partial(hz, hz * 1.08, 0.075, 'sine', 0.065);
+    },
+
+    cipherPin(exact = false) {
+      if (exact) {
+        this.partial(980, 1480, 0.12, 'sine', 0.1);
+        this.partial(1480, 1960, 0.1, 'triangle', 0.05, 0.025);
+      } else {
+        this.partial(660, 740, 0.08, 'sine', 0.07);
+      }
     },
 
     countdownTick(isGo = false) {
@@ -185,30 +289,9 @@
       this.partial(3320, 1980, 0.07, 'sine', 0.06, 0.03);
     },
 
-    laserHum() {
-      this.partial(680, 960, 0.08, 'sine', 0.055);
-      this.partial(1360, 1480, 0.06, 'triangle', 0.035);
-    },
-
-    portalWarp() {
-      this.partial(320, 1240, 0.14, 'sine', 0.12);
-      this.partial(960, 480, 0.12, 'triangle', 0.07, 0.03);
-    },
-
-    orbitShift(outer) {
-      this.partial(outer ? 440 : 680, outer ? 760 : 380, 0.09, 'sine', 0.09);
-    },
-
     discDrop() {
       this.partial(480, 220, 0.08, 'triangle', 0.12);
       this.partial(960, 620, 0.05, 'sine', 0.06, 0.02);
-    },
-
-    memoryTone(padIndex) {
-      const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99];
-      const hz = scale[padIndex % scale.length];
-      this.partial(hz, hz * 1.005, 0.24, 'sine', 0.14);
-      this.partial(hz * 2, hz * 2, 0.14, 'triangle', 0.04);
     },
 
     errorBuzz() {
@@ -258,12 +341,12 @@
 
     powerUpDebuff() {
       this.partial(520, 210, 0.18, 'sawtooth', 0.065);
-      this.partial(360, 145, 0.2, 'triangle', 0.075, 0.05);
+      this.partial(310, 140, 0.2, 'triangle', 0.08, 0.04);
     },
 
     victoryFanfare() {
       [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((hz, i) => {
-        this.partial(hz, hz * 1.02, 0.34, 'sine', 0.11, i * 0.075);
+        this.partial(hz, hz * 1.015, 0.38, i % 2 === 0 ? 'sine' : 'triangle', 0.11, i * 0.075);
       });
     }
   };

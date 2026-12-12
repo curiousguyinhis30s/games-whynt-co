@@ -33,6 +33,10 @@
     return String(str || '').trim().slice(0, 16);
   }
 
+  function cleanPhoto(val) {
+    return (typeof val === 'string' && val.startsWith('data:image/') && val.length <= 75000) ? val : null;
+  }
+
   function createOnlineManager(callbacks = {}) {
     let peer = null;
     let role = 'offline'; // 'offline' | 'host' | 'guest'
@@ -92,6 +96,7 @@
         slot: 0,
         name: localProfile.name,
         avatar: localProfile.avatar,
+        photo: cleanPhoto(localProfile.photo),
         color: slots[0].color,
         mark: slots[0].mark,
         isHost: true,
@@ -105,6 +110,7 @@
           slot: slotIdx,
           name: entry.player.name,
           avatar: entry.player.avatar,
+          photo: cleanPhoto(entry.player.photo),
           color: slots[slotIdx % 4].color,
           mark: slots[slotIdx % 4].mark,
           isHost: false,
@@ -212,6 +218,7 @@
               player: {
                 name: String(msg.name || `PLAYER ${freeSlot + 1}`).slice(0, 14).toUpperCase(),
                 avatar: msg.avatar || global.WhyntStore.PLAYER_SLOTS[freeSlot].defaultAvatar,
+                photo: cleanPhoto(msg.photo),
                 ready: false
               }
             });
@@ -310,7 +317,7 @@
 
         hostConn.on('open', () => {
           clearTimeout(timeoutId);
-          hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, pin: roomPin });
+          hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, photo: cleanPhoto(localProfile.photo), pin: roomPin });
           pingTimer = setInterval(() => {
             if (hostConn && hostConn.open && status === 'connected') {
               hostConn.send({ t: 'ping', ts: performance.now() });
@@ -385,7 +392,7 @@
       status = 'connecting';
       errorMsg = '';
       notifyState();
-      hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, pin: roomPin });
+      hostConn.send({ t: 'hello', name: localProfile.name, avatar: localProfile.avatar, photo: cleanPhoto(localProfile.photo), pin: roomPin });
     }
 
     function setVibe(nextVibe) {

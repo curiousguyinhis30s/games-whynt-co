@@ -11,7 +11,10 @@
   // Whynt Atelier Mineral Enamel Palette
   const SLOT_COLORS = ['#EA5833', '#5294D8', '#44A87D', '#DEA23A'];
 
-  function crestHtml(avatarId, color, size = 16) {
+  function crestHtml(avatarId, color, size = 16, photo = null) {
+    if (photo && typeof photo === 'string' && photo.startsWith('data:image/')) {
+      return `<span class="avatar-photo-badge" style="--slot-color:${color};width:${size + 4}px;height:${size + 4}px;"><img src="${photo}" alt="" /></span>`;
+    }
     const svg = global.WhyntArt ? global.WhyntArt.getEmblemSvg(avatarId) : '';
     return `<span class="crest-svg" style="--slot-color:${color};width:${size}px;height:${size}px;">${svg}</span>`;
   }
@@ -113,6 +116,9 @@
       else if (id === 'reversi') initReversi();
       else if (id === 'boxes') initBoxes();
       else if (id === 'tile2048') init2048();
+      else if (id === 'sudoku') initSudoku();
+      else if (id === 'mines') initMines();
+      else if (id === 'cipher') initCipher();
     }
 
     function notifyTurn(turnIdx) {
@@ -1266,6 +1272,828 @@
     }
 
     /* =================================================================
+     * 5. ATELIER SUDOKU (9×9 Valid Unique-Solution Brain Studio)
+     * ================================================================= */
+    let sdk = null;
+
+    function shuffleArr(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generateFullSudoku() {
+      const digits = shuffleArr([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+      const rowBands = shuffleArr([0, 1, 2]);
+      const colStacks = shuffleArr([0, 1, 2]);
+      const rows = [];
+      rowBands.forEach((b) => {
+        shuffleArr([0, 1, 2]).forEach((r) => rows.push(b * 3 + r));
+      });
+      const cols = [];
+      colStacks.forEach((s) => {
+        shuffleArr([0, 1, 2]).forEach((c) => cols.push(s * 3 + c));
+      });
+      const transpose = Math.random() < 0.5;
+      const grid = new Array(81);
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const sr = rows[r], sc = cols[c];
+          const val = digits[((sr * 3 + Math.floor(sr / 3) + sc) % 9)];
+          const idx = transpose ? (c * 9 + r) : (r * 9 + c);
+          grid[idx] = val;
+        }
+      }
+      return grid;
+    }
+
+    function countSudokuSolutions(board, limit = 2) {
+      let bestIdx = -1;
+      let bestMask = 0;
+      let bestCount = 10;
+
+      for (let i = 0; i < 81; i++) {
+        if (board[i] !== 0) continue;
+        const r = Math.floor(i / 9), c = i % 9;
+        const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+        let used = 0;
+        for (let k = 0; k < 9; k++) {
+          used |= (1 << board[r * 9 + k]);
+          used |= (1 << board[k * 9 + c]);
+          used |= (1 << board[(br + Math.floor(k / 3)) * 9 + (bc + (k % 3))]);
+        }
+        let avail = (~used) & 0x3FE; // bits 1..9
+        let cnt = 0;
+        for (let d = 1; d <= 9; d++) if (avail & (1 << d)) cnt++;
+        if (cnt === 0) return 0;
+        if (cnt < bestCount) {
+          bestCount = cnt;
+          bestIdx = i;
+          bestMask = avail;
+          if (cnt === 1) break;
+        }
+      }
+
+      if (bestIdx === -1) return 1;
+      let total = 0;
+      for (let d = 1; d <= 9; d++) {
+        if (bestMask & (1 << d)) {
+          board[bestIdx] = d;
+          total += countSudokuSolutions(board, limit - total);
+          board[bestIdx] = 0;
+          if (total >= limit) return total;
+        }
+      }
+      return total;
+    }
+
+    function buildSudokuPuzzle(diff) {
+      const solution = generateFullSudoku();
+      const puzzle = solution.slice();
+      const targetClues = diff === 'sharp' ? 29 : (diff === 'balanced' ? 35 : 43);
+      const order = shuffleArr(Array.from({ length: 81 }, (_, i) => i));
+      let clues = 81;
+      for (const idx of order) {
+        if (clues <= targetClues) break;
+        const backup = puzzle[idx];
+        puzzle[idx] = 0;
+        if (countSudokuSolutions(puzzle, 2) !== 1) {
+          puzzle[idx] = backup;
+        } else {
+          clues--;
+        }
+      }
+      return { solution, puzzle };
+    }
+
+    function initSudoku() {
+      const { solution, puzzle } = buildSudokuPuzzle(diffMode);
+      const given = puzzle.map((v) => v !== 0);
+      const notes = Array.from({ length: 81 }, () => new Set());
+      let firstEmpty = puzzle.indexOf(0);
+      if (firstEmpty < 0) firstEmpty = 0;
+
+      sdk = {
+        solution,
+        board: puzzle.slice(),
+        given,
+        notes,
+        selected: firstEmpty,
+        notesMode: false,
+        mistakes: 0,
+        hintsUsed: 0,
+        undoStack: [],
+        lastPlaced: -1,
+        status: null
+      };
+      scores = [0];
+      syncScoresHud(-1, `SUDOKU · ${diffMode.toUpperCase()}`);
+      pushStatusHud('NO TIMER');
+      notifyTurn(0);
+      renderSudoku();
+    }
+
+    function sudokuHasConflict(idx, val) {
+      if (!val) return false;
+      const r = Math.floor(idx / 9), c = idx % 9;
+      const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+      for (let k = 0; k < 9; k++) {
+        const ri = r * 9 + k;
+        if (ri !== idx && sdk.board[ri] === val) return true;
+        const ci = k * 9 + c;
+        if (ci !== idx && sdk.board[ci] === val) return true;
+        const bi = (br + Math.floor(k / 3)) * 9 + (bc + (k % 3));
+        if (bi !== idx && sdk.board[bi] === val) return true;
+      }
+      return false;
+    }
+
+    function pushSudokuUndo() {
+      sdk.undoStack.push({
+        board: sdk.board.slice(),
+        notes: sdk.notes.map((s) => new Set(s)),
+        selected: sdk.selected
+      });
+      if (sdk.undoStack.length > 40) sdk.undoStack.shift();
+    }
+
+    function inputSudokuDigit(digit) {
+      if (!sdk || matchOver) return;
+      const idx = sdk.selected;
+      if (idx < 0 || sdk.given[idx]) return;
+
+      if (sdk.notesMode && digit > 0) {
+        pushSudokuUndo();
+        if (sdk.board[idx] !== 0) sdk.board[idx] = 0;
+        if (sdk.notes[idx].has(digit)) sdk.notes[idx].delete(digit);
+        else sdk.notes[idx].add(digit);
+        global.WhyntAudio.pencilTap();
+        sdk.status = `Pencil mark ${digit}`;
+        renderSudoku();
+        return;
+      }
+
+      if (sdk.board[idx] === digit && digit !== 0) return;
+      pushSudokuUndo();
+      sdk.board[idx] = digit;
+      sdk.notes[idx].clear();
+      sdk.lastPlaced = digit > 0 ? idx : -1;
+
+      if (digit > 0) {
+        // Auto-clean peer pencil marks
+        const r = Math.floor(idx / 9), c = idx % 9;
+        const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
+        for (let k = 0; k < 9; k++) {
+          sdk.notes[r * 9 + k].delete(digit);
+          sdk.notes[k * 9 + c].delete(digit);
+          sdk.notes[(br + Math.floor(k / 3)) * 9 + (bc + (k % 3))].delete(digit);
+        }
+        const wrong = digit !== sdk.solution[idx];
+        if (wrong) {
+          sdk.mistakes++;
+          global.WhyntAudio.errorBuzz();
+          sdk.status = 'Check row, column & 3×3 box';
+        } else {
+          global.WhyntAudio.glassClink(1.24);
+          sdk.status = null;
+        }
+      } else {
+        global.WhyntAudio.pencilTap();
+        sdk.status = 'Cell cleared';
+      }
+
+      const filledCorrect = sdk.board.reduce((acc, v, i) => acc + (!sdk.given[i] && v === sdk.solution[i] ? 1 : 0), 0);
+      scores = [filledCorrect * 15];
+      syncScoresHud(digit > 0 && digit === sdk.solution[idx] ? 0 : -1, `${filledCorrect} SOLVED`);
+
+      // Check complete win!
+      if (sdk.board.every((v, i) => v === sdk.solution[i])) {
+        matchOver = true;
+        const diffBonus = diffMode === 'sharp' ? 900 : (diffMode === 'balanced' ? 600 : 350);
+        const finalScore = Math.max(100, diffBonus + filledCorrect * 15 - sdk.mistakes * 25 - sdk.hintsUsed * 40);
+        scores = [finalScore];
+        syncScoresHud(0, 'SOLVED');
+        global.WhyntAudio.victoryFanfare();
+        renderSudoku('Atelier Sudoku Solved!');
+        later(() => {
+          if (hooks.onMatchEnd) {
+            hooks.onMatchEnd({
+              winnerIndex: 0,
+              scores: [finalScore],
+              stageName: `Sudoku · ${diffMode.toUpperCase()}`,
+              statText: `Score ${finalScore} · ${sdk.mistakes} ${sdk.mistakes === 1 ? 'mistake' : 'mistakes'} · ${sdk.hintsUsed} hints`,
+              recordCandidate: { raw: finalScore, label: `${finalScore} PTS`, holder: roster[0].name }
+            });
+          }
+        }, 700);
+        return;
+      }
+      renderSudoku();
+    }
+
+    function useSudokuHint() {
+      if (!sdk || matchOver) return;
+      let target = sdk.selected;
+      if (target < 0 || sdk.given[target] || sdk.board[target] === sdk.solution[target]) {
+        const empties = [];
+        for (let i = 0; i < 81; i++) {
+          if (!sdk.given[i] && sdk.board[i] !== sdk.solution[i]) empties.push(i);
+        }
+        if (!empties.length) return;
+        target = empties[Math.floor(Math.random() * empties.length)];
+      }
+      sdk.selected = target;
+      sdk.notesMode = false;
+      sdk.hintsUsed++;
+      global.WhyntAudio.powerUpGood();
+      inputSudokuDigit(sdk.solution[target]);
+    }
+
+    function undoSudoku() {
+      if (!sdk || matchOver || !sdk.undoStack.length) return;
+      const prev = sdk.undoStack.pop();
+      sdk.board = prev.board;
+      sdk.notes = prev.notes;
+      sdk.selected = prev.selected;
+      sdk.lastPlaced = -1;
+      global.WhyntAudio.glassClink(0.9);
+      sdk.status = 'Undid last step';
+      renderSudoku();
+    }
+
+    function renderSudoku(customBanner = null) {
+      const p0 = roster[0] || { name: 'PLAYER 1', avatar: 'bolt', photo: null };
+      const sel = sdk.selected;
+      const selR = Math.floor(sel / 9), selC = sel % 9;
+      const selBr = Math.floor(selR / 3), selBc = Math.floor(selC / 3);
+      const selVal = sdk.board[sel];
+
+      const counts = new Array(10).fill(0);
+      let remaining = 0;
+      for (let i = 0; i < 81; i++) {
+        if (sdk.board[i] > 0 && sdk.board[i] === sdk.solution[i]) counts[sdk.board[i]]++;
+        if (sdk.board[i] !== sdk.solution[i]) remaining++;
+      }
+
+      let cellsHtml = '';
+      for (let i = 0; i < 81; i++) {
+        const r = Math.floor(i / 9), c = i % 9;
+        const val = sdk.board[i];
+        const isSel = i === sel;
+        const isPeer = !isSel && (r === selR || c === selC || (Math.floor(r / 3) === selBr && Math.floor(c / 3) === selBc));
+        const isSame = selVal > 0 && val === selVal && !isSel;
+        const isErr = val > 0 && !sdk.given[i] && (val !== sdk.solution[i] || sudokuHasConflict(i, val));
+        const isFresh = i === sdk.lastPlaced;
+
+        let inner = '';
+        if (val > 0) {
+          inner = `<span class="sdk-digit">${val}</span>`;
+        } else if (sdk.notes[i].size > 0) {
+          inner = '<div class="sdk-notes">';
+          for (let d = 1; d <= 9; d++) {
+            inner += `<span>${sdk.notes[i].has(d) ? d : ''}</span>`;
+          }
+          inner += '</div>';
+        }
+
+        const cls = [
+          'sdk-cell',
+          sdk.given[i] ? 'is-given' : 'is-user',
+          isSel ? 'is-selected' : '',
+          isPeer ? 'is-peer' : '',
+          isSame ? 'is-same' : '',
+          isErr ? 'is-error' : '',
+          isFresh ? 'is-fresh' : '',
+          c === 2 || c === 5 ? 'box-right' : '',
+          r === 2 || r === 5 ? 'box-bottom' : ''
+        ].filter(Boolean).join(' ');
+
+        cellsHtml += `<button type="button" class="${cls}" data-sdk="${i}">${inner}</button>`;
+      }
+
+      let padHtml = '';
+      for (let d = 1; d <= 9; d++) {
+        const left = Math.max(0, 9 - counts[d]);
+        padHtml += `
+          <button type="button" class="sdk-num-btn${left === 0 ? ' done' : ''}" data-sdk-num="${d}">
+            <span class="sdk-num-val">${d}</span>
+            <span class="sdk-num-rem">${left}</span>
+          </button>`;
+      }
+
+      container.innerHTML = `
+        <div class="board-shell sdk-shell">
+          <div class="board-status-banner">
+            ${crestHtml(p0.avatar, SLOT_COLORS[0], 16, p0.photo)}
+            <span>${customBanner || sdk.status || `${remaining} cells left · ${sdk.mistakes} ${sdk.mistakes === 1 ? 'mistake' : 'mistakes'}`}</span>
+          </div>
+
+          <div class="sdk-board" id="sdkBoard">${cellsHtml}</div>
+
+          <div class="sdk-pad">${padHtml}</div>
+
+          <div class="board-power-bar">
+            <button class="power-chip" id="btnSdkUndo" style="--chip-accent:#A9A194" ${!sdk.undoStack.length ? 'disabled' : ''}>
+              ${uiIconHtml('undo', 12)}<span>UNDO</span>
+            </button>
+            <button class="power-chip${sdk.notesMode ? ' armed' : ''}" id="btnSdkNotes" style="--chip-accent:#44A87D">
+              ${uiIconHtml('pencil', 12)}<span>NOTES ${sdk.notesMode ? 'ON' : 'OFF'}</span>
+            </button>
+            <button class="power-chip" id="btnSdkErase" style="--chip-accent:#D9626E">
+              ${uiIconHtml('erase', 12)}<span>ERASE</span>
+            </button>
+            <button class="power-chip" id="btnSdkHint" style="--chip-accent:#DEA23A">
+              ${uiIconHtml('hint', 12)}<span>HINT</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Tap a cell &amp; pick 1–9 (or use keyboard 1–9, Arrows, N for Notes, Z to Undo). Relaxed — no timer.</div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-sdk]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sdk.selected = Number(btn.dataset.sdk);
+          global.WhyntAudio.pencilTap();
+          renderSudoku();
+        });
+      });
+      container.querySelectorAll('[data-sdk-num]').forEach((btn) => {
+        btn.addEventListener('click', () => inputSudokuDigit(Number(btn.dataset.sdkNum)));
+      });
+      const uBtn = container.querySelector('#btnSdkUndo');
+      if (uBtn) uBtn.addEventListener('click', undoSudoku);
+      const nBtn = container.querySelector('#btnSdkNotes');
+      if (nBtn) nBtn.addEventListener('click', () => { sdk.notesMode = !sdk.notesMode; global.WhyntAudio.glassClink(1.1); renderSudoku(); });
+      const eBtn = container.querySelector('#btnSdkErase');
+      if (eBtn) eBtn.addEventListener('click', () => inputSudokuDigit(0));
+      const hBtn = container.querySelector('#btnSdkHint');
+      if (hBtn) hBtn.addEventListener('click', useSudokuHint);
+    }
+
+    /* =================================================================
+     * 6. PRISM MINES (Safe-First-Click Cascade Minesweeper)
+     * ================================================================= */
+    let mn = null;
+
+    function initMines() {
+      const size = diffMode === 'sharp' ? 12 : (diffMode === 'balanced' ? 10 : 9);
+      const totalMines = diffMode === 'sharp' ? 24 : (diffMode === 'balanced' ? 16 : 10);
+      mn = {
+        size,
+        totalMines,
+        placed: false,
+        flagMode: false,
+        mines: new Array(size * size).fill(false),
+        adj: new Array(size * size).fill(0),
+        revealed: new Array(size * size).fill(false),
+        flagged: new Array(size * size).fill(false),
+        freshDepth: {},
+        explodedIdx: -1,
+        moves: 0,
+        status: 'Tap any tile — first click is always safe!'
+      };
+      scores = [0];
+      syncScoresHud(-1, `${totalMines} MINES`);
+      pushStatusHud('NO TIMER');
+      notifyTurn(0);
+      renderMines();
+    }
+
+    function minesNeighbors(idx) {
+      const s = mn.size, r = Math.floor(idx / s), c = idx % s;
+      const out = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < s && nc >= 0 && nc < s) out.push(nr * s + nc);
+        }
+      }
+      return out;
+    }
+
+    function placeMinesSafe(firstIdx) {
+      const forbidden = new Set([firstIdx, ...minesNeighbors(firstIdx)]);
+      const pool = [];
+      for (let i = 0; i < mn.size * mn.size; i++) {
+        if (!forbidden.has(i)) pool.push(i);
+      }
+      const picks = shuffleArr(pool).slice(0, mn.totalMines);
+      picks.forEach((p) => { mn.mines[p] = true; });
+      for (let i = 0; i < mn.size * mn.size; i++) {
+        if (mn.mines[i]) continue;
+        mn.adj[i] = minesNeighbors(i).reduce((a, n) => a + (mn.mines[n] ? 1 : 0), 0);
+      }
+      mn.placed = true;
+    }
+
+    function revealMineCell(idx, allowChord = true) {
+      if (!mn || matchOver) return;
+      if (mn.flagged[idx]) return;
+
+      if (mn.revealed[idx]) {
+        if (!allowChord || mn.adj[idx] === 0) return;
+        const nbs = minesNeighbors(idx);
+        const flagCount = nbs.reduce((a, n) => a + (mn.flagged[n] ? 1 : 0), 0);
+        if (flagCount === mn.adj[idx]) {
+          nbs.forEach((n) => { if (!mn.revealed[n] && !mn.flagged[n]) revealMineCell(n, false); });
+        }
+        return;
+      }
+
+      if (!mn.placed) placeMinesSafe(idx);
+      mn.moves++;
+      mn.freshDepth = {};
+
+      if (mn.mines[idx]) {
+        mn.revealed[idx] = true;
+        mn.explodedIdx = idx;
+        for (let i = 0; i < mn.mines.length; i++) if (mn.mines[i]) mn.revealed[i] = true;
+        matchOver = true;
+        global.WhyntAudio.bombBlast();
+        const safeOpened = mn.revealed.reduce((a, r, i) => a + (r && !mn.mines[i] ? 1 : 0), 0);
+        scores = [safeOpened * 10];
+        renderMines('Prism Mine Triggered!');
+        later(() => {
+          if (hooks.onMatchEnd) {
+            hooks.onMatchEnd({
+              winnerIndex: 0,
+              scores: [safeOpened * 10],
+              stageName: `Mines · ${mn.size}×${mn.size}`,
+              statText: `Cleared ${safeOpened} safe tiles · ${mn.moves} moves`,
+              recordCandidate: safeOpened > 0 ? { raw: safeOpened * 10, label: `${safeOpened * 10} PTS`, holder: roster[0].name } : null
+            });
+          }
+        }, 900);
+        return;
+      }
+
+      // BFS flood fill
+      const q = [[idx, 0]];
+      mn.revealed[idx] = true;
+      mn.freshDepth[idx] = 0;
+      let maxDepth = 0;
+      while (q.length) {
+        const [cur, depth] = q.shift();
+        if (depth > maxDepth) maxDepth = depth;
+        if (mn.adj[cur] === 0) {
+          for (const nb of minesNeighbors(cur)) {
+            if (!mn.revealed[nb] && !mn.flagged[nb] && !mn.mines[nb]) {
+              mn.revealed[nb] = true;
+              mn.freshDepth[nb] = depth + 1;
+              q.push([nb, depth + 1]);
+            }
+          }
+        }
+      }
+      global.WhyntAudio.mineReveal(maxDepth);
+
+      const totalSafe = mn.size * mn.size - mn.totalMines;
+      const safeOpened = mn.revealed.reduce((a, r, i) => a + (r && !mn.mines[i] ? 1 : 0), 0);
+      scores = [safeOpened * 12];
+      syncScoresHud(0, `${totalSafe - safeOpened} LEFT`);
+
+      if (safeOpened >= totalSafe) {
+        matchOver = true;
+        const diffBonus = diffMode === 'sharp' ? 900 : (diffMode === 'balanced' ? 550 : 300);
+        const finalScore = diffBonus + safeOpened * 12;
+        scores = [finalScore];
+        syncScoresHud(0, 'CLEARED');
+        global.WhyntAudio.victoryFanfare();
+        renderMines('Field Completely Cleared!');
+        later(() => {
+          if (hooks.onMatchEnd) {
+            hooks.onMatchEnd({
+              winnerIndex: 0,
+              scores: [finalScore],
+              stageName: `Mines · ${diffMode.toUpperCase()}`,
+              statText: `All ${mn.totalMines} mines cleared · Score ${finalScore}`,
+              recordCandidate: { raw: finalScore, label: `${finalScore} PTS`, holder: roster[0].name }
+            });
+          }
+        }, 700);
+        return;
+      }
+      mn.status = `${totalSafe - safeOpened} safe tiles remaining`;
+      renderMines();
+    }
+
+    function toggleMineFlag(idx) {
+      if (!mn || matchOver || mn.revealed[idx]) return;
+      mn.flagged[idx] = !mn.flagged[idx];
+      global.WhyntAudio.pencilTap();
+      renderMines();
+    }
+
+    function renderMines(customBanner = null) {
+      const p0 = roster[0] || { name: 'PLAYER 1', avatar: 'bolt', photo: null };
+      const flagsUsed = mn.flagged.reduce((a, f) => a + (f ? 1 : 0), 0);
+      const minesLeft = mn.totalMines - flagsUsed;
+
+      let cellsHtml = '';
+      for (let i = 0; i < mn.size * mn.size; i++) {
+        const rev = mn.revealed[i];
+        const flg = mn.flagged[i];
+        const isMine = mn.mines[i];
+        const num = mn.adj[i];
+        const depth = mn.freshDepth[i];
+        const delayStyle = depth !== undefined ? `style="--rev-delay:${Math.min(depth, 10) * 28}ms"` : '';
+
+        let inner = '';
+        if (rev && isMine) inner = `<span class="mn-prism">◆</span>`;
+        else if (rev && num > 0) inner = `<span class="mn-num mn-n${num}">${num}</span>`;
+        else if (!rev && flg) inner = `<span class="mn-flag">${uiIconHtml('flag', 14)}</span>`;
+
+        const cls = [
+          'mn-cell',
+          rev ? 'is-open' : 'is-closed',
+          depth !== undefined ? 'is-fresh' : '',
+          flg && !rev ? 'is-flagged' : '',
+          i === mn.explodedIdx ? 'is-boom' : '',
+          rev && isMine ? 'is-mine' : ''
+        ].filter(Boolean).join(' ');
+
+        cellsHtml += `<button type="button" class="${cls}" data-mn="${i}" ${delayStyle}>${inner}</button>`;
+      }
+
+      container.innerHTML = `
+        <div class="board-shell mn-shell">
+          <div class="board-status-banner">
+            ${crestHtml(p0.avatar, SLOT_COLORS[0], 16, p0.photo)}
+            <span>${customBanner || mn.status} · Flags Left: ${minesLeft}</span>
+          </div>
+
+          <div class="mn-board" style="grid-template-columns:repeat(${mn.size}, 1fr);--mn-size:${mn.size};">${cellsHtml}</div>
+
+          <div class="board-power-bar">
+            <button class="power-chip${!mn.flagMode ? ' armed' : ''}" id="btnMnDig" style="--chip-accent:#44A87D">
+              <span class="power-chip-dot"></span><span>REVEAL MODE</span>
+            </button>
+            <button class="power-chip${mn.flagMode ? ' armed' : ''}" id="btnMnFlag" style="--chip-accent:#EA5833">
+              ${uiIconHtml('flag', 12)}<span>FLAG MODE (F)</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Tap to reveal, right-click (or toggle Flag Mode) to mark mines. Tap a revealed number to chord-open neighbors.</div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-mn]').forEach((btn) => {
+        const idx = Number(btn.dataset.mn);
+        btn.addEventListener('click', () => {
+          if (mn.flagMode && !mn.revealed[idx]) toggleMineFlag(idx);
+          else revealMineCell(idx, true);
+        });
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          toggleMineFlag(idx);
+        });
+      });
+      const digBtn = container.querySelector('#btnMnDig');
+      if (digBtn) digBtn.addEventListener('click', () => { mn.flagMode = false; global.WhyntAudio.glassClink(1.1); renderMines(); });
+      const flgBtn = container.querySelector('#btnMnFlag');
+      if (flgBtn) flgBtn.addEventListener('click', () => { mn.flagMode = true; global.WhyntAudio.glassClink(1.15); renderMines(); });
+    }
+
+    /* =================================================================
+     * 7. CIPHER VAULT (Tactile 4-Mineral Mastermind Codebreaker)
+     * ================================================================= */
+    const CIPHER_GEMS = [
+      { id: 0, name: 'Vermilion', color: '#EA5833', key: '1' },
+      { id: 1, name: 'Cerulean',  color: '#5294D8', key: '2' },
+      { id: 2, name: 'Celadon',   color: '#44A87D', key: '3' },
+      { id: 3, name: 'Brass',     color: '#DEA23A', key: '4' },
+      { id: 4, name: 'Amethyst',  color: '#9B6EE6', key: '5' },
+      { id: 5, name: 'Ivory',     color: '#F3EFE6', key: '6' }
+    ];
+    let cp = null;
+
+    function initCipher() {
+      const colorCount = diffMode === 'chill' ? 5 : 6;
+      const maxTurns = diffMode === 'sharp' ? 7 : 8;
+      const allowRepeats = diffMode !== 'chill';
+      let secret = [];
+      if (allowRepeats) {
+        for (let i = 0; i < 4; i++) secret.push(Math.floor(Math.random() * colorCount));
+      } else {
+        secret = shuffleArr(Array.from({ length: colorCount }, (_, i) => i)).slice(0, 4);
+      }
+      cp = {
+        colorCount,
+        maxTurns,
+        allowRepeats,
+        secret,
+        rows: [],
+        current: [null, null, null, null],
+        solved: false,
+        failed: false,
+        status: allowRepeats ? 'Crack the 4-gem code (repeats allowed)' : 'Crack the 4-gem code (all unique colors)'
+      };
+      scores = [0];
+      syncScoresHud(-1, `0/${maxTurns} TRIES`);
+      pushStatusHud('NO TIMER');
+      notifyTurn(0);
+      renderCipher();
+    }
+
+    function pickCipherGem(gemId) {
+      if (!cp || matchOver || gemId >= cp.colorCount) return;
+      const slot = cp.current.indexOf(null);
+      if (slot < 0) return;
+      cp.current[slot] = gemId;
+      global.WhyntAudio.glassClink(1.1 + slot * 0.1);
+      renderCipher();
+    }
+
+    function clearCipherSlot(slotIdx) {
+      if (!cp || matchOver) return;
+      if (cp.current[slotIdx] !== null) {
+        cp.current[slotIdx] = null;
+        global.WhyntAudio.pencilTap();
+        renderCipher();
+      }
+    }
+
+    function submitCipherGuess() {
+      if (!cp || matchOver || cp.current.includes(null)) return;
+      const guess = cp.current.slice();
+      let exact = 0;
+      let colorOnly = 0;
+      const sUsed = [false, false, false, false];
+      const gUsed = [false, false, false, false];
+
+      for (let i = 0; i < 4; i++) {
+        if (guess[i] === cp.secret[i]) {
+          exact++;
+          sUsed[i] = true;
+          gUsed[i] = true;
+        }
+      }
+      for (let i = 0; i < 4; i++) {
+        if (gUsed[i]) continue;
+        for (let j = 0; j < 4; j++) {
+          if (!sUsed[j] && guess[i] === cp.secret[j]) {
+            colorOnly++;
+            sUsed[j] = true;
+            break;
+          }
+        }
+      }
+
+      cp.rows.push({ guess, exact, colorOnly });
+      cp.current = [null, null, null, null];
+      global.WhyntAudio.cipherPin(exact > 0);
+      syncScoresHud(exact > 0 ? 0 : -1, `${cp.rows.length}/${cp.maxTurns} TRIES`);
+
+      if (exact === 4) {
+        cp.solved = true;
+        matchOver = true;
+        const turnsLeft = cp.maxTurns - cp.rows.length;
+        const diffBonus = diffMode === 'sharp' ? 350 : (diffMode === 'balanced' ? 200 : 100);
+        const finalScore = diffBonus + 200 + turnsLeft * 110;
+        scores = [finalScore];
+        syncScoresHud(0, 'UNLOCKED');
+        global.WhyntAudio.victoryFanfare();
+        renderCipher(`Vault Unlocked in ${cp.rows.length} ${cp.rows.length === 1 ? 'try' : 'tries'}!`);
+        later(() => {
+          if (hooks.onMatchEnd) {
+            hooks.onMatchEnd({
+              winnerIndex: 0,
+              scores: [finalScore],
+              stageName: `Cipher · ${diffMode.toUpperCase()}`,
+              statText: `Cracked in ${cp.rows.length}/${cp.maxTurns} turns · Score ${finalScore}`,
+              recordCandidate: { raw: finalScore, label: `${finalScore} PTS`, holder: roster[0].name }
+            });
+          }
+        }, 780);
+        return;
+      }
+
+      if (cp.rows.length >= cp.maxTurns) {
+        cp.failed = true;
+        matchOver = true;
+        global.WhyntAudio.errorBuzz();
+        const pts = Math.max(40, exact * 40 + colorOnly * 15);
+        scores = [pts];
+        renderCipher('Vault Locked — Secret Code Revealed');
+        later(() => {
+          if (hooks.onMatchEnd) {
+            hooks.onMatchEnd({
+              winnerIndex: 0,
+              scores: [pts],
+              stageName: `Cipher · ${diffMode.toUpperCase()}`,
+              statText: `Ran out of turns (${cp.maxTurns}) · Closest: ${exact} exact`,
+              recordCandidate: null
+            });
+          }
+        }, 1200);
+        return;
+      }
+
+      cp.status = `${exact} exact (gold) · ${colorOnly} misplaced (ivory)`;
+      renderCipher();
+    }
+
+    function renderCipher(customBanner = null) {
+      const p0 = roster[0] || { name: 'PLAYER 1', avatar: 'bolt', photo: null };
+      const revealedSecret = cp.solved || cp.failed;
+
+      const secretHtml = cp.secret.map((gId) => {
+        const g = CIPHER_GEMS[gId];
+        return revealedSecret
+          ? `<span class="cp-peg revealed" style="--gem:${g.color}" title="${g.name}"></span>`
+          : `<span class="cp-peg hidden-peg">?</span>`;
+      }).join('');
+
+      let rowsHtml = '';
+      for (let r = 0; r < cp.maxTurns; r++) {
+        const past = cp.rows[r];
+        const isCurrent = !revealedSecret && r === cp.rows.length;
+        const pegs = past ? past.guess : (isCurrent ? cp.current : [null, null, null, null]);
+
+        let pegsHtml = '';
+        for (let i = 0; i < 4; i++) {
+          const val = pegs[i];
+          if (val !== null) {
+            const g = CIPHER_GEMS[val];
+            pegsHtml += `<button type="button" class="cp-peg filled${isCurrent ? ' removable' : ''}" data-cp-clear="${isCurrent ? i : -1}" style="--gem:${g.color}" title="${g.name}"></button>`;
+          } else {
+            pegsHtml += `<span class="cp-peg empty"></span>`;
+          }
+        }
+
+        let pinsHtml = '';
+        for (let p = 0; p < 4; p++) {
+          let cls = 'cp-pin';
+          if (past) {
+            if (p < past.exact) cls += ' exact';
+            else if (p < past.exact + past.colorOnly) cls += ' close';
+          }
+          pinsHtml += `<span class="${cls}"></span>`;
+        }
+
+        rowsHtml += `
+          <div class="cp-row${isCurrent ? ' is-active' : ''}${past ? ' is-done' : ''}">
+            <span class="cp-row-num">${r + 1}</span>
+            <div class="cp-row-pegs">${pegsHtml}</div>
+            <div class="cp-pins">${pinsHtml}</div>
+          </div>`;
+      }
+
+      const trayHtml = CIPHER_GEMS.slice(0, cp.colorCount).map((g) => `
+        <button type="button" class="cp-gem-btn" data-cp-gem="${g.id}" style="--gem:${g.color}" title="${g.name} (${g.key})">
+          <span class="cp-gem-orb"></span>
+          <span class="cp-gem-key">${g.key}</span>
+        </button>
+      `).join('');
+
+      const canSubmit = !revealedSecret && !cp.current.includes(null);
+
+      container.innerHTML = `
+        <div class="board-shell cp-shell">
+          <div class="board-status-banner">
+            ${crestHtml(p0.avatar, SLOT_COLORS[0], 16, p0.photo)}
+            <span>${customBanner || cp.status}</span>
+          </div>
+
+          <div class="cp-vault">
+            <div class="cp-secret-bar">
+              <span class="cp-secret-label">${revealedSecret ? 'VAULT CODE' : 'HIDDEN CODE'}</span>
+              <div class="cp-secret-pegs">${secretHtml}</div>
+            </div>
+            <div class="cp-rows">${rowsHtml}</div>
+          </div>
+
+          <div class="cp-tray">${trayHtml}</div>
+
+          <div class="board-power-bar">
+            <button class="power-chip" id="btnCpClear" style="--chip-accent:#A9A194" ${cp.current.every((v) => v === null) ? 'disabled' : ''}>
+              ${uiIconHtml('erase', 12)}<span>CLEAR ROW</span>
+            </button>
+            <button class="power-chip${canSubmit ? ' armed' : ''}" id="btnCpSubmit" style="--chip-accent:#DEA23A" ${!canSubmit ? 'disabled' : ''}>
+              <span class="power-chip-dot"></span><span>TEST CODE (ENTER)</span>
+            </button>
+          </div>
+          <div class="board-helper-text">Gold pin = exact color &amp; position · Ivory pin = right color, wrong spot. Keys 1–${cp.colorCount} + Enter.</div>
+        </div>
+      `;
+
+      container.querySelectorAll('[data-cp-gem]').forEach((btn) => {
+        btn.addEventListener('click', () => pickCipherGem(Number(btn.dataset.cpGem)));
+      });
+      container.querySelectorAll('[data-cp-clear]').forEach((btn) => {
+        const s = Number(btn.dataset.cpClear);
+        if (s >= 0) btn.addEventListener('click', () => clearCipherSlot(s));
+      });
+      const clr = container.querySelector('#btnCpClear');
+      if (clr) clr.addEventListener('click', () => { cp.current = [null, null, null, null]; global.WhyntAudio.pencilTap(); renderCipher(); });
+      const sub = container.querySelector('#btnCpSubmit');
+      if (sub) sub.addEventListener('click', submitCipherGuess);
+    }
+
+    /* =================================================================
      * ONLINE INPUT & SNAPSHOT SYNC
      * ================================================================= */
     function applyRemoteBoardInput(slot, msg) {
@@ -1318,14 +2146,43 @@
     window.addEventListener('keydown', (e) => {
       if (!active || matchOver) return;
       if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      const k = e.key.toLowerCase();
 
       if (gameId === 'tile2048' && g2) {
-        const k = e.key.toLowerCase();
         if (k === 'arrowleft' || k === 'a') { e.preventDefault(); move2048('left'); return; }
         if (k === 'arrowright' || k === 'd') { e.preventDefault(); move2048('right'); return; }
         if (k === 'arrowup' || k === 'w') { e.preventDefault(); move2048('up'); return; }
         if (k === 'arrowdown' || k === 's') { e.preventDefault(); move2048('down'); return; }
         if (k === 'z' || k === 'u') { e.preventDefault(); undo2048(); return; }
+      }
+
+      if (gameId === 'sudoku' && sdk) {
+        const r = Math.floor(sdk.selected / 9), c = sdk.selected % 9;
+        if (k === 'arrowleft') { e.preventDefault(); sdk.selected = r * 9 + ((c + 8) % 9); renderSudoku(); return; }
+        if (k === 'arrowright') { e.preventDefault(); sdk.selected = r * 9 + ((c + 1) % 9); renderSudoku(); return; }
+        if (k === 'arrowup') { e.preventDefault(); sdk.selected = ((r + 8) % 9) * 9 + c; renderSudoku(); return; }
+        if (k === 'arrowdown') { e.preventDefault(); sdk.selected = ((r + 1) % 9) * 9 + c; renderSudoku(); return; }
+        if (k === 'n') { e.preventDefault(); sdk.notesMode = !sdk.notesMode; global.WhyntAudio.glassClink(1.1); renderSudoku(); return; }
+        if (k === 'z' || k === 'u') { e.preventDefault(); undoSudoku(); return; }
+        if (k === 'h') { e.preventDefault(); useSudokuHint(); return; }
+        if (k === 'backspace' || k === 'delete' || k === '0') { e.preventDefault(); inputSudokuDigit(0); return; }
+        const dn = parseInt(e.key, 10);
+        if (!isNaN(dn) && dn >= 1 && dn <= 9) { e.preventDefault(); inputSudokuDigit(dn); return; }
+      }
+
+      if (gameId === 'mines' && mn) {
+        if (k === 'f') { e.preventDefault(); mn.flagMode = !mn.flagMode; global.WhyntAudio.glassClink(1.12); renderMines(); return; }
+      }
+
+      if (gameId === 'cipher' && cp) {
+        if (k === 'enter') { e.preventDefault(); submitCipherGuess(); return; }
+        if (k === 'backspace') {
+          e.preventDefault();
+          for (let i = 3; i >= 0; i--) { if (cp.current[i] !== null) { clearCipherSlot(i); break; } }
+          return;
+        }
+        const gn = parseInt(e.key, 10);
+        if (!isNaN(gn) && gn >= 1 && gn <= cp.colorCount) { e.preventDefault(); pickCipherGem(gn - 1); return; }
       }
 
       const num = parseInt(e.key, 10);

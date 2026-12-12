@@ -1096,62 +1096,137 @@
       const sx = spring ? spring.sx : 1, sy = spring ? spring.sy : 1;
       const w = pw * sx, h = ph * sy;
       const x = cx - w * 0.5, y = cy - h * 0.5;
-      const rad = Math.min(h * 0.5, w * 0.5);
+      const rad = Math.min(h * 0.48, w * 0.48);
       const rgb = SLOT_RGB[slot % 4];
 
       ctx.save();
+      // Cast shadow onto the frosted slate glass table below (matching cover_pong.webp!)
+      ctx.shadowColor = `rgba(${rgb}, 0.42)`;
+      ctx.shadowBlur = 22;
+      ctx.shadowOffsetY = 6;
       roundRectPath(x, y, w, h, rad);
       const bodyGrad = ctx.createLinearGradient(x, y, x, y + h);
-      bodyGrad.addColorStop(0, `rgba(${rgb}, 0.94)`);
-      bodyGrad.addColorStop(0.5, `rgba(${rgb}, 0.62)`);
-      bodyGrad.addColorStop(1, `rgba(${rgb}, 0.88)`);
+      bodyGrad.addColorStop(0, `rgba(255, 245, 240, 0.55)`);
+      bodyGrad.addColorStop(0.24, `rgba(${rgb}, 0.88)`);
+      bodyGrad.addColorStop(0.76, `rgba(${rgb}, 0.62)`);
+      bodyGrad.addColorStop(1, `rgba(${rgb}, 0.95)`);
       ctx.fillStyle = bodyGrad;
       ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
+      // Internal beveled blown-glass refraction bar
       ctx.save();
       ctx.clip();
       const shift = Math.max(-w * 0.25, Math.min(w * 0.25, vx * 14));
-      const sheen = ctx.createLinearGradient(cx - w * 0.35 + shift, y, cx + w * 0.35 + shift, y + h);
-      sheen.addColorStop(0, 'rgba(243,239,230,0)');
-      sheen.addColorStop(0.5, 'rgba(243,239,230,0.34)');
-      sheen.addColorStop(1, 'rgba(243,239,230,0)');
-      ctx.fillStyle = sheen;
-      ctx.fillRect(x, y, w, h);
+      const sheen = ctx.createLinearGradient(cx - w * 0.38 + shift, y, cx + w * 0.38 + shift, y + h);
+      sheen.addColorStop(0, 'rgba(255,255,255,0)');
+      sheen.addColorStop(0.5, 'rgba(255,252,245,0.44)');
+      sheen.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen; ctx.fillRect(x, y, w, h);
+      // Crisp inner highlight ridge
+      roundRectPath(x + 2.5, y + 2, Math.max(2, w - 5), Math.max(2, h * 0.36), rad * 0.5);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.26)'; ctx.fill();
       ctx.restore();
 
       roundRectPath(x, y, w, h, rad);
-      ctx.lineWidth = rimOverride ? 2.4 : 1.4;
-      ctx.strokeStyle = rimOverride || 'rgba(243, 239, 230, 0.65)';
+      ctx.lineWidth = rimOverride ? 2.6 : 1.5;
+      ctx.strokeStyle = rimOverride || 'rgba(255, 248, 238, 0.78)';
       ctx.stroke();
       ctx.restore();
     }
 
-    function drawGlassOrb(cx, cy, r, slot = 0, spring = null, trail = null, goldAccent = false) {
+    function drawGlassOrb(cx, cy, r, slot = 0, spring = null, trail = null, goldAccent = false, hammered = false) {
       if (trail && trail.length > 1) {
+        // Golden stardust light-dust comet tail (matching cover_pong.webp!)
         trail.forEach((pt, i) => {
           const frac = (i + 1) / trail.length;
-          const trRgb = SLOT_RGB[(pt.slot || 0) % 4];
           const sp = worldToScreen(pt.x, pt.y);
+          const tx = sp.x * view.w, ty = sp.y * view.h;
           ctx.beginPath();
-          ctx.arc(sp.x * view.w, sp.y * view.h, r * (pt.charged ? 0.92 : 0.7) * frac, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${trRgb}, ${frac * (pt.charged ? 0.34 : 0.18)})`;
+          ctx.arc(tx, ty, r * (pt.charged ? 0.92 : 0.65) * frac, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(246, 200, 104, ${frac * (pt.charged ? 0.42 : 0.22)})`;
           ctx.fill();
+          if (i % 2 === 0) {
+            ctx.beginPath();
+            ctx.arc(tx + Math.sin(i * 4.1 + st.time * 9) * 8 * frac, ty + Math.cos(i * 3.7) * 8 * frac, 1.4 * frac, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 244, 210, ${frac * 0.75})`; ctx.fill();
+          }
         });
       }
       const sx = spring ? spring.sx : 1, sy = spring ? spring.sy : 1;
-      const color = SLOT_COLORS[slot % 4];
       ctx.save();
       ctx.translate(cx, cy);
       ctx.scale(sx, sy);
+
+      // Luminous warm ceramic/gold halo
+      const halo = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, r * 2.3);
+      halo.addColorStop(0, goldAccent ? 'rgba(246, 200, 104, 0.42)' : 'rgba(255, 244, 214, 0.34)');
+      halo.addColorStop(1, 'rgba(246, 200, 104, 0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * 2.3, 0, Math.PI * 2); ctx.fill();
+
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
       const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.08, 0, 0, r);
       if (goldAccent) {
-        grad.addColorStop(0, '#FFF8E3'); grad.addColorStop(0.55, '#DEA23A'); grad.addColorStop(1, '#8C5B12');
+        grad.addColorStop(0, '#FFFDF0'); grad.addColorStop(0.45, '#F2BE54'); grad.addColorStop(0.82, '#B6771B'); grad.addColorStop(1, '#58370B');
       } else {
-        grad.addColorStop(0, '#F3EFE6'); grad.addColorStop(0.5, color); grad.addColorStop(1, '#1A1714');
+        grad.addColorStop(0, '#FFFFFF'); grad.addColorStop(0.55, '#FBF1DA'); grad.addColorStop(1, '#C9A469');
       }
       ctx.fillStyle = grad; ctx.fill();
-      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(243,239,230,0.82)'; ctx.stroke();
+
+      if (hammered) {
+        // Sculpted hammered-gold micro-dimples (matching cover_tug.webp!)
+        ctx.save(); ctx.clip();
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2 + 0.3;
+          const dist = r * (0.28 + (k % 3) * 0.22);
+          ctx.beginPath(); ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, r * 0.16, 0, Math.PI * 2);
+          ctx.fillStyle = k % 2 === 0 ? 'rgba(255, 250, 224, 0.22)' : 'rgba(72, 42, 6, 0.22)'; ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255, 250, 236, 0.88)'; ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawLightningBolt(x1, y1, x2, y2, slotIdx, intensity = 0.5) {
+      const rgb = SLOT_RGB[slotIdx % 4];
+      const steps = 14;
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+
+      const buildPath = (seed, amp) => {
+        ctx.beginPath();
+        for (let s = 0; s <= steps; s++) {
+          const frac = s / steps;
+          const env = Math.sin(frac * Math.PI);
+          const jitter = Math.sin(frac * 17 + st.time * 28 + seed) * amp + Math.cos(frac * 31 - st.time * 36 + seed * 2) * (amp * 0.45);
+          const px = x1 + dx * frac + nx * jitter * env;
+          const py = y1 + dy * frac + ny * jitter * env;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+      };
+
+      // Outer luminous plasma corona
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      buildPath(slotIdx * 3.1, 7 + intensity * 14);
+      ctx.strokeStyle = `rgba(${rgb}, ${0.38 + intensity * 0.45})`;
+      ctx.lineWidth = 8 + intensity * 6;
+      ctx.stroke();
+
+      // Secondary filament
+      buildPath(slotIdx * 7.3 + 4, 11 + intensity * 18);
+      ctx.strokeStyle = `rgba(${rgb}, ${0.55 + intensity * 0.35})`;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // White-hot electric lightning core
+      buildPath(slotIdx * 3.1, 7 + intensity * 14);
+      ctx.strokeStyle = `rgba(255, 250, 242, ${0.78 + intensity * 0.22})`;
+      ctx.lineWidth = 1.8 + intensity * 1.4;
+      ctx.stroke();
       ctx.restore();
     }
 
@@ -1162,7 +1237,7 @@
       ctx.save();
       ctx.translate(cx, cy);
       const halo = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.8);
-      halo.addColorStop(0, `rgba(${m.rgb}, 0.30)`);
+      halo.addColorStop(0, `rgba(${m.rgb}, 0.32)`);
       halo.addColorStop(1, `rgba(${m.rgb}, 0)`);
       ctx.fillStyle = halo;
       ctx.beginPath(); ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2); ctx.fill();
@@ -1233,20 +1308,42 @@
 
       if (st.gameId === 'pong' && st.pong) {
         const pg = st.pong;
+        // Honed Slate Recessed Glass Tabletop Court (matching cover_pong.webp!)
+        ctx.save();
+        const padX = Math.max(24, w * 0.05), padTop = Math.max(76, h * 0.11), padBot = Math.max(24, h * 0.04);
+        const cw = w - padX * 2, ch = h - padTop - padBot;
+        roundRectPath(padX, padTop, cw, ch, 22);
+        const glassBg = ctx.createLinearGradient(padX, padTop, padX + cw, padTop + ch);
+        glassBg.addColorStop(0, 'rgba(38, 44, 48, 0.34)');
+        glassBg.addColorStop(0.5, 'rgba(20, 22, 24, 0.42)');
+        glassBg.addColorStop(1, 'rgba(32, 36, 40, 0.30)');
+        ctx.fillStyle = glassBg; ctx.fill();
+        ctx.strokeStyle = 'rgba(235, 242, 248, 0.24)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+        // Diagonal studio light reflection across the glass slab
+        ctx.save(); ctx.clip();
+        const refl = ctx.createLinearGradient(padX, padTop, padX + cw * 0.65, padTop + ch);
+        refl.addColorStop(0, 'rgba(255, 255, 255, 0.07)');
+        refl.addColorStop(0.45, 'rgba(255, 255, 255, 0.02)');
+        refl.addColorStop(0.46, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = refl; ctx.fillRect(padX, padTop, cw, ch);
+        ctx.restore();
+
+        // Inlaid Platinum-Silver Court Markings
         if (getPlayerCount() === 2) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(243, 239, 230, 0.08)';
-          ctx.setLineDash([6, 8]);
-          ctx.beginPath(); ctx.moveTo(28, cy); ctx.lineTo(w - 28, cy); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.beginPath(); ctx.arc(w * 0.5, cy, 46, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(243, 239, 230, 0.05)'; ctx.stroke();
-          ctx.restore();
+          ctx.strokeStyle = 'rgba(235, 242, 248, 0.16)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(padX + 12, cy); ctx.lineTo(w - padX - 12, cy); ctx.stroke();
+          ctx.beginPath(); ctx.arc(w * 0.5, cy, Math.min(w, h) * 0.10, 0, Math.PI * 2); ctx.stroke();
+          // Goal boxes top & bottom
+          const boxW = cw * 0.42, boxH = ch * 0.11;
+          ctx.strokeRect(w * 0.5 - boxW / 2, padTop, boxW, boxH);
+          ctx.strokeRect(w * 0.5 - boxW / 2, padTop + ch - boxH, boxW, boxH);
         }
+        ctx.restore();
+
         const basePw = w * 0.28 * prog.paddleScale;
         const basePh = h * 0.25 * prog.paddleScale;
 
-        // Goal Shields (camera-transformed!)
         ctx.save(); ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(82, 148, 216, 0.85)';
         const drawShieldLine = (x1, y1, x2, y2) => {
           const a = worldToScreen(x1, y1), b = worldToScreen(x2, y2);
@@ -1273,18 +1370,17 @@
           const worldY = slotIdx <= 1 ? p.depth : p.pos;
           const sp = worldToScreen(worldX, worldY);
           const horizOnScreen = (slotIdx <= 1) ? !isRot90 : isRot90;
-          const pw = horizOnScreen ? basePw * scaleMul : 15;
-          const ph = horizOnScreen ? 15 : basePh * scaleMul;
+          const pw = horizOnScreen ? basePw * scaleMul : 17;
+          const ph = horizOnScreen ? 17 : basePh * scaleMul;
           drawGlassCapsule(sp.x * w, sp.y * h, pw, ph, slotIdx, p.spring, p.vel, rimFor(p));
 
-          // Subtle "YOU" orientation marker beneath the bottom paddle for solo/online player
           const mySlot = st.netMode === 'local' ? 0 : st.localSlot;
           if ((st.aiEnabled || st.netMode !== 'local') && slotIdx === mySlot) {
             ctx.save();
-            ctx.fillStyle = 'rgba(243, 239, 230, 0.42)';
+            ctx.fillStyle = 'rgba(243, 239, 230, 0.48)';
             ctx.textAlign = 'center';
             ctx.font = '600 9px "IBM Plex Mono", monospace';
-            ctx.fillText('YOU', sp.x * w, Math.min(h - 10, sp.y * h + 21));
+            ctx.fillText('YOU', sp.x * w, Math.min(h - 10, sp.y * h + 22));
             ctx.restore();
           }
         };
@@ -1297,7 +1393,7 @@
         }
 
         const bSp = worldToScreen(pg.ball.x, pg.ball.y);
-        drawGlassOrb(bSp.x * w, bSp.y * h, 12, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged);
+        drawGlassOrb(bSp.x * w, bSp.y * h, 13, Math.max(0, pg.ball.lastTouch), pg.ball.spring, pg.ball.trail, pg.ball.charged, false);
       } else if (st.gameId === 'tug' && st.tug) {
         const tg = st.tug;
         const cSp = worldToScreen(tg.core.x, tg.core.y);
@@ -1308,27 +1404,18 @@
         tg.anchors.forEach((anc, idx) => {
           const aSp = worldToScreen(anc.x, anc.y);
           const ax = aSp.x * w, ay = aSp.y * h;
-          ctx.save();
-          ctx.beginPath();
-          const steps = 16;
-          for (let s = 0; s <= steps; s++) {
-            const frac = s / steps;
-            const px = ax + (cPx - ax) * frac;
-            const py = ay + (cPy - ay) * frac;
-            const perpX = -(cPy - ay), perpY = (cPx - ax);
-            const pLen = Math.hypot(perpX, perpY) || 1;
-            const wave = Math.sin(frac * Math.PI * 3 - st.time * 14) * (2 + tg.pulses[idx] * 9) * Math.sin(frac * Math.PI);
-            const wx = px + (perpX / pLen) * wave;
-            const wy = py + (perpY / pLen) * wave;
-            if (s === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+          // Crackling Multi-Strand Plasma Lightning Energy Tethers (matching cover_tug.webp!)
+          if (tg.lockedT[idx] > 0) {
+            ctx.save(); ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(cPx, cPy);
+            ctx.lineWidth = 2.5; ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(217,98,110,0.45)'; ctx.stroke(); ctx.restore();
+          } else {
+            drawLightningBolt(ax, ay, cPx, cPy, idx, tg.pulses[idx] || 0);
           }
-          ctx.lineWidth = 2.6 + tg.pulses[idx] * 3.5;
-          ctx.strokeStyle = tg.lockedT[idx] > 0 ? 'rgba(217,98,110,0.45)' : `rgba(${SLOT_RGB[idx]}, ${0.38 + tg.pulses[idx] * 0.55})`;
-          ctx.stroke();
 
+          ctx.save();
           ctx.beginPath(); ctx.arc(ax, ay, goalR * (1 + tg.pulses[idx] * 0.12), 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${SLOT_RGB[idx]}, ${0.12 + tg.pulses[idx] * 0.2})`; ctx.fill();
-          ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(${SLOT_RGB[idx]}, 0.45)`; ctx.stroke();
+          ctx.fillStyle = `rgba(${SLOT_RGB[idx]}, ${0.14 + tg.pulses[idx] * 0.22})`; ctx.fill();
+          ctx.lineWidth = 1.6; ctx.strokeStyle = `rgba(${SLOT_RGB[idx]}, 0.55)`; ctx.stroke();
 
           const stam = tg.stamina[idx] ?? 1;
           ctx.beginPath();
@@ -1348,41 +1435,45 @@
             ctx.font = '700 9.5px "IBM Plex Mono", monospace';
             ctx.fillText(`COMBO ×${tg.combos[idx]}`, ax, ay + 11);
           } else if (isMe) {
-            ctx.fillStyle = 'rgba(243, 239, 230, 0.52)';
+            ctx.fillStyle = 'rgba(243, 239, 230, 0.55)';
             ctx.font = '600 9px "IBM Plex Mono", monospace';
             ctx.fillText('YOU', ax, ay + 11);
           }
           ctx.restore();
         });
 
+        // Concentric Translucent Emerald-Jade & Engraved Brushed-Brass Resonance Rings (matching cover_tug.webp!)
         const isSweet = tg.ringPhase >= 0.74;
-        const ringR = 24 + (1 - Math.min(1, tg.ringPhase)) * 58;
+        const ringR = 28 + (1 - Math.min(1, tg.ringPhase)) * 62;
         ctx.save();
-        ctx.beginPath(); ctx.arc(cPx, cPy, 32, 0, Math.PI * 2);
-        ctx.lineWidth = 1.4; ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = isSweet ? 'rgba(68, 168, 125, 0.9)' : 'rgba(243, 239, 230, 0.18)';
-        ctx.stroke(); ctx.setLineDash([]);
+        // Outer translucent jade ring
+        ctx.beginPath(); ctx.arc(cPx, cPy, 36, 0, Math.PI * 2);
+        ctx.lineWidth = isSweet ? 4.2 : 2.6;
+        ctx.strokeStyle = isSweet ? 'rgba(84, 214, 152, 0.95)' : 'rgba(68, 168, 125, 0.42)';
+        ctx.stroke();
 
+        // Contracting engraved brass resonance ring
         ctx.beginPath(); ctx.arc(cPx, cPy, ringR, 0, Math.PI * 2);
-        ctx.lineWidth = isSweet ? 3.8 : 2.0;
-        ctx.strokeStyle = isSweet ? '#44A87D' : 'rgba(222, 162, 58, 0.78)';
+        ctx.lineWidth = isSweet ? 4.4 : 2.8;
+        ctx.strokeStyle = isSweet ? '#54D698' : '#E5B24C';
         ctx.stroke();
 
         if (tg.powerChip) {
-          const orbX = cPx + Math.cos(st.time * 2.3) * 54;
-          const orbY = cPy + Math.sin(st.time * 2.3) * 54;
+          const orbX = cPx + Math.cos(st.time * 2.3) * 56;
+          const orbY = cPy + Math.sin(st.time * 2.3) * 56;
           drawUpgradeOrb(orbX, orbY, tg.powerChip.kind);
         }
 
         if (isSweet) {
-          ctx.fillStyle = '#44A87D';
+          ctx.fillStyle = '#54D698';
           ctx.textAlign = 'center';
-          ctx.font = '700 10.5px "IBM Plex Mono", monospace';
-          ctx.fillText('HIT NOW · 2.6×', cPx, cPy - 42);
+          ctx.font = '700 11px "IBM Plex Mono", monospace';
+          ctx.fillText('HIT NOW · 2.6×', cPx, cPy - 48);
         }
         ctx.restore();
 
-        drawGlassOrb(cPx, cPy, 20, 3, tg.core.spring, null, true);
+        // Hammered Solid-Gold Core Orb!
+        drawGlassOrb(cPx, cPy, 23, 3, tg.core.spring, null, true, true);
       }
 
       drawZoneHints(w, h);
